@@ -56,6 +56,8 @@ function goFullscreen(){
 function menuKey(code){
   if (mode === 'title'){
     // hub: LEFT/RIGHT across SOLO / COUCH / BETS, DOWN to the small "other couch way" under COUCH, UP back
+    if (!titleOpen){ if (code === 'Enter' || code === 'Space' || code === 'KeyZ' || code === 'KeyJ'){ sfx('select'); openTitle(); } return; }
+    if (code === 'KeyX' || code === 'Escape' || code === 'Backspace'){ titleOpen = false; sfx('select'); return; }
     if (code === 'ArrowLeft' || code === 'KeyA'){ titleSel = titleSel === 3 ? 0 : (titleSel + 2) % 3; sfx('select'); }
     else if (code === 'ArrowRight' || code === 'KeyD'){ titleSel = titleSel === 3 ? 2 : (titleSel + 1) % 3; sfx('select'); }
     else if (code === 'ArrowDown' || code === 'KeyS'){ titleSel = 3; sfx('select'); }
@@ -71,7 +73,7 @@ function menuKey(code){
       if (left) { pick = (pick + FIGHTERS.length - 1) % FIGHTERS.length; sfx('select'); }
       if (right) { pick = (pick + 1) % FIGHTERS.length; sfx('select'); }
       if (ok && modeT > 10) { selLocked = true; selMode = 0; FX.sfx('lock'); }
-      if (back) { mode = 'title'; modeT = 0; }
+      if (back) { mode = 'title'; modeT = 0; titleOpen = false; }
     } else {
       if (left || right) { selMode = 1 - selMode; sfx('select'); }
       if (ok) { selLocked = false; startRun(null, selMode === 1); }
@@ -94,6 +96,8 @@ function menuKey(code){
 // It's a guess, so the other couch choice always sits right under the main one.
 const IS_PHONE = (() => { try { return matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 520; } catch (e) { return false; } })();
 let titleSel = 0; // keyboard: 0 SOLO, 1 COUCH, 2 BETS, 3 the other couch way
+let titleOpen = false, titleOpenT = 0; // START pressed: the three choices fan out
+function openTitle(){ titleOpen = true; titleOpenT = 0; titleSel = 0; }
 function goPage(p){ try { FX.song(null); } catch (e) {} location.href = p; }
 function titleItems(){
   const host = { label:'HOST ON TV', col:'#2f6fd0', go:() => goPage('couch/') }, join = { label:'JOIN A GAME', col:'#2f6fd0', go:() => goPage('join/') };
