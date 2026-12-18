@@ -26,7 +26,20 @@ No build step: GitHub Pages serves these files as they are. `index.html` loads t
 - `js/controls.js` – touch stick, buttons, keyboard; feeds `press(fighter, button)` and `FX.pad`
 - `js/main.js` – the loop: fixed 60 ticks a second, then draw
 
-A future couch mode (TV runs the game, phones are controllers) replaces only what `controls.js` does for each player.
+## Couch mode (`/couch/`)
+
+The fight runs on a TV or laptop browser at `/couch/`, which shows a room code and a QR code. Each friend's phone
+opens `/join` (or scans the QR) and becomes a controller (`couch/pad.html`). Up to 4 phones; computer fighters fill
+the empty spots. The whole arena shows at once on the big screen.
+
+- `couch/index.html` + `couch/host.js` – the TV: loads the normal game scripts, then adds the room, lobby, per-phone sticks
+  (`FX.pad` per fighter) and its own HUD and winner screen. Fight rules are shared: `sim.js` reads `seats` (null in the normal game).
+- `couch/pad.html` + `couch/pad.js` – the phone controller. Draws no game; sends stick and buttons, shows health and meter.
+- `couch/net.js` – connection settings. Phones find the TV through PeerJS's free public broker (`0.peerjs.com`), which only passes
+  connection details; presses then go phone-to-TV over WebRTC. If that broker is down, no new room can open.
+- `couch/vendor/` – PeerJS and a QR code generator, copied in (MIT) so nothing loads from a CDN.
+- Six players later: `COUCH.MAX_HUMANS` in `couch/net.js`, plus 6 fighters and 6 `SPAWNS` in `js/data.js`.
+- Check: `npm i --no-save peer` then `node tests/couch-test.js 4` (one TV page + 4 phone pages on a local broker).
 
 ## Checks
 

@@ -1,0 +1,128 @@
+// Couch mode check: one TV page and several phone pages in separate headless browsers on this machine,
+// joined through a LOCAL PeerJS broker (not the public one), talking over real WebRTC data channels.
+//   npm i --no-save peer   (once, anywhere on NODE_PATH)    then:   node tests/couch-test.js [phones=4]
+// What it proves: join by code, fighter picks, start, each phone drives only its own fighter, CPUs fill
+// empty seats, a 5th phone is turned away, a dropped phone hands its fighter to the CPU and gets it back
+// on rejoin, the winner screen and rematch, and the press-to-move delay over the link.
+// What it can't prove: real phones on a home Wi-Fi, iPhone Safari, or the public broker (0.peerjs.com).
+'use strict';
+const { chromium } = require('playwright');
+const { PeerServer } = require('peer');
+const http = require('http'), fs = require('fs'), path = require('path');
+
+const ROOT = path.join(__dirname, '..'), PHONES = +(process.argv[2] || 4), PORT_BROKER = 9123;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function serve(dir){ return new Promise(res => { const types = { '.html':'text/html', '.js':'text/javascript', '.png':'image/png', '.json':'application/json' };
+  const srv = http.createServer((req, rsp) => { const f = path.join(dir, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
+    fs.readFile(f, (e, b) => { if (e){ rsp.writeHead(404); rsp.end(); return; } rsp.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); rsp.end(b); }); }).listen(0, '127.0.0.1', () => res(srv)); }); }
+let fails = 0; const ok = (c, msg) => { console.log((c ? '  ok   ' : '  FAIL ') + msg); if (!c) fails++; };
+async function until(page, fn, arg, ms = 15000){ const t0 = Date.now(); while (Date.now() - t0 < ms){ if (await page.evaluate(fn, arg).catch(() => false)) return true; await sleep(100); } return false; }
+
+(async () => {
+  const broker = PeerServer({ port:PORT_BROKER, host:'127.0.0.1', path:'/' });
+  const srv = await serve(ROOT), base = 'http://127.0.0.1:' + srv.address().port;
+  const args = ['--disable-features=WebRtcHideLocalIpsWithMdns', '--autoplay-policy=no-user-gesture-required'];
+  const q = `broker=127.0.0.1:${PORT_BROKER}`;
+  const tvB = await chromium.launch({ args }); const tv = await (await tvB.newContext({ viewport:{ width:1280, height:720 } })).newPage();
+  const errors = []; tv.on('pageerror', e => errors.push('TV: ' + e.message));
+  await tv.goto(`${base}/couch/?${q}&room=TEST`);
+  ok(await until(tv, () => window.__couch.room.status === 'open'), 'TV opened room TEST on the broker');
+  await tv.screenshot({ path:'/tmp/couch-lobby-empty.png' });
+
+  // phones: each its own browser (own storage = own player), landscape phone size
+  const phones = [];
+  for (let i = 0; i < PHONES; i++){
+    const b = await chromium.launch({ args }); const ctx = await b.newContext({ viewport:{ width:844, height:390 }, hasTouch:true, isMobile:true });
+    const p = await ctx.newPage(); p.on('pageerror', e => errors.push('phone ' + i + ': ' + e.message));
+    await p.goto(`${base}/couch/pad.html?room=TEST&${q}`); phones.push({ b, ctx, p });
+  }
+  for (const [i, ph] of phones.entries()) ok(await until(ph.p, () => window.__pad.me && window.__pad.mode === 'lobby'), `phone ${i + 1} joined and got a seat`);
+  const seatsOf = await Promise.all(phones.map(ph => ph.p.evaluate(() => window.__pad.me.seat)));
+  ok(new Set(seatsOf).size === PHONES, 'every phone has its own seat: ' + seatsOf.map(s => 'P' + (s + 1)).join(' '));
+
+  // a 5th phone is turned away when 4 are in
+  if (PHONES >= 4){
+    const b = await chromium.launch({ args }); const p = await (await b.newContext({ viewport:{ width:844, height:390 } })).newPage();
+    await p.goto(`${base}/couch/pad.html?room=TEST&${q}`);
+    ok(await until(p, () => document.getElementById('waitMsg').textContent.includes('FULL')), '5th phone is told the room is full');
+    await b.close();
+  }
+  // a wrong code gets a clear message
+  { const b = await chromium.launch({ args }); const p = await (await b.newContext()).newPage();
+    await p.goto(`${base}/couch/pad.html?room=ZZZZ&${q}`);
+    ok(await until(p, () => document.getElementById('joinMsg').textContent.includes('NO ROOM')), 'wrong code: "no room" message'); await b.close(); }
+
+  // picks: phone i wants fighter i; phone 2 first tries phone 1's pick and is refused
+  for (const [i, ph] of phones.entries()){ await ph.p.evaluate(k => { window.__pad.send({ t:'pick', k }); window.__pad.send({ t:'lock', on:true }); }, i); await sleep(150); }
+  if (PHONES >= 2){ await phones[1].p.evaluate(() => { window.__pad.send({ t:'lock', on:false }); window.__pad.send({ t:'pick', k:0 }); window.__pad.send({ t:'lock', on:true }); }); await sleep(300);
+    ok(await tv.evaluate(() => !window.__couch.room.seats[1].locked), 'two phones can\'t lock the same fighter');
+    await phones[1].p.evaluate(() => { window.__pad.send({ t:'pick', k:1 }); window.__pad.send({ t:'lock', on:true }); }); }
+  ok(await until(phones[0].p, () => !document.getElementById('startBtn').disabled), 'START lights up once everyone is locked in');
+  await tv.screenshot({ path:'/tmp/couch-lobby-full.png' });
+  await phones[0].p.screenshot({ path:'/tmp/couch-phone-pick.png' });
+  await phones[0].p.click('#startBtn');
+  ok(await until(tv, () => window.__couch.mode === 'fight'), 'fight starts on the TV');
+  const roster = await tv.evaluate(() => window.__couch.fighters.map((f, i) => ({ name:f.def.name, human:f.isPlayer, owner:window.__couch.seats[i].owner })));
+  console.log('       roster: ' + roster.map(r => r.name + (r.human ? '(P' + (r.owner + 1) + ')' : '(CPU)')).join(', '));
+  ok(roster.length === 4 && roster.filter(r => r.human).length === PHONES, `${PHONES} humans + ${4 - PHONES} CPUs`);
+  ok(await until(phones[0].p, () => document.getElementById('padv').classList.contains('on')), 'phones switch to the controller pad');
+
+  // each phone drives only its own fighter: push phone 1's stick right/down for a second, others stay still
+  const pos = () => tv.evaluate(() => window.__couch.fighters.map(f => [Math.round(f.x), Math.round(f.y)]));
+  const p0 = await pos();
+  await phones[0].p.evaluate(() => window.__pad.stick(1, 0)); await sleep(800); await phones[0].p.evaluate(() => window.__pad.stick(0, 0));
+  const p1 = await pos();
+  ok(p1[0][0] - p0[0][0] > 40, `phone 1 stick moved fighter 1 right by ${p1[0][0] - p0[0][0]} px`);
+  if (PHONES >= 2) ok(p1.slice(1, PHONES).every((p, i) => Math.abs(p[0] - p0[i + 1][0]) < 3), 'the other humans did not move');
+  if (PHONES >= 2){ const a = await pos(); await phones[1].p.evaluate(() => window.__pad.stick(-1, 0)); await sleep(600); await phones[1].p.evaluate(() => window.__pad.stick(0, 0)); const c = await pos();
+    ok(a[1][0] - c[1][0] > 30, `phone 2 stick moved fighter 2 left by ${a[1][0] - c[1][0]} px`); }
+
+  // press-to-move delay: ATTACK presses from each phone, ~2 per second, while the CPUs fight on
+  await tv.evaluate(() => { window.__couch.room.probes.length = 0; window.__couch.fighters.forEach(f => { f.hp = f.maxHp = 9999; }); }); // nobody gets knocked out while we time it
+  for (let r = 0; r < 12; r++){ for (const ph of phones) await ph.p.evaluate(() => window.__pad.press('P')); await sleep(450); }
+  await sleep(300);
+  const d = await tv.evaluate(() => window.__couch.delays());
+  const rtts = await Promise.all(phones.map(ph => ph.p.evaluate(() => window.__pad.rtt)));
+  const st = a => { const s = [...a].sort((x, y) => x - y); return { n:s.length, med:s[s.length >> 1], p90:s[Math.floor(s.length * 0.9)], max:s[s.length - 1] }; };
+  const net = st(d.map(x => x.net)), tot = st(d.map(x => x.total));
+  console.log(`       link only (phone send -> TV receive): median ${net.med} ms, 90% ${net.p90} ms, max ${net.max} ms (n=${net.n})`);
+  console.log(`       press -> fighter starts the move on the TV: median ${tot.med} ms, 90% ${tot.p90} ms, max ${tot.max} ms (n=${tot.n})`);
+  console.log(`       phone round-trip pings: ${rtts.join(', ')} ms`);
+  ok(tot.n >= phones.length * 6, 'most presses started a move (some land mid-move or mid-hit and are buffered)');
+  const tvPerf = await tv.evaluate(() => window.__nk.perf.fps);
+  console.log('       TV frame rate during the 4-way: ' + tvPerf + ' FPS (headless, software drawing)');
+  await tv.screenshot({ path:'/tmp/couch-fight.png' });
+  await phones[0].p.screenshot({ path:'/tmp/couch-phone-pad.png' });
+
+  // a phone drops mid-fight: the CPU takes his fighter; he reloads and gets it back
+  if (PHONES >= 2){
+    const last = phones[PHONES - 1];
+    await last.p.close();
+    ok(await until(tv, n => !window.__couch.fighters[n].isPlayer, PHONES - 1), 'dropped phone: the CPU takes over his fighter');
+    last.p = await last.ctx.newPage(); last.p.on('pageerror', e => errors.push('rejoin: ' + e.message));
+    await last.p.goto(`${base}/couch/pad.html?room=TEST&${q}`);
+    ok(await until(tv, n => window.__couch.fighters[n].isPlayer, PHONES - 1), 'same phone rejoins: he has his fighter back');
+    ok(await until(last.p, () => document.getElementById('padv').classList.contains('on')), 'rejoined phone goes straight to the pad');
+  }
+
+  // finish the fight: everyone but P1 is knocked out
+  await tv.evaluate(() => window.__couch.fighters.forEach((f, i) => { if (i){ f.hp = 1; f.maxHp = 200; } else { f.hp = f.maxHp = 200; } }));
+  await tv.evaluate(() => window.__couch.fighters.forEach((f, i) => { if (i){ f.hp = 0; f.state = 'dead'; f.t = 0; } }));
+  ok(await until(tv, () => window.__couch.mode === 'champ'), 'last one standing wins (winner screen)');
+  ok(await until(phones[0].p, () => document.getElementById('endMsg').textContent.includes('YOU WIN')), 'winner\'s phone says YOU WIN');
+  if (PHONES >= 2) ok(await until(phones[1].p, () => /WINS/.test(document.getElementById('endMsg').textContent)), 'other phones say who won');
+  await sleep(1300); await tv.screenshot({ path:'/tmp/couch-champ.png' });
+  await phones[0].p.click('#againBtn');
+  ok(await until(tv, () => window.__couch.mode === 'intro' || window.__couch.mode === 'fight'), 'REMATCH from a phone starts a new fight');
+  ok(await until(phones[0].p, () => document.getElementById('padv').classList.contains('on')), 'phones back on the pad for the rematch');
+  await tv.evaluate(() => window.__couch.fighters.forEach((f, i) => { if (i){ f.hp = 0; f.state = 'dead'; f.t = 0; } }));
+  await until(tv, () => window.__couch.mode === 'champ'); await sleep(1200);
+  await phones[0].p.click('#lobbyBtn');
+  ok(await until(tv, () => window.__couch.mode === 'lobby'), 'NEW PICKS goes back to the lobby');
+  ok(await until(phones[0].p, () => document.getElementById('pickv').classList.contains('on')), 'phones back on the fighter picker');
+
+  ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
+  console.log(fails ? `\n${fails} check(s) FAILED` : '\nall couch checks passed');
+  for (const ph of phones) await ph.b.close(); await tvB.close(); srv.close(); broker.close && broker.close();
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
