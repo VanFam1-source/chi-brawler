@@ -30,18 +30,35 @@ let runs = 0; // the first brawl of a session is always at the pizza lot
 let rush = false, wave = 0; // GOON RUSH: the picked friend against waves of street goons
 // Computer-only fight (the balance simulator, tests/fight-sim.js): all four friends are CPUs, nobody is singled out.
 let allCpu = false, winner = null;
+// COUCH MODE (couch/ page): seats = [{ k: fighter index, human: true|false }, ...], one per fighter in the fight.
+// null in the normal game, which then plays exactly as before. Humans read their own stick via FX.pad(f) (f.seat says whose).
+let seats = null;
+// the human a computer fighter goes after: the one player in the normal game, any standing human in couch mode
+function humanPrey(){ if (!seats) return player && player.hp > 0 ? player : null;
+  const hs = fighters.filter(f => f.isPlayer && f.hp > 0); return hs.length ? hs[Math.floor(Math.random() * hs.length)] : null; }
 function startSim(k){ allCpu = true; rush = false; stageIdx = k || 0; startFight(); }
 function startRun(k, r = false){ rush = r; stageIdx = k != null ? k : runs++ === 0 ? 0 : irand(0, STAGES.length - 1); startFight(); }
 // Brawl mode: the picked friend plus the other three, everyone for themselves.
 function startFight(){
   fighters = []; projectiles = []; particles = []; floaters = []; items = []; assists = []; pizzaT = 240; combo = 0; endT = 0; slowmo = 0; hitStop = 0;
   winner = null;
+  if (seats) return startCouchFight();
   player = makeFighter(FIGHTERS[pick], !allCpu, SPAWNS[0][0], SPAWNS[0][1], 0); fighters.push(player);
   if (allCpu){ player.facing = 1; player.meter = 20; }
   wave = 0;
   if (!rush) FIGHTERS.filter((_, i) => i !== pick).forEach((d, k) => { const e = makeFighter(d, false, SPAWNS[k + 1][0], SPAWNS[k + 1][1], k + 1); e.ai.slot = k; fighters.push(e); });
   cam = clamp(player.x - W / 2 + 40, 0, STAGE_W - W);
   if (rush) spawnWave();
+  mode = 'intro'; modeT = 0; paused = false; FX.fightStart();
+  FX.song(STAGES[stageIdx].music);
+}
+// couch: every seat gets a fighter; humans are flagged isPlayer but keep a CPU brain in case their phone drops
+function startCouchFight(){
+  rush = false; wave = 0;
+  seats.forEach((s, k) => { const sp = SPAWNS[k % SPAWNS.length], f = makeFighter(FIGHTERS[s.k], false, sp[0], sp[1], k);
+    f.seat = k; f.isPlayer = !!s.human; f.facing = sp[0] < STAGE_W / 2 ? 1 : -1; if (f.isPlayer) f.meter = 0; f.ai.slot = k; fighters.push(f); });
+  player = fighters.find(f => f.isPlayer) || fighters[0];
+  cam = 0;
   mode = 'intro'; modeT = 0; paused = false; FX.fightStart();
   FX.song(STAGES[stageIdx].music);
 }
@@ -401,7 +418,8 @@ function updateAI(f){
     ai.retarget = irand(90, 200);
     const others = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0);
     const prev = ai.target && ai.target.hp > 0 ? ai.target : null;
-    if (!allCpu && player.hp > 0 && Math.random() < D().focus) ai.target = player;
+    const prey = allCpu ? null : humanPrey();
+    if (prey && Math.random() < D().focus) ai.target = prey;
     else { const near = others.sort((a, b) => Math.abs(a.x - f.x) + Math.abs(a.y - f.y) - Math.abs(b.x - f.x) - Math.abs(b.y - f.y))[0] || null;
       // keep the current target unless the new one is clearly closer
       const d = o => Math.abs(o.x - f.x) + Math.abs(o.y - f.y);
@@ -474,9 +492,13 @@ function separate(){
 }
 function assignEngagement(){
   // at most two computer fighters press the player at once; the rest circle or fight each other
-  const onPlayer = fighters.filter(f => !f.isPlayer && f.hp > 0 && f.ai.target === player).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x));
-  onPlayer.forEach((f, k) => { f.ai.engaged = k < D().gang; f.ai.slot = k; });
-  fighters.forEach(f => { if (!f.isPlayer && f.ai.target !== player) f.ai.engaged = true; });
+  // (couch mode: the same rule for each human)
+  const hs = seats ? fighters.filter(f => f.isPlayer) : [player];
+  for (const h of hs){
+    const onPlayer = fighters.filter(f => !f.isPlayer && f.hp > 0 && f.ai.target === h).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
+    onPlayer.forEach((f, k) => { f.ai.engaged = k < D().gang; f.ai.slot = k; });
+  }
+  fighters.forEach(f => { if (!f.isPlayer && !hs.includes(f.ai.target)) f.ai.engaged = true; });
 }
 
 // ============================================================
@@ -502,7 +524,7 @@ function step(){
   if (foes.length){ const n = foes.reduce((a, b) => Math.abs(a.x - player.x) < Math.abs(b.x - player.x) ? a : b); focus = (player.x * 2 + n.x) / 3; }
   cam += (clamp(focus - W / 2, 0, STAGE_W - W) - cam) * 0.08;
   // win / lose: last one standing takes it all
-  if (mode === 'fight' && allCpu){
+  if (mode === 'fight' && (allCpu || seats)){
     const alive = fighters.filter(f => f.hp > 0);
     if (alive.length <= 1 && ++endT > 70){ winner = alive[0] || null; mode = 'champ'; modeT = 0; }
   } else if (mode === 'fight'){
