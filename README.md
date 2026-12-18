@@ -68,6 +68,8 @@ the empty spots. The whole arena shows at once on the big screen.
   Needs Playwright (`npm i playwright`).
 - `node tests/fight-sim.js [fights=1000]` plays computer-only four-way brawls (all four friends at the same
   skill, nobody singled out) and prints each friend's win rate. Target: everyone wins 20-30%.
+  Fighters start on random ones of four equal corners (`EVEN_SPAWNS`), the same deal as betting mode and couch mode.
+  Re-run `node tests/bet-odds.js 400` after any balance change: the betting prices come from it.
   `--set "JS"` tries a tuning tweak without editing files, e.g. `--set "WIVES.brandon.heal = 0.3"`.
 - The frame rate shows bottom-left in the game (press F to hide). If a frame ever errors, the game keeps
   running and the reading shows `ERR n`.

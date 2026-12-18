@@ -5,7 +5,10 @@
 // --six uses the six-fighter roster (Mike and Ish added, like the /six/ page); --size sets how many fight at once.
 // With six on the roster and four per fight, each friend sits out a third of the fights, so the table also shows
 // wins per fight ENTERED; fair share there is 1 / size (25% in a four-way fight, 16.7% in a six-way fight).
-// Rotates who spawns where so no friend gets a lucky corner. Every fight is repeatable from its seed.
+// Places fighters the way the real computer-only fights do (betting mode; couch mode uses the same corners):
+// startSim deals each friend a random one of four equal corners (EVEN_SPAWNS) with the whole arena on screen.
+// (Before 2026-12-18 this rotated the old spawn spots in a fixed order, which hid how much the lone left
+// spot helped: 35-38% wins for whoever started there.) Every fight is repeatable from its seed.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
@@ -23,8 +26,8 @@ function oneFight(seed, rot, stage){
   vm.runInContext('Math = globalThis.Math;', ctx);
   for (const s of scripts) s.runInContext(ctx);
   const S = c => vm.runInContext(c, ctx);
-  // rotate the roster so each friend takes each spawn point equally often
-  S(`FIGHT_N = ${SIZE}`);
+  // rotate the roster so each friend is the 'pick' equally often (corners are dealt at random in startSim)
+  S(`FIGHT_N = ${SIZE}; W = STAGE_W;`);
   S(`(() => { const r = ${rot}; const a = FIGHTERS.slice(); for (let i = 0; i < r; i++) a.push(a.shift()); FIGHTERS.length = 0; a.forEach(x => FIGHTERS.push(x)); pick = 0; })()`);
   const dealt = {}, taken = {};
   S('FX').sfx = () => {};

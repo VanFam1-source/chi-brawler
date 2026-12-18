@@ -24,12 +24,12 @@
 //   throwPow = how hard his throws land (damage and distance). stats = POW, SPD, HP, REACH bars on the select screen.
 const FIGHTERS = [
   { id:'brandon', moveset:'rook', name:'BRANDON', tag:'THE ALL-ROUNDER', desc:'5-HIT COMBO: HANDS, THEN KICKS. FAST DASH.',
-    special:'CALL TIFFANY: HEALS YOU', pow:1.0, spd:1.12, hp:175, hw:7, h:36, reachBonus:0, shorts:1,
+    special:'CALL TIFFANY: HEALS YOU', pow:1.0, spd:1.12, hp:182, hw:7, h:36, reachBonus:0, shorts:1,
     chain:['a1','a2','bLow','bMid','bKick'], dashAtk:'dKick', dash:[4.6, 11, 34],
     skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
     headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,4,3,3] },
   { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'FASTEST FEET. 5-HIT COMBO ENDS IN A SPIN KICK.',
-    special:'CALL ERIKA: STUN PILL', pow:1.15, spd:1.18, hp:182, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
+    special:'CALL ERIKA: STUN PILL', pow:1.15, spd:1.18, hp:168, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
     chain:['a1','a2','jKick','jKick2','jSpin'], dashAtk:'dKick', dash:[5.0, 11, 30],
     skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
     headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[3,5,3,2] },
@@ -39,7 +39,7 @@ const FIGHTERS = [
     skin:'#e0a982', hair:'#2a1c14', top:'#1e1e22', pants:'#151518', shoes:'#1e1e22', glove:'#e0a982', accent:'#c8323a', style:'beard',
     headR:5, torso:13, torsoW:11, armU:7, armL:7, armW:5, legU:7, legL:7, legW:5, stats:[5,2,4,5] },
   { id:'brian', moveset:'juno', name:'BRIAN', tag:'THE GRAPPLER', desc:'HARD TO DROP. BEAR HUG SUPLEX. DASH-GRABS. BEARS FAN.',
-    special:'CALL ANDY: HULK BRIAN', pow:1.0, spd:0.85, hp:200, hw:8, h:38, reachBonus:2, poise:1, throwPow:1.3,
+    special:'CALL ANDY: HULK BRIAN', pow:1.0, spd:0.85, hp:216, hw:8, h:38, reachBonus:2, poise:1, throwPow:1.3,
     chain:['h1','h2','rHead','rHug'], dashAtk:'dGrab', grapple:1, dash:[3.8, 11, 46],
     skin:'#f0c8a8', hair:'#7a4a2a', top:'#d06a2a', pants:'#263040', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#ffd447', style:'pony',
     headR:4, torso:11, torsoW:6, armU:6, armL:6, armW:3, legU:8, legL:7, legW:3, stats:[4,1,5,3] },
@@ -56,7 +56,7 @@ const FIGHTERS = [
 //     is a guitar swing with more reach and power for about 5 s (gChain, GUITAR below).
 const NEW_FIGHTERS = [
   { id:'mike', moveset:'rook', name:'MIKE', tag:'THE OLD GLASS CANNON', desc:'LONG REACH, WIDE SWEEPS. FRAGILE, BUT DOUBLE-DASHES BEHIND A SHIELD.',
-    special:'CALL TINA: A SONG THAT HURTS', pow:1.24, spd:1.04, hp:165, hw:7, h:42, reachBonus:4, standin:1,
+    special:'CALL TINA: A SONG THAT HURTS', pow:1.38, spd:1.04, hp:165, hw:7, h:42, reachBonus:4, standin:1,
     chain:['mJab','mLong','mSweep','mWhirl'], dashAtk:'mDashAtk', dash:[4.4, 11, 38], dashCharges:2, dashShield:32,
     skin:'#f0c4a4', hair:'#c8c0b4', top:'#8a2e1c', pants:'#c8b48a', shoes:'#4a3e34', glove:'#f0c4a4', accent:'#141414', style:'short',
     headR:4, torso:13, torsoW:6, armU:8, armL:8, armW:3, legU:9, legL:9, legW:3, stats:[4,4,1,5] },
@@ -178,6 +178,12 @@ const WIVES = {
 
 // Brawl mode spawn points: [player, cpu1, cpu2, cpu3, cpu4, cpu5] (the last two only in a six-fighter fight)
 const SPAWNS = [[100, 150], [380, 132], [380, 168], [250, 126], [250, 170], [40, 128]];
+// Fights where nobody is singled out (computer-only fights: betting mode and the balance simulator; couch mode):
+// four equal corners instead. With SPAWNS the friend starting alone on the left was left alone while the other
+// three, starting close together, fought each other (CPUs go after the nearest foe), and won 35-38% of fights.
+// Each corner here has one near neighbour and two far ones, so no spot is better than another (24-25% each).
+// The last two are only for a six-way fight, which nobody plays yet.
+const EVEN_SPAWNS = [[180, 130], [300, 166], [300, 130], [180, 166], [120, 148], [360, 148]];
 // Ish's guitar: extra reach (in the same units as reachBonus) and damage while he holds it
 const GUITAR = { reach:6, pow:1.3 };
 const HULK = 1.4; // Hulk Brian size multiplier

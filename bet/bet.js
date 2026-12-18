@@ -98,12 +98,10 @@ $('goBtn').addEventListener('click', () => { initAudio(); startBetFight(); });
 // ---------- the fight ----------
 function startBetFight(){
   sess.bank -= committed();
-  pick = Math.floor(Math.random() * FIGHTERS.length); // who spawns where, same deal as tests/bet-odds.js
+  pick = Math.floor(Math.random() * FIGHTERS.length); // same deal as tests/bet-odds.js
   const st = stageIdx;
-  startSim(st);
-  // random spawn spots, same as tests/bet-odds.js (who starts alone on the left matters)
-  const sp = SPAWNS.slice(0, fighters.length); for (let i = sp.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [sp[i], sp[j]] = [sp[j], sp[i]]; }
-  fighters.forEach((f, k) => { f.x = sp[k][0]; f.y = sp[k][1]; f.facing = f.x < STAGE_W / 2 ? 1 : -1; f.ai.level = card.level[f.def.id]; });
+  startSim(st); // deals everyone a random one of the four equal corners (EVEN_SPAWNS)
+  fighters.forEach(f => { f.ai.level = card.level[f.def.id]; });
   dealt = {}; BOOK.IDS.forEach(i => dealt[i] = 0);
   fightTicks = 0; result = undefined; shown = false; fast = false; $('fastBtn').textContent = 'SPEED 1X';
   show(null);

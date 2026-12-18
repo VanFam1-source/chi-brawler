@@ -51,15 +51,24 @@ function startFight(){
   if (allCpu){ player.facing = 1; player.meter = 20; }
   wave = 0;
   if (!rush) brawlFoes().forEach((d, k) => { const e = makeFighter(d, false, SPAWNS[k + 1][0], SPAWNS[k + 1][1], k + 1); e.ai.slot = k; fighters.push(e); });
+  if (allCpu) dealCorners();
   cam = clamp(player.x - W / 2 + 40, 0, STAGE_W - W);
   if (rush) spawnWave();
   mode = 'intro'; modeT = 0; paused = false; FX.fightStart();
   FX.song(STAGES[stageIdx].music);
 }
+// computer-only fights (betting mode, the balance simulator): everyone gets a random one of the equal corners,
+// the same starting meter, and nobody counts as "the player" (see EVEN_SPAWNS in data.js)
+function dealCorners(){
+  const sp = EVEN_SPAWNS.slice(0, fighters.length);
+  for (let i = sp.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [sp[i], sp[j]] = [sp[j], sp[i]]; }
+  fighters.forEach((f, k) => { f.x = sp[k][0]; f.y = sp[k][1]; f.facing = f.x < STAGE_W / 2 ? 1 : -1; f.meter = 20; });
+  cam = clamp(player.x - W / 2 + 40, 0, STAGE_W - W);
+}
 // couch: every seat gets a fighter; humans are flagged isPlayer but keep a CPU brain in case their phone drops
 function startCouchFight(){
   rush = false; wave = 0;
-  seats.forEach((s, k) => { const sp = SPAWNS[k % SPAWNS.length], f = makeFighter(FIGHTERS[s.k], false, sp[0], sp[1], k);
+  seats.forEach((s, k) => { const sp = EVEN_SPAWNS[k % EVEN_SPAWNS.length], f = makeFighter(FIGHTERS[s.k], false, sp[0], sp[1], k);
     f.seat = k; f.isPlayer = !!s.human; f.facing = sp[0] < STAGE_W / 2 ? 1 : -1; if (f.isPlayer) f.meter = 0; f.ai.slot = k; fighters.push(f); });
   player = fighters.find(f => f.isPlayer) || fighters[0];
   cam = 0;
@@ -546,7 +555,7 @@ function separate(){
 function assignEngagement(){
   // at most two computer fighters press the player at once; the rest circle or fight each other
   // (couch mode: the same rule for each human)
-  const hs = seats ? fighters.filter(f => f.isPlayer) : [player];
+  const hs = seats ? fighters.filter(f => f.isPlayer) : allCpu ? [] : [player]; // computer-only: nobody gets the player's protection
   for (const h of hs){
     const onPlayer = fighters.filter(f => !f.isPlayer && f.hp > 0 && f.ai.target === h).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
     onPlayer.forEach((f, k) => { f.ai.engaged = k < D().gang; f.ai.slot = k; });
