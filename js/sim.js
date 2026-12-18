@@ -281,7 +281,7 @@ function applyHit(att, t, mv, dirx){
   const shrug = (t.hulk > 0 || t.def.boss) && t.hp > 0 && !mv.heavy;
   if (!shrug){ t.mv = null; t.airAtk = null; }
   if (t.held) dropHeld(t);
-  if (t.ai && Math.random() < 0.7){ t.ai.target = att; t.ai.retarget = irand(120, 220); }
+  if (t.ai && t.ai.target !== att && !(t.ai.grudgeT > gt) && Math.random() < 0.7){ t.ai.target = att; t.ai.side = 0; t.ai.retarget = irand(120, 220); t.ai.grudgeT = gt + 90; } // turn on the hitter, but not every hit
   if (shrug) return; // hulk shrugs off light hits
   if (att.hulk > 0 && t.hp > 0){ mv = Object.assign({}, mv, { down:1, kb:(mv.kb || 1) * 1.6, launch:2.8 }); }
   // knockback grows a little with the hitter's power and shrinks for sturdy fighters (Julio)
@@ -333,8 +333,13 @@ function updateAI(f){
   if (--ai.retarget <= 0 || !ai.target || ai.target.hp <= 0){
     ai.retarget = irand(90, 200);
     const others = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0);
+    const prev = ai.target && ai.target.hp > 0 ? ai.target : null;
     if (!allCpu && player.hp > 0 && Math.random() < 0.55) ai.target = player;
-    else ai.target = others.sort((a, b) => Math.abs(a.x - f.x) + Math.abs(a.y - f.y) - Math.abs(b.x - f.x) - Math.abs(b.y - f.y))[0] || null;
+    else { const near = others.sort((a, b) => Math.abs(a.x - f.x) + Math.abs(a.y - f.y) - Math.abs(b.x - f.x) - Math.abs(b.y - f.y))[0] || null;
+      // keep the current target unless the new one is clearly closer
+      const d = o => Math.abs(o.x - f.x) + Math.abs(o.y - f.y);
+      ai.target = prev && near && near !== prev && d(near) > d(prev) - 30 ? prev : near; }
+    if (ai.target !== prev) ai.side = 0;
   }
   const t = ai.target;
   if (!t || t.hp <= 0) return;
@@ -351,17 +356,23 @@ function updateAI(f){
     if (it.held || it.dead || it.flying){ ai.goItem = null; }
     else { const ex = it.x - f.facing * 6 - f.x, ey = it.y - f.y; f.mx = Math.abs(ex) > 4 ? Math.sign(ex) : 0; f.my = Math.abs(ey) > 3 ? Math.sign(ey) * 0.9 : 0; if (f.mx) f.facing = f.mx;
       if (nearItem(f) === it){ press(f, 'P'); ai.goItem = null; } return; } }
-  const dx = t.x - f.x, dy = t.y - f.y, adx = Math.abs(dx), sx = Math.sign(dx) || 1;
+  const dx = t.x - f.x, dy = t.y - f.y, adx = Math.abs(dx);
+  // which side of the target to stand on: only switch once clearly past him, so a CPU standing on top of
+  // its target doesn't flip back and forth every frame (Brandon saw them "shake" deciding)
+  if (!ai.side || adx > 14) ai.side = Math.sign(dx) || ai.side || 1;
+  const sx = ai.side;
   f.facing = sx;
   const range = (18 + Math.min(f.def.reachBonus, 2)) * (f.def.geo || 1); // long-reach fighters still step in close enough that their reach is a margin, not a standoff
   let wx, wy = t.y;
   if (ai.engaged) wx = t.x - sx * range;
   else { wx = t.x - sx * (62 + ai.slot * 10); wy = clamp(t.y + (ai.slot % 2 ? -16 : 16), YMIN, YMAX); }
-  if (ai.retreat > 0){ ai.retreat--; wx = f.x - sx * 30; }
+  if (ai.retreat > 0){ ai.retreat--; if (!ai.backX) ai.backX = f.x - sx * 30; wx = ai.backX; } else ai.backX = 0;
   const tDown = !hittable(t);
   if (tDown){ wx = t.x - sx * 40; }
   const ex = wx - f.x, ey = wy - f.y;
-  f.mx = Math.abs(ex) > 3 ? Math.sign(ex) : 0; f.my = Math.abs(ey) > 2 ? Math.sign(ey) * 0.9 : 0;
+  // walk with a little slack: start when >4 px off, stop within 2 px (no stutter-stepping around the spot)
+  ai.walkX = Math.abs(ex) > (ai.walkX ? 2 : 4) ? Math.sign(ex) : 0; ai.walkY = Math.abs(ey) > (ai.walkY ? 1.5 : 4) ? Math.sign(ey) : 0;
+  f.mx = ai.walkX; f.my = ai.walkY * 0.9;
   if (f.mx && Math.sign(f.mx) !== sx){ /* walking backward still faces player */ }
   if (--ai.cool > 0) return;
   const lvl = ai.level || 0, aggro = 0.5 + lvl * 0.15;
