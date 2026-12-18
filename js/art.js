@@ -73,8 +73,22 @@ const POSES = {
   slam1:{lean:32, fa:[84,40], ba:[72,30], fl:[52,-30], bl:[-52,-12]},
   throw0:{lean:-10, fa:[-70,-20], ba:[30,130], fl:[20,0], bl:[-22,-6]},
   throw1:{lean:16, fa:[92,95], ba:[-20,40], fl:[30,2], bl:[-28,-6]},
+  // Mike's long straight and wide sweep; Ish's guitar swings (code-drawn stand-ins use these until their art lands)
+  longw:{lean:-4, fa:[30,120], ba:[25,130], fl:[22,0], bl:[-20,-6]},
+  long:{lean:16, fa:[90,90], ba:[20,130], fl:[34,4], bl:[-34,-10]},
+  sweepw:{lean:-8, fa:[-60,-20], ba:[30,140], fl:[20,0], bl:[-22,-8]},
+  sweep:{lean:8, fa:[96,92], ba:[-90,-90], fl:[28,0], bl:[-26,-6]},
+  gwind:{lean:-10, fa:[-50,40], ba:[-40,60], fl:[20,0], bl:[-22,-8]},
+  gswing:{lean:18, fa:[92,90], ba:[80,96], fl:[34,4], bl:[-34,-10]},
+  gback:{lean:10, fa:[120,140], ba:[110,130], fl:[26,2], bl:[-26,-8]},
+  graise:{lean:-12, fa:[176,176], ba:[170,172], fl:[20,0], bl:[-22,-6]},
+  gsmash:{lean:30, fa:[70,60], ba:[64,56], fl:[50,-26], bl:[-50,-12]},
 };
 
+// poses added after the code-drawn days, mapped onto the nearest code-drawn pose (used by stand-ins like Mike and Ish)
+const POSE_STANDIN = { intro:'idle0', dash:'land', hurt2:'hurt', fallup:'fall', dead:'down', dazed:'hurt', call:'idle1', grab:'land', carry:'victory',
+  carrywalk:'victory', toss:'throw1', tossed:'throw1', splat:'hurt', hug:'hook1', hugw:'hook0', suplex:'throw1', cross0:'jab0', dkick:'kick1', dgrab:'jab1',
+  dlunge:'cross1', elbow:'jab1', haymw:'hook0', haym:'hook1', headbutt:'jab1', lowk:'kick1', kick2:'kick1' };
 // ---------- sprite builder ----------
 const SPR = 72, OX = 36, OY = 64;
 const spriteCache = new Map();
@@ -190,7 +204,7 @@ function getSprite(d, pose, white){
       const base = getSprite(d, pose, false);
       s = document.createElement('canvas'); s.width = SPR; s.height = SPR;
       const g = s.getContext('2d'); g.drawImage(base, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, SPR, SPR);
-    } else s = buildSprite(d, POSES[pose]);
+    } else s = buildSprite(d, POSES[pose] || POSES[POSE_STANDIN[pose]] || POSES.idle0);
     spriteCache.set(key, s);
   }
   return s;
@@ -218,6 +232,9 @@ const ARTPOSE = {
   dash:['kland', 0.22], dkick:['flykick'], dgrab:['punch'], cross0:['pwind'],
   lowk:['kick', 0.2, 2], kick2:['kick', -0.25], elbow:['punch'], haymw:['pwind', -0.2], haym:['punch', 0.12], headbutt:['punch', 0.3], hugw:['pwind'], hug:['carry'], suplex:['throw', -0.5], dlunge:['punch', 0.2],
   slam0:['kwind'], slam1:['punch', 0.3], throw0:['pwind'], throw1:['punch'],
+  longw:['pwind'], long:['punch'], sweepw:['pwind', -0.1], sweep:['punch', 0.1],
+  // Ish with the guitar: art/ishguitar.png uses its base frames this way (agreed with the art thread)
+  gwind:['pwind'], gswing:['punch'], gback:['pback'], graise:['kwind'], gsmash:['kick'],
   dazed:['stance', -0.15], grab:['kland', 0, 3], carry:['stance2'], carrywalk:['stance2'], toss:['punch'], tossed:['punch'], splat:['stance', -0.3], call:['stance2'],
 };
 // richer frames from the move/act sheets; used when a fighter's art has them
@@ -230,6 +247,7 @@ const ARTPOSE_HI = {
   kick0:['kwind2'], lowk:['lowk'], kick2:['kick2'], elbow:['elbow'], haymw:['haymw'], haym:['haym'], headbutt:['headbutt'], hugw:['hookw'], hug:['hug'], suplex:['suplex'], dlunge:['dashatk'],
   dash:['dash'], dkick:['dashatk'], dgrab:['dashatk'], cross0:['crossw'], kick1:['round'],
   jpunch:['jpunch'], land:['land'], idle1:['idle3'], intro:['intro'],
+  longw:['longw'], long:['long'], sweepw:['sweepw'], sweep:['sweep'],
   jump:['air'], jkick:['flykick'], victory:['victory'], call:['phone'],
   grab:['grab'], carry:['carry'], carrywalk:['carry'], toss:['throw'], splat:['splat'],
 };

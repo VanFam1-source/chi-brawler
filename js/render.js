@@ -37,6 +37,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   const white = f.flash > 3;
   let art = ARTIMG[f.def.id], hulkArt = false;
   if (f.hulk > 0 && f.hulk <= 520 && f.hulk >= 20 && ARTIMG[f.def.id + 'hulk']){ art = ARTIMG[f.def.id + 'hulk']; hulkArt = true; }
+  if (f.guitar > 0 && ARTIMG[f.def.id + 'guitar']){ art = ARTIMG[f.def.id + 'guitar']; hulkArt = true; } // Ish holding Robyn's guitar
   if (art){
     if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
     if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
@@ -66,10 +67,39 @@ function drawFighter(f, sx_, sy_, opts = {}){
   const x = Math.round(sx), y = Math.round(sy);
   if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
   if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
+  // stand-ins for fighters still waiting on art (Mike, Ish) are drawn at their fight size (geo 2)
+  const g = f.def.standin ? f.def.geo || 1 : 1;
   ctx.save(); ctx.translate(x, y);
-  if (dirx < 0) ctx.scale(-1, 1);
+  ctx.scale(dirx < 0 ? -g : g, g);
   ctx.drawImage(spr, -OX, -OY);
+  if (f.guitar > 0) drawGuitar(pose, f.def);
   ctx.restore();
+}
+// a code-drawn guitar in a stand-in's hands (the real art bakes it into art/ishguitar.png)
+function drawGuitar(pose, d){
+  const H0 = -d.legU - d.legL - d.torso + 4; // about chest height, in sprite pixels
+  const body = (x, y) => { ctx.fillStyle = '#7a2a10'; ctx.fillRect(x - 1, y - 1, 8, 7); ctx.fillStyle = '#d0562a'; ctx.fillRect(x, y, 6, 5); ctx.fillStyle = '#1a1010'; ctx.fillRect(x + 2, y + 2, 2, 1); };
+  const neck = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); ctx.fillStyle = '#4a2e18'; for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 2, 2); ctx.fillStyle = '#e8e0c8'; ctx.fillRect(x1 - 1, y1 - 1, 3, 2); };
+  if (pose === 'gswing' || pose === 'gback'){ neck(4, H0 + 2, 14, H0 + 2); body(14, H0 - 1); }
+  else if (pose === 'graise'){ neck(0, H0 - 6, 0, H0 - 22); body(-3, H0 - 30); }
+  else if (pose === 'gsmash'){ neck(6, H0 + 2, 16, H0 + 12); body(15, H0 + 11); }
+  else if (pose === 'gwind'){ neck(-2, H0 + 4, -14, H0 - 4); body(-20, H0 - 8); }
+  else { neck(-4, H0 + 10, 8, H0 - 6); body(-8, H0 + 8); }
+}
+// Tina's song: musical notes swirl around her; the ground ring shows the reach of the swirl
+const NOTE_PX = [[0,1,1],[0,1,0],[0,1,0],[1,1,0],[1,1,0]];
+function drawSong(a, c){
+  if (a.state !== 'act' || a.t <= SONG_BREATH) return;
+  const x = a.x - c, y = a.y, R = a.w.radius, art = ARTIMG.notes;
+  ctx.save(); ctx.globalAlpha = 0.25 + 0.1 * Math.sin(gt / 6); ctx.strokeStyle = a.w.col; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y), R, R / 2, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  for (let k = 0; k < 6; k++){
+    const an = gt / 14 + k * Math.PI / 3, nx = Math.round(x + Math.cos(an) * R * 0.9), ny = Math.round(y + Math.sin(an) * R * 0.45 - 30 - 8 * Math.sin(gt / 9 + k));
+    if (art){ const fr = art.frames['note' + (k % 4 + 1)] || Object.values(art.frames)[0]; if (fr){ const [sx, sy, w, h, ax, ay] = fr; ctx.drawImage(art.img, sx, sy, w, h, nx - ax, ny - ay, w, h); continue; } }
+    const col = ['#ff9ad8', '#ffd447', '#9ad0ff'][k % 3];
+    for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (NOTE_PX[r][q]){ ctx.fillStyle = '#16101e'; ctx.fillRect(nx + q * 2 + 1, ny + r * 2 + 1, 2, 2); }
+    for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (NOTE_PX[r][q]){ ctx.fillStyle = col; ctx.fillRect(nx + q * 2, ny + r * 2, 2, 2); }
+  }
 }
 const WIFEPOSE = { run:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), leave:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), act:a => a.t < 14 ? 'act1' : 'act2', cheer:() => 'cheer', aim:a => a.t < AIM_T - 14 ? 'idle' : 'act1' };
 function drawAssist(a, c){
@@ -87,7 +117,10 @@ function drawAssist(a, c){
     ctx.fillStyle = a.w.col; ctx.fillRect(x - 5, y - 40, 10, 19); ctx.fillStyle = '#f0c8a0'; ctx.fillRect(x - 4, y - 50, 8, 9);
     ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 5, y - 52, 10, 4); ctx.fillRect(x - 5 - a.facing, y - 50, 3, 10);
     if (a.state === 'act'){ ctx.fillStyle = '#f0c8a0'; ctx.fillRect(x + a.facing * (a.t < 14 ? -8 : 6), y - (a.t < 14 ? 46 : 36), 4, 3); } }
-  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : ''), x, y - 74, a.w.col, 1, 'center');
+  // Robyn carries Ish's guitar in, until she hands it over
+  if (a.w.kind === 'guitar' && !art && (a.state === 'run' || (a.state === 'act' && a.t < 14))){ ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1); ctx.translate(2, 0); drawGuitar('carry', { legU:11, legL:11, torso:19 }); ctx.restore(); }
+  if (a.w.kind === 'song') drawSong(a, c);
+  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - 74, a.w.col, 1, 'center');
 }
 // Erika / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
 function drawCrosshair(a){
@@ -212,15 +245,15 @@ function bar(x, y, w, h, frac, lag, col){
 }
 function headIcon(def, x, y){ const art = ARTIMG[def.id];
   if (art){ const [sx, sy, w, h, ax] = art.frames.stance, s = Math.round(h * 0.26); ctx.drawImage(art.img, sx + ax - s / 2, sy, s, s, x, y, 16, 16); return; }
-  const s = getSprite(def, 'idle0'); ctx.drawImage(s, OX - 7, OY - def.h - def.headR * 2 + 2, 16, 16, x, y, 16, 16); }
+  const s = getSprite(def, 'idle0'), top = def.legU + def.legL + def.torso + def.headR * 2 + 2; ctx.drawImage(s, OX - 6, OY - top, 12, 12, x, y, 16, 16); }
 function renderHUD(){
   // one panel per fighter across the top, the player first (1P)
-  const sw = Math.floor(W / 4);
+  const n = Math.max(4, rush ? 1 : fighters.length), sw = Math.floor(W / n), tight = n > 4; // six at once: no 1P/CPU tags
   (rush ? [player] : fighters).forEach((f, k) => {
     const x = 3 + k * sw, out = f.hp <= 0;
     headIcon(f.def, x, 2);
-    text(f.isPlayer ? '1P' : 'CPU', x + 18, 3, f.isPlayer ? '#ffd447' : '#9a8aa8');
-    text(f.def.name, x + 18 + (f.isPlayer ? 10 : 14), 3, out ? '#666' : '#fff');
+    if (!tight) text(f.isPlayer ? '1P' : 'CPU', x + 18, 3, f.isPlayer ? '#ffd447' : '#9a8aa8');
+    text(f.def.name, x + 18 + (tight ? 0 : f.isPlayer ? 10 : 14), 3, out ? '#666' : tight && f.isPlayer ? '#ffd447' : '#fff');
     const low = f.hp / f.maxHp < 0.3;
     const hc = f.isPlayer ? (low ? (gt % 16 < 8 ? '#ff3b3b' : '#ffd447') : '#4fe07a') : '#ff5a5a';
     bar(x + 18, 10, sw - 24, 4, f.hp / f.maxHp, f.lagHp / f.maxHp, hc);
@@ -253,7 +286,7 @@ function renderOverlay(){
     ctx.fillStyle = 'rgba(10,4,20,.72)'; ctx.fillRect(0, 0, W, H);
     text('YOU\'RE OUT', W / 2, 46, '#ff3b3b', 4, 'center');
     const pl = player.place || 4;
-    text(rush ? 'THE GOONS GOT YOU ON WAVE ' + wave + ' OF ' + WAVES.length : ['','1ST','2ND','3RD','4TH'][pl] + ' PLACE AT ' + STAGES[stageIdx].name, W / 2, 74, '#fff', 1, 'center');
+    text(rush ? 'THE GOONS GOT YOU ON WAVE ' + wave + ' OF ' + WAVES.length : ['','1ST','2ND','3RD','4TH','5TH','6TH'][pl] + ' PLACE AT ' + STAGES[stageIdx].name, W / 2, 74, '#fff', 1, 'center');
     button(W / 2 - 92, 100, 84, 24, 'REMATCH', '#c8323a', () => startFight());
     button(W / 2 + 8, 100, 84, 24, 'FIGHTERS', '#3a2a50', () => goSelect());
     endPick(100, 24);
@@ -294,7 +327,8 @@ function renderTitle(){
   const art = stageArt[0]; const c = Math.round((Math.sin(gt / 300) * 0.5 + 0.5) * (STAGE_W - W));
   if (titleReady) ctx.drawImage(titleArt, -c, 0); else if (art.painted) ctx.drawImage(art.painted, -c, 0); else { ctx.drawImage(art.far, -Math.round(c * 0.4), 0); ctx.drawImage(art.near, -c, 0); }
   ctx.fillStyle = titleReady ? 'rgba(11,7,20,.38)' : 'rgba(11,7,20,.62)'; ctx.fillRect(0, 0, W, H);
-  FIGHTERS.forEach((d, k) => { const x = W / 2 + (k - 1.5) * 46, y = 167; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); });
+  const tn = FIGHTERS.length, tgap = tn > 4 ? Math.min(46, Math.floor((W - 40) / (tn - 1))) : 46;
+  FIGHTERS.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap, y = 167; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); });
   if (logoReady) ctx.drawImage(logoArt, Math.round(W / 2 - logoArt.width / 2), 2 + (gt % 120 < 60 ? 0 : 1)); else {
   text('CHI', W / 2, 18, '#ff3b3b', 5, 'center', '#3a0a0a');
   text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
@@ -306,9 +340,11 @@ const CARD_W = 66, CARD_H = 92;
 function renderSelect(){
   band(ctx, 0, H, ['#120a22','#160c2a','#1a0e32','#1e1038'], W);
   text('CHOOSE YOUR FIGHTER', W / 2, 6, '#fff', 2, 'center');
-  const total = CARD_W * 4 + 8 * 3, x0 = Math.round((W - total) / 2), y0 = 22;
+  // six fighters (the /six/ roster): narrower cards so all of them fit
+  const n = FIGHTERS.length, gap = n > 4 ? 5 : 8, CW = n > 4 ? Math.min(CARD_W, Math.floor((W - 10 - gap * (n - 1)) / n)) : CARD_W;
+  const total = CW * n + gap * (n - 1), x0 = Math.round((W - total) / 2), y0 = 22;
   FIGHTERS.forEach((d, k) => {
-    const x = x0 + k * (CARD_W + 8), sel = k === pick;
+    const x = x0 + k * (CW + gap), sel = k === pick, CARD_W = CW;
     ctx.fillStyle = sel ? d.top : '#241838'; ctx.fillRect(x - 2, y0 - 2, CARD_W + 4, CARD_H + 4);
     ctx.fillStyle = sel ? shade(d.top, 0.35) : '#2c2040'; ctx.fillRect(x, y0, CARD_W, CARD_H);
     for (let yy = y0 + 4; yy < y0 + CARD_H; yy += 6){ ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(x, yy, CARD_W, 2); }
@@ -328,8 +364,9 @@ function renderSelect(){
   text(d.desc, x0, iy + 8, '#ccc', 1);
   text('SPECIAL: ' + d.special, x0, iy + 16, '#ffd447', 1);
   // difficulty (top right): tap to change, or UP/DOWN on a keyboard
+  if (ROSTER6) text('MIKE + ISH: STAND-IN ART', x0, iy + 44, '#ff9ad8', 1);
   button(W - 84, 4, 80, 12, 'LEVEL: ' + DIFFS[diff].name, ['#3f8f45', '#b07a1a', '#c8323a'][diff], () => setDiff((diff + 1) % 3));
-  if (!('ontouchstart' in window)) text('UP/DOWN', W - 44, 19, '#8a7aa8', 1, 'center');
+  if (!('ontouchstart' in window) && n <= 4) text('UP/DOWN', W - 44, 19, '#8a7aa8', 1, 'center');
   ['POW','SPD','HP','REACH'].forEach((s, k) => { const bx = x0 + (k > 1 ? 50 : 0), by = iy + 26 + (k % 2) * 8, lw = k > 1 ? 22 : 15; text(s, bx, by, '#aaa'); for (let j = 0; j < 5; j++){ ctx.fillStyle = j < (d.stats[k] || 0) ? '#ffd447' : '#3a2a50'; ctx.fillRect(bx + lw + j * 6, by, 5, 5); } });
   button(x0 + total - 80, iy + 26, 80, 22, 'BRAWL!', '#c8323a', () => startRun());
   button(x0 + total - 166, iy + 26, 80, 22, 'GOON RUSH', '#7a3ab0', () => startRun(null, true));

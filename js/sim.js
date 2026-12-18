@@ -14,6 +14,10 @@
 // ============================================================
 let mode = 'title', paused = false, gt = 0, modeT = 0;
 let assists = [];
+// How many fighters a brawl holds. 4 = the picked friend plus three others. On the six-fighter roster the three are
+// drawn at random from the other five (Claude's guess until Brandon says whether a brawl should be a six-way fight);
+// set to 6 (the SIZE button on /six/) for everyone at once.
+let FIGHT_N = 4;
 let pick = 0, stageIdx = 0, player = null, fighters = [], projectiles = [], particles = [], floaters = [], items = [], pizzaT = 0;
 let cam = 0, shake = 0, shakeDir = 0, hitStop = 0, slowmo = 0, flashT = 0, combo = 0, comboT = 0, endT = 0;
 
@@ -46,7 +50,7 @@ function startFight(){
   player = makeFighter(FIGHTERS[pick], !allCpu, SPAWNS[0][0], SPAWNS[0][1], 0); fighters.push(player);
   if (allCpu){ player.facing = 1; player.meter = 20; }
   wave = 0;
-  if (!rush) FIGHTERS.filter((_, i) => i !== pick).forEach((d, k) => { const e = makeFighter(d, false, SPAWNS[k + 1][0], SPAWNS[k + 1][1], k + 1); e.ai.slot = k; fighters.push(e); });
+  if (!rush) brawlFoes().forEach((d, k) => { const e = makeFighter(d, false, SPAWNS[k + 1][0], SPAWNS[k + 1][1], k + 1); e.ai.slot = k; fighters.push(e); });
   cam = clamp(player.x - W / 2 + 40, 0, STAGE_W - W);
   if (rush) spawnWave();
   mode = 'intro'; modeT = 0; paused = false; FX.fightStart();
@@ -61,6 +65,14 @@ function startCouchFight(){
   cam = 0;
   mode = 'intro'; modeT = 0; paused = false; FX.fightStart();
   FX.song(STAGES[stageIdx].music);
+}
+// the opponents for a brawl: everyone else when they fit (the four-friend roster: no dice rolled, plays as before),
+// otherwise a random FIGHT_N - 1 of them
+function brawlFoes(){
+  const others = FIGHTERS.filter((_, i) => i !== pick), n = Math.min(FIGHT_N, SPAWNS.length) - 1;
+  if (others.length <= n) return others;
+  for (let i = others.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+  return others.slice(0, n);
 }
 function spawnWave(){
   let ids = WAVES[wave++];
@@ -79,6 +91,8 @@ function togglePause(){
 //  FIGHTER LOGIC
 // ============================================================
 const canAct = f => f.state === 'idle' || f.state === 'walk';
+// the combo ATTACK runs: Ish swings the guitar while he has it
+const chainOf = f => f.guitar > 0 && f.def.gChain ? f.def.gChain : f.def.chain;
 function callWife(f){ const w = WIVES[f.def.id]; f.state = 'call'; f.t = 36; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 40); FX.sfx('special'); flashT = 3;
   floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 12, txt:'CALLING ' + w.name + '!', t:-20, col:w.col }); }
 function foesOf(f){ return fighters.filter(o => o.team !== f.team && o.hp > 0); }
@@ -91,13 +105,14 @@ function updateAssists(){
     if (a.state === 'run'){
       let tx;
       // stand clear of the caller and one lane in front of him, so she's never hidden behind his sprite
-      if (a.w.kind === 'heal' || a.w.kind === 'hulk') tx = c.x - a.facing * 40;
+      if (a.w.kind === 'heal' || a.w.kind === 'hulk' || a.w.kind === 'guitar') tx = c.x - a.facing * 40;
+      else if (a.w.kind === 'song') tx = c.x - a.facing * 28; // Tina comes right to Mike
       else tx = a.facing > 0 ? Math.max(cam + 40, Math.min(c.x - 34, cam + W - 60)) : Math.min(cam + W - 40, Math.max(c.x + 34, cam + 60));
       const ty = c.y + 10 <= YMAX ? c.y + 10 : c.y - 10;
       const dx = tx - a.x; a.y += clamp(ty - a.y, -1.2, 1.2);
       if (Math.abs(dx) < 4 || a.t > 150){
         // the staged beat: she plants, a crosshair finds the target and locks on, THEN she acts (Brandon's ask)
-        if (a.w.kind === 'hulk'){ a.state = 'act'; a.t = 0; }
+        if (a.w.kind === 'hulk' || a.w.kind === 'guitar' || a.w.kind === 'song'){ a.state = 'act'; a.t = 0; a.hitT = new Map(); }
         else { a.state = 'aim'; a.t = 0; a.tgt = a.w.kind === 'heal' ? c : pickAssistTarget(a, foes); FX.sfx('aim'); }
       } else { a.x += Math.sign(dx) * 2.6; a.facing = Math.sign(dx); a.anim++; }
     } else if (a.state === 'aim'){
@@ -105,8 +120,9 @@ function updateAssists(){
       if (a.tgt) a.facing = Math.sign(a.tgt.x - a.x) || a.facing;
       if (a.t === AIM_T - 12){ FX.sfx('lock'); slowmo = Math.max(slowmo, 30); flashT = Math.max(flashT, 2); } // the whole fight slows while she locks on
       if (a.t >= AIM_T){ a.state = 'act'; a.t = 0; }
-    } else if (a.state === 'act'){
-      if (a.w.kind === 'heal' || a.w.kind === 'hulk') a.facing = Math.sign(c.x - a.x) || 1;
+    } else if (a.state === 'act' && a.w.kind === 'song'){ songTick(a, foes); }
+    else if (a.state === 'act'){
+      if (a.w.kind === 'heal' || a.w.kind === 'hulk' || a.w.kind === 'guitar') a.facing = Math.sign(c.x - a.x) || 1;
       else { if (!a.tgt || a.tgt.hp <= 0) a.tgt = pickAssistTarget(a, foes); const t = a.tgt; if (t) a.facing = Math.sign(t.x - a.x) || a.facing; }
       if (a.t === 14) assistEffect(a, foes);
       const reps = a.w.kind === 'wine' ? 3 : 1;
@@ -117,12 +133,37 @@ function updateAssists(){
   assists = assists.filter(a => !a.dead);
 }
 const AIM_T = 46; // ticks the crosshair takes to lock on
+// Tina's song (Mike's special): she takes a breath, then sings for w.dur ticks while notes swirl around her; any foe
+// inside the swirl takes a small hit about twice a second and is pushed outward. She drifts along with Mike.
+const SONG_BREATH = 20, SONG_EVERY = 30;
+function songTick(a, foes){
+  const c = a.caller, w = a.w;
+  if (c.hp <= 0 || c.state === 'dead'){ a.state = 'leave'; a.t = 0; return; } // the song stops if Mike is knocked out
+  if (a.t === 1){ FX.sfx('special'); slowmo = Math.max(slowmo, 24); flashT = Math.max(flashT, 3);
+    floaters.push({ x:a.x, y:a.y, z:62, txt:'TINA SINGS!', t:-20, col:w.col }); }
+  if (a.t > SONG_BREATH){
+    const side = a.x < c.x ? -1 : 1, tx = c.x + side * 26, ty = c.y + 8 <= YMAX ? c.y + 8 : c.y - 8;
+    if (Math.abs(tx - a.x) > 3){ a.x += Math.sign(tx - a.x) * 0.9; a.anim++; } a.y += clamp(ty - a.y, -0.6, 0.6);
+    a.facing = Math.sign(c.x - a.x) || a.facing;
+    for (const t of foes){
+      if (!hittable(t)) continue;
+      const dx = t.x - a.x, dy = (t.y - a.y) * 2;
+      if (dx * dx + dy * dy > w.radius * w.radius || (a.hitT.get(t) || 0) > a.t) continue;
+      a.hitT.set(t, a.t + SONG_EVERY); applyHit(c, t, MOVES.note, Math.sign(dx) || 1);
+      for (let n = 0; n < 4; n++) particles.push({ x:t.x + rand(-6, 6), y:t.y, z:t.z + rand(10, t.def.h), vx:0, vy:0, vz:rand(0.3, 0.9), life:20, col:w.col, s:2, nog:1 });
+    }
+  }
+  if (a.t >= SONG_BREATH + w.dur){ a.state = 'cheer'; a.t = 0; }
+}
 function pickAssistTarget(a, foes){ return foes.filter(hittable).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0] || foes[0] || null; }
 function assistEffect(a, foes){
   const c = a.caller, k = c.def.geo || 1;
   // too late: a knocked-out caller can't be healed or powered up (healing a KO'd fighter left him lying there
   // with health, which locked the fight forever - a real "freeze" in Goon Rush)
-  if ((a.w.kind === 'heal' || a.w.kind === 'hulk') && (c.hp <= 0 || c.state === 'dead')) return;
+  if ((a.w.kind === 'heal' || a.w.kind === 'hulk' || a.w.kind === 'guitar') && (c.hp <= 0 || c.state === 'dead')) return;
+  if (a.w.kind === 'guitar'){ c.guitar = a.w.dur; c.invuln = Math.max(c.invuln, 20); shake = 5; flashT = 5; FX.sfx('special'); FX.buzz(40);
+    for (let n = 0; n < 24; n++) particles.push({ x:c.x + rand(-12, 12), y:c.y, z:rand(0, c.def.h), vx:rand(-1, 1), vy:0, vz:rand(0, 1.4), life:irand(18, 34), col: n % 2 ? '#ff7a3a' : '#ffd447', s:2, nog:1 });
+    floaters.push({ x:c.x, y:c.y, z:c.z + c.def.h + 10, txt:'ROCK ON!', t:-20, col:'#ff7a3a' }); return; }
   if (a.w.kind === 'heal'){ const amt = Math.round(c.maxHp * (a.w.heal || 0.35)); c.hp = Math.min(c.maxHp, c.hp + amt); FX.sfx('special');
     for (let n = 0; n < 36; n++) particles.push({ x:c.x + rand(-14, 14), y:c.y, z:rand(0, c.def.h), vx:0, vy:0, vz:rand(0.3, 1.3), life:irand(28, 54), col: n % 3 ? '#ff8ac8' : '#9affb0', s:2, nog:1, heart: n % 4 === 0 });
     particles.push({ x:c.x, y:c.y, z:c.def.h * 0.5, vx:0, vy:0, vz:0, life:26, col:'#ff8ac8', ring:1, nog:1 }); particles.push({ x:c.x, y:c.y, z:c.def.h * 0.5, vx:0, vy:0, vz:0, life:18, col:'#ffffff', ring:1, nog:1 });
@@ -258,7 +299,7 @@ function updateFighter(f){
       if (f.buf.t > 0 && f.buf.b === 'P'){ const it = nearItem(f); if (it){ take(f, 'P'); it.held = f; f.held = it; f.state = 'grab'; f.t = 12; f.vx = f.vy = 0; FX.sfx('whiff'); break; } }
       if (f.buf.t > 0 && f.buf.b === 'P'){ const v = throwable(f); if (v){ take(f, 'P'); throwFoe(f, v); break; } }
       if (take(f, 'D') && f.dashCd <= 0){ startDash(f, mx, my); break; }
-      if (take(f, 'P')){ if (mx) f.facing = Math.sign(mx); f.chainI = 0; startMove(f, f.def.chain[0]); break; }
+      if (take(f, 'P')){ if (mx) f.facing = Math.sign(mx); f.chainI = 0; startMove(f, chainOf(f)[0]); break; }
       const sp = moveSpeed(f);
       f.vx = mx * sp; f.vy = my * sp * 0.62;
       if (mx) f.facing = Math.sign(mx);
@@ -277,8 +318,9 @@ function updateFighter(f){
       if (mv.grab && ph === 1){ const v = grabTarget(f); if (v){ f.mv = null; if (mv.suplex) suplexFoe(f, v); else throwFoe(f, v); break; } }
       // the combo: ATTACK in the follow-through steps to the next swing, but only if the last one landed
       if (ph === 2 && !mv.ender && !mv.keepDash && f.def.chain && take(f, 'P')){
-        if (f.hitSet.size && f.chainI < f.def.chain.length - 1){ f.chainI++; } else f.chainI = 0;
-        if (mx) f.facing = Math.sign(mx); startMove(f, f.def.chain[f.chainI]); break; }
+        const ch = chainOf(f);
+        if (f.hitSet.size && f.chainI < ch.length - 1){ f.chainI++; } else f.chainI = 0;
+        if (mx) f.facing = Math.sign(mx); startMove(f, ch[f.chainI]); break; }
       // dash out of the follow-through: stay in and finish the combo, or get out
       if (ph === 2 && f.dashCd <= 0 && take(f, 'D')){ f.mv = null; startDash(f, mx, my); break; }
       if (f.t >= mv.su + mv.ac + mv.rc){ f.mv = null; f.state = f.z > 0 ? 'jump' : 'idle'; f.airAtk = f.z > 0 ? { done:1, t:99 } : null; }
@@ -327,7 +369,7 @@ function checkHits(att, mv, override){
   for (const t of fighters){
     if (t.team === att.team || !hittable(t) || att.hitSet.has(t)) continue;
     const k = (att.def.geo || 1) * (att.hulk > 0 ? HULK : 1);
-    const a = att.x + att.facing * mv.r0 * k, b = att.x + att.facing * (mv.r1 + att.def.reachBonus) * k;
+    const a = att.x + att.facing * mv.r0 * k, b = att.x + att.facing * (mv.r1 + att.def.reachBonus + (att.guitar > 0 ? GUITAR.reach : 0)) * k;
     const lo = Math.min(a, b), hi = Math.max(a, b);
     if (t.x + t.def.hw < lo || t.x - t.def.hw > hi) continue;
     if (Math.abs(t.y - att.y) > (mv.depth || 10)) continue;
@@ -338,13 +380,13 @@ function checkHits(att, mv, override){
 }
 function applyHit(att, t, mv, dirx){
   const scale = att.isPlayer ? 1 : D().dmg + ((att.ai.level || 0) - 1) * 0.12;
-  const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (t.hulk > 0 ? 0.6 : 1)));
+  const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1)));
   t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
-  att.meter = Math.min(100, att.meter + 8); t.meter = Math.min(100, t.meter + 6);
+  if (!mv.aura){ att.meter = Math.min(100, att.meter + 8); t.meter = Math.min(100, t.meter + 6); }
   // hit feel: the freeze and shake grow with the damage, and a knockout lands hardest
   const ko = t.hp <= 0;
-  hitStop = Math.max(hitStop, ko ? 16 : clamp(Math.round(3 + dmg * 0.4), 4, 11));
-  shake = Math.max(shake, ko ? 7 : mv.heavy ? 3 + dmg * 0.15 : 1.5 + dmg * 0.1); shakeDir = dirx;
+  if (!mv.aura || ko){ hitStop = Math.max(hitStop, ko ? 16 : clamp(Math.round(3 + dmg * 0.4), 4, 11));
+    shake = Math.max(shake, ko ? 7 : mv.heavy ? 3 + dmg * 0.15 : 1.5 + dmg * 0.1); shakeDir = dirx; }
   spark(t.x - dirx * 3, t.y, t.z + t.def.h * 0.6, mv.heavy || ko ? '#ffd447' : '#ffffff', Math.min(20, (mv.heavy ? 8 : 5) + dmg));
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 4, txt:String(dmg), t:0, col: att.isPlayer ? '#ffd447' : t.isPlayer ? '#ff6a6a' : '#ffffff' });
   FX.sfx(ko ? 'kohit' : mv.sfx || 'hit', dmg); if (t.isPlayer || att.isPlayer) FX.buzz(mv.heavy ? 30 : 12);
@@ -477,7 +519,7 @@ function updateAI(f){
     if (Math.random() > aggro){ if (Math.random() < 0.4) ai.retreat = 16; return; }
     const r = Math.random();
     if (f.meter >= 100 && WIVES[f.def.id] && r < 0.35) press(f, 'S');
-    else { press(f, 'P'); const n = Math.random() < 0.4 + lvl * 0.2 ? f.def.chain.length - 1 : irand(0, f.def.chain.length - 2); for (let k = 0; k < n; k++) ai.queue.push('P'); ai.qt = 9; }
+    else { press(f, 'P'); const cl = chainOf(f).length, n = Math.random() < 0.4 + lvl * 0.2 ? cl - 1 : irand(0, cl - 2); for (let k = 0; k < n; k++) ai.queue.push('P'); ai.qt = 9; }
   } else if (ai.engaged && Math.abs(dy) < 8 && adx > 56 && adx < 120 && f.dashCd <= 0 && Math.random() < 0.12 + lvl * 0.04){ f.mx = sx; f.my = 0; press(f, 'D'); ai.queue.push('P'); ai.qt = 6; } // dash in with a dash attack
   else if (ai.engaged && Math.abs(dy) < 8 && adx > 36 && adx < 64 && Math.random() < 0.12 + lvl * 0.05){ press(f, 'J'); f.mx = sx; ai.queue.push('P'); ai.qt = 12; }
 }
@@ -516,6 +558,7 @@ function step(){
   for (const f of fighters){ if (!f.isPlayer && mode === 'fight') updateAI(f); else if (!f.isPlayer) { f.mx = f.my = 0; } updateFighter(f); }
   separate(); for (const f of fighters) f.x = clamp(f.x, 12, STAGE_W - 12); // TRIAL: dashes made separate() able to shove someone off the map
   updateProjectiles(); updateItems(); updateAssists(); updateParticles();
+  for (const f of fighters) if (f.guitar > 0 && (--f.guitar === 0 || f.hp <= 0)){ f.guitar = 0; if (f.hp > 0) floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 8, txt:'GUITAR BROKE', t:0, col:'#c8c8c8' }); }
   for (const f of fighters) if (f.hulk > 0 && --f.hulk === 0){ floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 8, txt:'BACK TO NORMAL', t:0, col:'#c8c8c8' }); }
   if (shake > 0) shake *= 0.85; if (shake < 0.3) shake = 0;
   // camera
@@ -553,4 +596,6 @@ function applyArtGeometry(){
     if (d && st){ d.geo = st[3] / d.h; d.h = st[3]; d.hw = Math.round(st[2] * 0.3); }
   }
 }
+// fighters still waiting for their art (Mike, Ish) are drawn by code at twice size, so they stand as tall as the friends
+for (const d of FIGHTERS) if (d.standin && !ARTDATA[d.id] && !d.geo){ d.geo = 2; d.h *= 2; d.hw *= 2; }
 applyArtGeometry();

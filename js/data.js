@@ -45,6 +45,30 @@ const FIGHTERS = [
     headR:4, torso:11, torsoW:6, armU:6, armL:6, armW:3, legU:8, legL:7, legW:3, stats:[4,1,5,3] },
 ];
 
+// ---------- fighters 5 and 6 (Brandon 2026-12-18): Mike and Ish ----------
+// Only on the hidden six-fighter roster (/six/, which sets CB_ROSTER6) until their real Gemini frames land;
+// the main link keeps the four friends. standin:1 = drawn by code at art size until art/mike.png / art/ish.png exist.
+// Every number is Claude's guess (Brandon: balance will take several playthroughs), tuned with tests/fight-sim.js.
+//   MIKE = THE OLDEST, a wiry glass cannon with strong reach who hits areas: long straights, a wide sweep that
+//     catches the lanes beside him, and a whirling finisher that hits both sides. Less health than the brawlers.
+//   ISH = balanced, but a brawler: steady hooks into an uppercut. With Robyn's guitar (his special) every swing
+//     is a guitar swing with more reach and power for about 5 s (gChain, GUITAR below).
+const NEW_FIGHTERS = [
+  { id:'mike', moveset:'rook', name:'MIKE', tag:'THE OLD GLASS CANNON', desc:'LONG REACH. WIDE SWEEPS HIT EVERYONE AROUND HIM.',
+    special:'CALL TINA: A SONG THAT HURTS', pow:1.24, spd:1.04, hp:184, hw:7, h:42, reachBonus:4, standin:1,
+    chain:['mJab','mLong','mSweep','mWhirl'], dashAtk:'mDashAtk', dash:[4.4, 11, 38],
+    skin:'#f0c4a4', hair:'#c8c0b4', top:'#8a2e1c', pants:'#c8b48a', shoes:'#4a3e34', glove:'#f0c4a4', accent:'#141414', style:'short',
+    headR:4, torso:13, torsoW:6, armU:8, armL:8, armW:3, legU:9, legL:9, legW:3, stats:[4,4,1,5] },
+  { id:'ish', moveset:'brick', name:'ISH', tag:'THE ROCKER', desc:'BALANCED BRAWLER. ROBYN BRINGS HIS GUITAR.',
+    special:'CALL ROBYN: GUITAR SMASH', pow:1.08, spd:0.98, hp:192, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
+    chain:['h1','h2','iHook','iUpper'], gChain:['gSwing','gSwing2','gSmash'], dashAtk:'iCharge', dash:[4.0, 11, 44],
+    skin:'#c08a64', hair:'#16110e', top:'#33407e', pants:'#2c2c3a', shoes:'#101010', glove:'#c08a64', accent:'#3a4a8a', style:'beard',
+    headR:5, torso:12, torsoW:11, armU:7, armL:6, armW:5, legU:7, legL:6, legW:5, stats:[4,3,4,3] },
+];
+// Six-fighter roster switch (the /six/ page sets CB_ROSTER6 before this file loads). The main link never sets it.
+const ROSTER6 = typeof CB_ROSTER6 !== 'undefined' && !!CB_ROSTER6;
+if (ROSTER6) NEW_FIGHTERS.forEach(d => FIGHTERS.push(d));
+
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
 const GOONS = [
   Object.assign({}, FIGHTERS[1], { id:'goonpunk', goon:1, chain:['a1','a2','gEnd'], grapple:0, dashAtk:'dKick', dash:[4.0, 10, 90], poise:0, kbTaken:1, throwPow:1, name:'PUNK', pow:0.7, spd:1.15, hp:36, hw:7, h:36, reachBonus:0, top:'#8a2a9a', accent:'#ff5ad0' }),
@@ -86,6 +110,22 @@ const MOVES = {
   rHead:{su:6, ac:3, rc:12, dmg:8, r0:2, r1:18, z0:20, z1:38, kb:0.6, stun:26, poses:['hook0','headbutt','jab0'], sfx:'heavy'},
   rHug:{su:7, ac:6, rc:16, dmg:0, r0:0, r1:20, z0:4, z1:34, ender:1, grab:1, suplex:1, poses:['hugw','hug','hug'], sfx:'hit'},
   dLunge:{su:2, ac:7, rc:16, dmg:8, r0:2, r1:34, z0:12, z1:34, kb:2.8, launch:2.2, down:1, heavy:1, poses:['dlunge','dlunge','jab0'], sfx:'heavy', keepDash:1},
+  // Mike: long straights, a wide sweep that also catches the lanes beside him (depth), a whirl that hits both sides
+  mJab:{su:4, ac:3, rc:10, dmg:4, r0:4, r1:27, z0:16, z1:34, kb:0.6, stun:18, poses:['jab0','jab1','jab0'], sfx:'hit'},
+  mLong:{su:5, ac:3, rc:12, dmg:6, r0:4, r1:37, z0:16, z1:34, kb:0.8, stun:22, poses:['longw','long','jab0'], sfx:'hit', lunge:0.3},
+  mSweep:{su:6, ac:5, rc:14, dmg:6, r0:-8, r1:31, z0:6, z1:32, depth:17, kb:1.0, stun:22, poses:['sweepw','sweep','sweep'], sfx:'hit'},
+  mWhirl:{su:8, ac:6, rc:20, dmg:12, r0:-24, r1:33, z0:6, z1:34, depth:19, kb:3.2, launch:2.8, down:1, heavy:1, ender:1, poses:['sweepw','sweep','sweep'], sfx:'heavy'},
+  mDashAtk:{su:2, ac:7, rc:16, dmg:7, r0:-6, r1:30, z0:4, z1:30, depth:15, kb:2.6, launch:2.2, down:1, heavy:1, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
+  // Ish: steady hook into an uppercut; dash = shoulder charge
+  iHook:{su:6, ac:4, rc:12, dmg:8, r0:4, r1:23, z0:14, z1:36, kb:0.8, stun:24, poses:['hook0','hook1','jab0'], sfx:'hit'},
+  iUpper:{su:9, ac:5, rc:20, dmg:13, r0:4, r1:25, z0:10, z1:40, kb:3.0, launch:3.8, down:1, heavy:1, ender:1, poses:['upper0','upper1','upper1'], sfx:'heavy', lunge:0.6},
+  iCharge:{su:2, ac:7, rc:16, dmg:8, r0:2, r1:24, z0:10, z1:36, kb:3.0, launch:2.0, down:1, heavy:1, poses:['dlunge','dlunge','jab0'], sfx:'heavy', keepDash:1},
+  // Ish with the guitar: side swings into an overhead smash (reach and damage get GUITAR's bonus on top)
+  gSwing:{su:6, ac:4, rc:12, dmg:8, r0:2, r1:30, z0:10, z1:40, kb:1.0, stun:26, poses:['gwind','gswing','gback'], sfx:'heavy'},
+  gSwing2:{su:6, ac:4, rc:12, dmg:8, r0:2, r1:30, z0:10, z1:40, kb:1.0, stun:26, poses:['gwind','gswing','gback'], sfx:'heavy'},
+  gSmash:{su:10, ac:5, rc:20, dmg:14, r0:2, r1:34, z0:-2, z1:44, depth:14, kb:3.6, launch:3.2, down:1, heavy:1, ender:1, poses:['graise','gsmash','gsmash'], sfx:'heavy', lunge:0.5},
+  // Tina's song: each swirling note that touches a foe (aura:1 = no hit freeze, no meter, so 5 s of it doesn't stutter the fight)
+  note:{dmg:4, kb:1.5, stun:14, sfx:'hit', aura:1},
   // throws from a bear hug go over his head, behind him
   suplex:{dmg:15, kb:2.6, launch:3.8, down:1, heavy:1, sfx:'heavy'},
   // dash attacks: ATTACK during a dash
@@ -130,9 +170,14 @@ const WIVES = {
   julio:  { id:'erika',   name:'ERIKA',   kind:'pill', col:'#5fd6c8' },
   drew:   { id:'rachel',  name:'RACHEL',  kind:'wine', col:'#b0203a' },
   brian:  { id:'andy',    name:'ANDY',    kind:'hulk', col:'#6ab04a' },
+  // dur = ticks (60 = 1 s). Brandon said "5 seconds or something in that ballpark"; 300 is that, untuned.
+  mike:   { id:'tina',    name:'TINA',    kind:'song', col:'#ff9ad8', dur:300, radius:46 },
+  ish:    { id:'robyn',   name:'ROBYN',   kind:'guitar', col:'#ff7a3a', dur:300 },
 };
 
-// Brawl mode spawn points: [player, cpu1, cpu2, cpu3]
-const SPAWNS = [[100, 150], [380, 132], [380, 168], [250, 126]];
+// Brawl mode spawn points: [player, cpu1, cpu2, cpu3, cpu4, cpu5] (the last two only in a six-fighter fight)
+const SPAWNS = [[100, 150], [380, 132], [380, 168], [250, 126], [250, 170], [40, 128]];
+// Ish's guitar: extra reach (in the same units as reachBonus) and damage while he holds it
+const GUITAR = { reach:6, pow:1.3 };
 const HULK = 1.4; // Hulk Brian size multiplier
 const MENU_SONG = { base:45, tempo:100, prog:[0,-4,3,-2], minor:[1,0,0,0], calm:1 };

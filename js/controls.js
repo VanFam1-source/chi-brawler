@@ -61,8 +61,8 @@ function menuKey(code){
     const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
     const ok = code === 'KeyZ' || code === 'Enter' || code === 'Space' || code === 'KeyJ', back = code === 'KeyX' || code === 'KeyK' || code === 'Escape' || code === 'Backspace';
     if (!selLocked){
-      if (left) { pick = (pick + 3) % 4; sfx('select'); }
-      if (right) { pick = (pick + 1) % 4; sfx('select'); }
+      if (left) { pick = (pick + FIGHTERS.length - 1) % FIGHTERS.length; sfx('select'); }
+      if (right) { pick = (pick + 1) % FIGHTERS.length; sfx('select'); }
       if (ok && modeT > 10) { selLocked = true; selMode = 0; FX.sfx('lock'); }
       if (back) { mode = 'title'; modeT = 0; }
     } else {
