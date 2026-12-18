@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- BETTING MODE (single player, PLAY MONEY ONLY): bet on computer-only brawls, five rounds, see who ends richest.
+     No real money, no payments, no accounts. Loads the normal game scripts and adds bet/book.js + bet/bet.js. -->
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0714">
+<title>Chi Brawlers: Betting (play money)</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0714;overflow:hidden;touch-action:manipulation;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;font-family:monospace;color:#fff}
+  canvas#c{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+  #ui{display:none!important}
+  .scr{position:fixed;inset:0;display:none;background:rgba(11,7,20,.86);padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));box-sizing:border-box}
+  .scr.on{display:flex}
+  .col{display:flex;flex-direction:column;min-width:0}
+  .top{display:flex;align-items:center;gap:10px;font:bold clamp(11px,3.4vh,15px) monospace;margin-bottom:4px;flex-wrap:wrap}
+  .pm{background:#ffd447;color:#000;padding:1px 6px;border-radius:4px;font-size:.8em}
+  .bank{color:#7fd06a;margin-left:auto;font-size:1.25em}
+  #tiles{display:flex;gap:6px;flex:1;min-height:0}
+  .tile{flex:1;background:#1c1328;border:3px solid #3a2a50;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3px;cursor:pointer;position:relative;min-width:0}
+  .tile canvas{flex:1;min-height:0;max-width:100%;image-rendering:pixelated;object-fit:contain}
+  .tile.sel{border-color:#ffd447;background:#3a2a10}
+  .tile .nm{font:bold clamp(10px,3.2vh,14px) monospace}
+  .tile .px{font:bold clamp(12px,4vh,18px) monospace;color:#ffd447}
+  .tile .form{position:absolute;top:3px;left:3px;font:bold 11px monospace;padding:1px 4px;border-radius:3px}
+  .form.HOT{background:#ff5a2a}.form.COLD{background:#3a8ad0}
+  .tile .ord{position:absolute;top:3px;right:5px;font:bold 20px monospace;color:#ffd447}
+  .row{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;align-items:center}
+  button{font:bold clamp(10px,3.3vh,14px) monospace;color:#fff;background:#3a2a50;border:2px solid rgba(255,255,255,.4);border-radius:6px;padding:5px 8px;cursor:pointer}
+  button.on{background:#ffd447;color:#000}
+  button:disabled{opacity:.35}
+  .go{background:#c8323a;font-size:clamp(13px,4.4vh,20px);padding:8px}
+  .add{background:#3f8f45}
+  #slipCol{width:34%;margin-left:8px;background:#140d1e;border:2px solid #3a2a50;border-radius:8px;padding:5px;box-sizing:border-box}
+  #slip{flex:1;overflow:auto;font-size:clamp(10px,3vh,13px);min-height:0}
+  #slip div{display:flex;justify-content:space-between;gap:4px;padding:3px 0;border-bottom:1px solid #2a2038}
+  #slip .x{color:#ff6a6a;cursor:pointer;padding:0 4px}
+  .hint{color:#9a8aa8;font-size:clamp(9px,2.7vh,12px)}
+  #watch{position:fixed;right:6px;bottom:6px;display:none;gap:5px}
+  #watch.on{display:flex}
+  #watchPm{position:fixed;left:6px;bottom:6px;display:none}
+  #watchPm.on{display:block}
+  .res{flex:1;overflow:auto;font-size:clamp(11px,3.3vh,15px)}
+  .res h1{font-size:clamp(18px,7vh,32px);margin:2px 0;color:#ffd447}
+  .res .w{color:#7fd06a}.res .l{color:#ff6a6a}
+  .res table{border-collapse:collapse}.res td{padding:2px 10px 2px 0}
+  #rotate{position:fixed;inset:0;background:#0b0714;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;font:bold 18px monospace;text-align:center;z-index:9}
+  #rotate .ph{width:46px;height:80px;border:4px solid #ffd447;border-radius:8px;margin-bottom:22px;animation:rot 1.6s infinite}
+  @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+  @media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<!-- the normal game's touch controls exist (controls.js needs them) but never show here -->
+<div id="ui"><div id="stickZone"><div id="stickHint"></div><div id="stickBase"><div id="stickKnob"></div></div></div>
+  <div class="btn" id="bS" data-b="S"></div><div class="btn" id="bP" data-b="P"></div><div class="btn" id="bK" data-b="D"></div><div class="btn" id="bJ" data-b="J"></div><div class="small" id="bPause"></div></div>
+
+<!-- bet slip -->
+<div class="scr" id="betScr">
+  <div class="col" style="flex:1">
+    <div class="top"><span>CHI BRAWLERS BETTING</span><span class="pm">PLAY MONEY</span><span id="roundTxt"></span><span id="stageTxt" class="hint"></span><span class="bank" id="bankTxt"></span></div>
+    <div id="tiles"></div>
+    <div class="row" id="types"></div>
+    <div class="row"><span class="hint" id="pickHint"></span></div>
+    <div class="row" id="chips"></div>
+  </div>
+  <div class="col" id="slipCol">
+    <div style="font-weight:bold">YOUR SLIP</div>
+    <div id="slip"></div>
+    <div class="hint" id="slipTot"></div>
+    <button class="go" id="goBtn">FIGHT!</button>
+  </div>
+</div>
+
+<!-- results after each fight, and the final total -->
+<div class="scr" id="resScr"><div class="res col" id="resBody"></div></div>
+
+<!-- while watching -->
+<div id="watch"><button id="fastBtn">SPEED 1X</button><button id="skipBtn">SKIP TO END</button></div>
+<div id="watchPm" class="pm">PLAY MONEY</div>
+<div id="rotate"><div class="ph"></div>TURN YOUR PHONE<br>SIDEWAYS</div>
+
+<script src="art/frames.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/render.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/main.js"></script>
+<script src="bet/odds.js"></script>
+<script src="bet/book.js"></script>
+<script src="bet/bet.js"></script>
+</body>
+</html>
