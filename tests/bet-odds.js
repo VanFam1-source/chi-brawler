@@ -24,11 +24,9 @@ function oneFight(scripts, seed, key){
   const dealt = {}; IDS.forEach(i => dealt[i] = 0);
   ctx.__dmg = (a, n) => { if (n > 0 && a in dealt) dealt[a] += n; };
   S(`(() => { const ah = applyHit; applyHit = function(att, t, mv, d){ const b = t.hp; ah(att, t, mv, d); globalThis.__dmg(att.def.id, b - t.hp); }; })()`);
-  // same deal as the betting page: random stage (it does not change the odds), random spawn spots, card levels
-  S(`pick = Math.floor(Math.random() * FIGHTERS.length); startSim(Math.floor(Math.random() * STAGES.length));`);
-  // everyone gets a random spawn spot (spots differ: who starts alone on the left matters)
-  S(`(() => { const sp = SPAWNS.slice(0, fighters.length); for (let i = sp.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [sp[i], sp[j]] = [sp[j], sp[i]]; }
-    fighters.forEach((f, k) => { f.x = sp[k][0]; f.y = sp[k][1]; f.facing = f.x < STAGE_W / 2 ? 1 : -1; }); })()`);
+  // same deal as the betting page: whole arena on screen, random stage (it does not change the odds),
+  // startSim deals random corners (EVEN_SPAWNS), then the card's levels
+  S(`W = STAGE_W; pick = Math.floor(Math.random() * FIGHTERS.length); startSim(Math.floor(Math.random() * STAGES.length));`);
   const lv = levels(key);
   S('fighters').forEach(f => { f.ai.level = lv[f.def.id]; });
   let ticks = 0; const LIMIT = 60 * 180;
