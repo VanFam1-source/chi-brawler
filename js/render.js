@@ -74,15 +74,33 @@ function drawAssist(a, c){
   const x = Math.round(a.x - c), y = Math.round(a.y), art = ARTIMG[a.w.id];
   drawShadow(a.x - c, a.y, 7);
   if (art){ const fname = WIFEPOSE[a.state](a), fr = art.frames[fname] || art.frames.idle || Object.values(art.frames)[0];
-    const [sx, sy, w, h, ax, ay] = fr; ctx.save(); ctx.translate(x, y + (a.state === 'run' && a.anim % 12 < 6 ? 0 : 0)); if (a.facing < 0) ctx.scale(-1, 1);
-    ctx.drawImage(art.img, sx, sy, w, h, -ax, -ay, w, h); ctx.restore(); }
+    const [sx, sy, w, h, ax, ay] = fr; ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1);
+    // a glowing outline in her colour so she reads clearly in a crowd
+    if (art.white && a.state !== 'leave'){ ctx.globalAlpha = 0.55 + 0.25 * Math.sin(gt / 4); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(art.white, sx, sy, w, h, -ax + ox, -ay + oy, w, h); ctx.globalAlpha = 1; }
+    ctx.drawImage(art.img, sx, sy, w, h, -ax, -ay, w, h); ctx.restore();
+    if (a.w.kind === 'hulk') drawGrowBeam(a, x, y, h); }
   else { // simple stand-in until her sprite sheet lands
     const bob = (a.state === 'run' || a.state === 'leave') && a.anim % 12 < 6 ? 1 : 0;
     ctx.fillStyle = '#2a3a6a'; ctx.fillRect(x - 4, y - 22 + bob, 3, 22 - bob); ctx.fillRect(x + 1, y - 22, 3, 22);
     ctx.fillStyle = a.w.col; ctx.fillRect(x - 5, y - 40, 10, 19); ctx.fillStyle = '#f0c8a0'; ctx.fillRect(x - 4, y - 50, 8, 9);
     ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 5, y - 52, 10, 4); ctx.fillRect(x - 5 - a.facing, y - 50, 3, 10);
     if (a.state === 'act'){ ctx.fillStyle = '#f0c8a0'; ctx.fillRect(x + a.facing * (a.t < 14 ? -8 : 6), y - (a.t < 14 ? 46 : 36), 4, 3); } }
-  if (a.state === 'run' && a.t < 50) text(a.w.name + '!', x, y - 62, a.w.col, 1, 'center');
+  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : ''), x, y - 74, a.w.col, 1, 'center');
+}
+// Andy's growth: a green beam shoots from her hand into Brian (he grows when it lands, at act t = 14)
+function drawGrowBeam(a, x, y, h){
+  if (a.state !== 'act' || a.t < 4 || a.t > 34) return;
+  const c = a.caller, hx = x + a.facing * 12, hy = y - Math.round(h * 0.6);
+  const tx = Math.round(c.x - cam), ty = Math.round(c.y - c.z - c.def.h * 0.55);
+  const reach = a.t < 14 ? (a.t - 4) / 10 : 1, ex = hx + (tx - hx) * reach, ey = hy + (ty - hy) * reach;
+  const wid = a.t < 14 ? 2 : 2 + 3 * Math.sin((a.t - 14) / 20 * Math.PI) + (gt % 2);
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(106,176,74,.55)'; ctx.lineWidth = wid + 4; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.strokeStyle = '#c8ff6a'; ctx.lineWidth = wid; ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  ctx.fillStyle = '#eaffc8'; ctx.fillRect(hx - 2, hy - 2, 5, 5);
+  for (let k = 0; k < 4; k++){ const f = ((gt * 0.07 + k / 4) % 1) * reach; ctx.fillStyle = k % 2 ? '#ffffff' : '#9aff6a'; ctx.fillRect(Math.round(hx + (tx - hx) * f) + ((gt + k) % 3) - 1, Math.round(hy + (ty - hy) * f) - 1, 2, 2); }
+  if (a.t >= 14 && a.t < 22){ ctx.fillStyle = 'rgba(200,255,106,.7)'; const r = (a.t - 13) * 3; ctx.fillRect(tx - r, ty - 1, r * 2, 3); ctx.fillRect(tx - 1, ty - r, 3, r * 2); }
 }
 function drawPizza(it, c){
   const h = it.held;
@@ -133,7 +151,7 @@ function render(){
   if (stageIdx === 2 && !art.painted){ for (let k = 0; k < 14; k++){ const x = ((k * 53 + gt * (0.3 + k % 3 * 0.1)) % (STAGE_W + 40)) - 20 - c * 0.4; ctx.fillStyle = '#5fb8e0'; ctx.fillRect(Math.round(x), 88 + (k * 7) % 22, 6, 1); } }
   if (stageIdx === 3){ for (const x of [101, 231, 366]){ ctx.fillStyle = gt % 10 < 5 ? '#ffd447' : '#ff7a1a'; ctx.fillRect(x - c, 38 - (gt % 6 < 3 ? 1 : 0), 2, 2); } }
   // world
-  const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y - 0.1, a }))].sort((a, b) => a.y - b.y);
+  const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a }))].sort((a, b) => a.y - b.y);
   for (const o of list) if (o.f) drawShadow(o.f.x - c, o.f.y, o.f.def.hw * (1 - Math.min(o.f.z, 40) / 80));
   for (const o of list){
     if (o.a) drawAssist(o.a, c);
@@ -141,9 +159,9 @@ function render(){
     else if (o.f) drawFighter(o.f, o.f.x - c, o.f.y - o.f.z);
     else { const p = o.p, x = Math.round(p.x - c), y = Math.round(p.y - p.z); drawShadow(p.x - c, p.y, 4);
       if (p.kind === 'pill'){ const s = p.t % 8 < 4; ctx.fillStyle = '#fff'; ctx.fillRect(x - (s ? 3 : 1), y - (s ? 1 : 3), s ? 3 : 3, s ? 3 : 3); ctx.fillStyle = '#3aa0ff'; ctx.fillRect(x + (s ? 0 : -1), y + (s ? -1 : 0), 3, 3); }
-      else if (p.kind === 'wine'){ const r = Math.floor(p.t / 3) % 4; ctx.fillStyle = '#1a3a22';
+      else if (p.kind === 'wine'){ const r = Math.floor(p.t / 3) % 4; ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); ctx.fillStyle = '#1a3a22';
         if (r % 2 === 0){ ctx.fillRect(x - 5, y - 2, 8, 4); ctx.fillRect(x + (r ? -7 : 3), y - 1, 4, 2); ctx.fillStyle = '#8a1028'; ctx.fillRect(x - 4, y - 1, 6, 2); }
-        else { ctx.fillRect(x - 2, y - 5, 4, 8); ctx.fillRect(x - 1, y + (r === 1 ? -7 : 3), 2, 4); ctx.fillStyle = '#8a1028'; ctx.fillRect(x - 1, y - 4, 2, 6); } ctx.fillStyle = '#f0e0c0'; ctx.fillRect(x - 1, y - 1, 2, 1); }
+        else { ctx.fillRect(x - 2, y - 5, 4, 8); ctx.fillRect(x - 1, y + (r === 1 ? -7 : 3), 2, 4); ctx.fillStyle = '#8a1028'; ctx.fillRect(x - 1, y - 4, 2, 6); } ctx.fillStyle = '#f0e0c0'; ctx.fillRect(x - 1, y - 1, 2, 1); ctx.restore(); }
       else if (p.owner.def.id === 'brian'){ // spiralling football
         ctx.fillStyle = '#2a1408'; ctx.fillRect(x - 5, y - 2, 10, 5); ctx.fillStyle = '#7a3e1c'; ctx.fillRect(x - 4, y - 2, 8, 4); ctx.fillRect(x - 5, y - 1, 10, 2);
         ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, y - 2, 3, 1); if (p.t % 6 < 3) ctx.fillRect(x - 3, y, 1, 1); else ctx.fillRect(x + 3, y, 1, 1); }
