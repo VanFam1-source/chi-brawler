@@ -7,6 +7,7 @@
 //
 //   node tests/replay-compare.js <old build dir> <new build dir>
 // e.g. git worktree add /tmp/old main && node tests/replay-compare.js /tmp/old .
+// (Since 2026-12-18 the select screen takes two presses: Enter locks the fighter, Enter again starts. Builds before that differ here.)
 'use strict';
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -76,12 +77,12 @@ function script(seed, frames, plan){
 }
 
 const SCENARIOS = [
-  { name:'Brandon brawl (pizza lot, then random stages)', seed:11, frames:5400, plan:(tap) => { tap(10, 'Enter'); tap(40, 'Enter'); } },
-  { name:'Julio brawl',  seed:22, frames:5400, plan:(tap) => { tap(10, 'Enter'); tap(30, 'ArrowRight'); tap(60, 'Enter'); } },
-  { name:'Drew brawl',   seed:33, frames:5400, plan:(tap) => { tap(10, 'Enter'); tap(30, 'ArrowRight'); tap(40, 'ArrowRight'); tap(60, 'Enter'); } },
-  { name:'Brian brawl',  seed:44, frames:5400, plan:(tap) => { tap(10, 'Enter'); tap(30, 'ArrowLeft'); tap(60, 'Enter'); } },
-  { name:'Brandon goon rush', seed:55, frames:7200, plan:(tap) => { tap(10, 'Enter'); tap(40, 'KeyK'); } },
-  { name:'Brian goon rush',   seed:66, frames:7200, plan:(tap) => { tap(10, 'Enter'); tap(30, 'ArrowLeft'); tap(60, 'KeyK'); } },
+  { name:'Brandon brawl (pizza lot, then random stages)', seed:11, frames:5400, plan:(tap) => { tap(10, 'Enter'); tap(40, 'Enter'); tap(50, 'Enter'); } },
+  { name:'Julio brawl',  seed:22, frames:5400, plan:(tap) => { tap(10, 'Enter'); tap(30, 'ArrowRight'); tap(60, 'Enter'); tap(70, 'Enter'); } },
+  { name:'Drew brawl',   seed:33, frames:5400, plan:(tap) => { tap(10, 'Enter'); tap(30, 'ArrowRight'); tap(40, 'ArrowRight'); tap(60, 'Enter'); tap(70, 'Enter'); } },
+  { name:'Brian brawl',  seed:44, frames:5400, plan:(tap) => { tap(10, 'Enter'); tap(30, 'ArrowLeft'); tap(60, 'Enter'); tap(70, 'Enter'); } },
+  { name:'Brandon goon rush', seed:55, frames:7200, plan:(tap) => { tap(10, 'Enter'); tap(40, 'Enter'); tap(50, 'ArrowRight'); tap(60, 'Enter'); } },
+  { name:'Brian goon rush',   seed:66, frames:7200, plan:(tap) => { tap(10, 'Enter'); tap(30, 'ArrowLeft'); tap(60, 'Enter'); tap(70, 'ArrowRight'); tap(80, 'Enter'); } },
 ];
 
 async function play(browser, url, sc){
