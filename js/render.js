@@ -339,7 +339,7 @@ function renderTitle(){
   if (titleReady) ctx.drawImage(titleArt, -c, 0); else if (art.painted) ctx.drawImage(art.painted, -c, 0); else { ctx.drawImage(art.far, -Math.round(c * 0.4), 0); ctx.drawImage(art.near, -c, 0); }
   ctx.fillStyle = titleReady ? 'rgba(11,7,20,.38)' : 'rgba(11,7,20,.62)'; ctx.fillRect(0, 0, W, H);
   const tn = FIGHTERS.length, tgap = tn > 4 ? Math.min(46, Math.floor((W - 40) / (tn - 1))) : 46;
-  FIGHTERS.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap, y = 167; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); });
+  FIGHTERS.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap, y = 170; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); });
   if (logoReady) ctx.drawImage(logoArt, Math.round(W / 2 - logoArt.width / 2), 2 + (gt % 120 < 60 ? 0 : 1)); else {
   text('CHI', W / 2, 18, '#ff3b3b', 5, 'center', '#3a0a0a');
   text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
