@@ -28,7 +28,7 @@ const FIGHTERS = [
     skin:'#e0a982', hair:'#2a1c14', top:'#1e1e22', pants:'#151518', shoes:'#1e1e22', glove:'#e0a982', accent:'#c8323a', style:'beard',
     headR:5, torso:13, torsoW:11, armU:7, armL:7, armW:5, legU:7, legL:7, legW:5, stats:[4,2,4,5] },
   { id:'brian', moveset:'juno', name:'BRIAN', tag:'THE TANK', desc:'SLOW, BUT TAKES A BEATING. BEARS FAN.',
-    special:'CALL ANDY: HULK BRIAN', pow:0.92, spd:0.8, hp:125, hw:8, h:38, reachBonus:2,
+    special:'CALL ANDY: HULK BRIAN', pow:0.92, spd:0.8, hp:120, hw:8, h:38, reachBonus:2,
     skin:'#f0c8a8', hair:'#7a4a2a', top:'#d06a2a', pants:'#263040', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#ffd447', style:'pony',
     headR:4, torso:11, torsoW:6, armU:6, armL:6, armW:3, legU:8, legL:7, legW:3, stats:[3,1,5,3] },
 ];
