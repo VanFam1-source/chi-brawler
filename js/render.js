@@ -58,6 +58,8 @@ function drawFighter(f, sx_, sy_, opts = {}){
     if (f.healGlow > 0 && gt % 4 < 2){ ctx.globalAlpha = f.healGlow / 50; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(art.white, sx, sy, w, h, -ax + ox, -ay + oy, w, h); ctx.globalAlpha = 1; }
     ctx.drawImage(white ? art.white : art.img, sx, sy, w, h, -ax, -ay, w, h);
     ctx.restore();
+    // Ish's guitar before art/ishguitar.png exists: the code-drawn guitar at art size
+    if (f.guitar > 0 && !ARTIMG[f.def.id + 'guitar']){ const g = f.def.geo || 2; ctx.save(); ctx.translate(Math.round(sx_), Math.round(sy_)); ctx.scale(f.facing * flip < 0 ? -g : g, g); drawGuitar(pose, f.def); ctx.restore(); }
     if (f.hulk > 0 && gt % 10 < 5){ ctx.fillStyle = 'rgba(140,255,90,.8)'; ctx.fillRect(Math.round(sx_) + rand(-14, 14), Math.round(sy_) - rand(10, h * HULK), 2, 2); }
     if (f.state === 'dazed') for (let k = 0; k < 3; k++){ const an = gt / 8 + k * 2.1; ctx.fillStyle = k % 2 ? '#ffd447' : '#5fd6c8'; ctx.fillRect(Math.round(sx_ + Math.cos(an) * 10), Math.round(sy_ - h - 6 + Math.sin(an) * 3), 2, 2); }
     return;
@@ -371,7 +373,7 @@ function renderSelect(){
   text(d.desc, x0, iy + 8, '#ccc', 1);
   text('SPECIAL: ' + d.special, x0, iy + 16, '#ffd447', 1);
   // difficulty (top right): tap to change, or UP/DOWN on a keyboard
-  if (ROSTER6) text('MIKE + ISH: STAND-IN ART', x0, iy + 44, '#ff9ad8', 1);
+  if (ROSTER6 && FIGHTERS.some(q => q.standin && !ARTDATA[q.id])) text('MIKE + ISH: STAND-IN ART', x0, iy + 44, '#ff9ad8', 1);
   button(W - 84, 4, 80, 12, 'LEVEL: ' + DIFFS[diff].name, ['#3f8f45', '#b07a1a', '#c8323a'][diff], () => setDiff((diff + 1) % 3));
   if (!('ontouchstart' in window) && n <= 4) text('UP/DOWN', W - 44, 19, '#8a7aa8', 1, 'center');
   ['POW','SPD','HP','REACH'].forEach((s, k) => { const bx = x0 + (k > 1 ? 50 : 0), by = iy + 26 + (k % 2) * 8, lw = k > 1 ? 22 : 15; text(s, bx, by, '#aaa'); for (let j = 0; j < 5; j++){ ctx.fillStyle = j < (d.stats[k] || 0) ? '#ffd447' : '#3a2a50'; ctx.fillRect(bx + lw + j * 6, by, 5, 5); } });

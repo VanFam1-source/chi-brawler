@@ -61,7 +61,7 @@ const NEW_FIGHTERS = [
     skin:'#f0c4a4', hair:'#c8c0b4', top:'#8a2e1c', pants:'#c8b48a', shoes:'#4a3e34', glove:'#f0c4a4', accent:'#141414', style:'short',
     headR:4, torso:13, torsoW:6, armU:8, armL:8, armW:3, legU:9, legL:9, legW:3, stats:[4,4,1,5] },
   { id:'ish', moveset:'brick', name:'ISH', tag:'THE ROCKER', desc:'BALANCED BRAWLER. ROBYN BRINGS HIS GUITAR.',
-    special:'CALL ROBYN: GUITAR SMASH', pow:1.08, spd:0.98, hp:192, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
+    special:'CALL ROBYN: GUITAR SMASH', pow:1.12, spd:0.98, hp:200, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
     chain:['h1','h2','iHook','iUpper'], gChain:['gSwing','gSwing2','gSmash'], dashAtk:'iCharge', dash:[4.0, 11, 44],
     skin:'#c08a64', hair:'#16110e', top:'#33407e', pants:'#2c2c3a', shoes:'#101010', glove:'#c08a64', accent:'#3a4a8a', style:'beard',
     headR:5, torso:12, torsoW:11, armU:7, armL:6, armW:5, legU:7, legL:6, legW:5, stats:[4,3,4,3] },
