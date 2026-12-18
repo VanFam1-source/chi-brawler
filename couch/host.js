@@ -129,7 +129,7 @@ function startCouch(rematch){
   const used = new Set(humans.map(o => o.s.k));
   // fight seats: humans first, then computer fighters with the friends nobody picked
   seats = humans.map(o => ({ k:o.s.k, human:true, owner:o.n }));
-  FIGHTERS.forEach((d, i) => { if (seats.length < Math.min(FIGHTERS.length, SPAWNS.length) && !used.has(i)) seats.push({ k:i, human:false, owner:-1 }); });
+  FIGHTERS.forEach((d, i) => { if (seats.length < Math.min(FIGHT_N, FIGHTERS.length, SPAWNS.length) && !used.has(i)) seats.push({ k:i, human:false, owner:-1 }); });
   room.probes = [];
   startRun(null, false); // first fight of the night is at Lou's, then a random stage (same as the normal game)
   broadcast({ t:'fight' }); drawLobby();
