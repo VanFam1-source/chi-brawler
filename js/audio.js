@@ -30,6 +30,8 @@ function sfx(n, dmg){
   switch (n){
     case 'hit': noise(0.07 + 0.03 * p, 0.45 + 0.15 * p, 1900 / (0.8 + 0.2 * p) * (1 + v), 0.8); tone('square', 240 * (1 + v) / p, 90, 0.07, 0.1 + 0.03 * p); break;
     case 'heavy': noise(0.14 + 0.04 * p, 0.8, 900 * (1 + v), 0.7); tone('sine', 170 / Math.sqrt(p), 38, 0.2 + 0.05 * p, 0.55); tone('square', 110, 55, 0.06, 0.1); break;
+    case 'aim': tone('square', 880, 0, 0.05, 0.06); setTimeout(() => tone('square', 880, 0, 0.05, 0.06), 160); setTimeout(() => tone('square', 880, 0, 0.05, 0.06), 320); break;
+    case 'lock': tone('square', 1320, 1760, 0.12, 0.1); tone('sine', 660, 0, 0.15, 0.1); break;
     case 'kohit': noise(0.3, 1.0, 700, 0.6); tone('sine', 140, 30, 0.45, 0.7); tone('sawtooth', 320, 50, 0.35, 0.12); break;
     case 'whiff': noise(0.06, 0.12, 3500, 2); break;
     case 'jump': tone('square', 220, 520, 0.12, 0.07); break;

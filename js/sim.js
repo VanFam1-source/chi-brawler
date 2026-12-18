@@ -77,10 +77,19 @@ function updateAssists(){
       else tx = a.facing > 0 ? Math.max(cam + 40, Math.min(c.x - 34, cam + W - 60)) : Math.min(cam + W - 40, Math.max(c.x + 34, cam + 60));
       const ty = c.y + 10 <= YMAX ? c.y + 10 : c.y - 10;
       const dx = tx - a.x; a.y += clamp(ty - a.y, -1.2, 1.2);
-      if (Math.abs(dx) < 4 || a.t > 150){ a.state = 'act'; a.t = 0; } else { a.x += Math.sign(dx) * 2.6; a.facing = Math.sign(dx); a.anim++; }
+      if (Math.abs(dx) < 4 || a.t > 150){
+        // the staged beat: she plants, a crosshair finds the target and locks on, THEN she acts (Brandon's ask)
+        if (a.w.kind === 'hulk'){ a.state = 'act'; a.t = 0; }
+        else { a.state = 'aim'; a.t = 0; a.tgt = a.w.kind === 'heal' ? c : pickAssistTarget(a, foes); FX.sfx('aim'); }
+      } else { a.x += Math.sign(dx) * 2.6; a.facing = Math.sign(dx); a.anim++; }
+    } else if (a.state === 'aim'){
+      if (a.w.kind !== 'heal' && (!a.tgt || a.tgt.hp <= 0)) a.tgt = pickAssistTarget(a, foes);
+      if (a.tgt) a.facing = Math.sign(a.tgt.x - a.x) || a.facing;
+      if (a.t === AIM_T - 12){ FX.sfx('lock'); slowmo = Math.max(slowmo, 30); flashT = Math.max(flashT, 2); } // the whole fight slows while she locks on
+      if (a.t >= AIM_T){ a.state = 'act'; a.t = 0; }
     } else if (a.state === 'act'){
       if (a.w.kind === 'heal' || a.w.kind === 'hulk') a.facing = Math.sign(c.x - a.x) || 1;
-      else { const t = foes.sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0]; if (t) a.facing = Math.sign(t.x - a.x) || a.facing; }
+      else { if (!a.tgt || a.tgt.hp <= 0) a.tgt = pickAssistTarget(a, foes); const t = a.tgt; if (t) a.facing = Math.sign(t.x - a.x) || a.facing; }
       if (a.t === 14) assistEffect(a, foes);
       const reps = a.w.kind === 'wine' ? 3 : 1;
       if (a.t >= 30){ if (++a.shots < reps){ a.t = 0; } else { a.state = 'cheer'; a.t = 0; } }
@@ -89,18 +98,22 @@ function updateAssists(){
   }
   assists = assists.filter(a => !a.dead);
 }
+const AIM_T = 46; // ticks the crosshair takes to lock on
+function pickAssistTarget(a, foes){ return foes.filter(hittable).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0] || foes[0] || null; }
 function assistEffect(a, foes){
   const c = a.caller, k = c.def.geo || 1;
   // too late: a knocked-out caller can't be healed or powered up (healing a KO'd fighter left him lying there
   // with health, which locked the fight forever - a real "freeze" in Goon Rush)
   if ((a.w.kind === 'heal' || a.w.kind === 'hulk') && (c.hp <= 0 || c.state === 'dead')) return;
   if (a.w.kind === 'heal'){ const amt = Math.round(c.maxHp * (a.w.heal || 0.35)); c.hp = Math.min(c.maxHp, c.hp + amt); FX.sfx('special');
-    for (let n = 0; n < 24; n++) particles.push({ x:c.x + rand(-12, 12), y:c.y, z:rand(0, c.def.h), vx:0, vy:0, vz:rand(0.3, 1.1), life:irand(24, 44), col: n % 2 ? '#ff8ac8' : '#9affb0', s:2, nog:1 });
+    for (let n = 0; n < 36; n++) particles.push({ x:c.x + rand(-14, 14), y:c.y, z:rand(0, c.def.h), vx:0, vy:0, vz:rand(0.3, 1.3), life:irand(28, 54), col: n % 3 ? '#ff8ac8' : '#9affb0', s:2, nog:1, heart: n % 4 === 0 });
+    particles.push({ x:c.x, y:c.y, z:c.def.h * 0.5, vx:0, vy:0, vz:0, life:26, col:'#ff8ac8', ring:1, nog:1 }); particles.push({ x:c.x, y:c.y, z:c.def.h * 0.5, vx:0, vy:0, vz:0, life:18, col:'#ffffff', ring:1, nog:1 });
+    flashT = Math.max(flashT, 3); c.flash = 0; c.healGlow = 40;
     floaters.push({ x:c.x, y:c.y, z:c.z + c.def.h + 6, txt:'+' + amt + ' HP', t:0, col:'#9affb0' }); }
   else if (a.w.kind === 'hulk'){ c.hulk = 540; c.invuln = Math.max(c.invuln, 30); shake = 8; flashT = 6; FX.sfx('ko'); FX.buzz(60);
     for (let n = 0; n < 30; n++) particles.push({ x:c.x + rand(-14, 14), y:c.y, z:rand(0, c.def.h * 1.4), vx:rand(-1, 1), vy:0, vz:rand(-0.5, 1.5), life:irand(20, 40), col: n % 2 ? '#6ab04a' : '#c8ff6a', s:2, nog:1 });
     floaters.push({ x:c.x, y:c.y, z:c.z + c.def.h * 1.5, txt:'HULK BRIAN!', t:-20, col:'#9aff6a' }); }
-  else { const t = foes.sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0];
+  else { const t = a.tgt && a.tgt.hp > 0 ? a.tgt : foes.sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0];
     const dir = t ? Math.sign(t.x - a.x) || a.facing : a.facing; a.facing = dir;
     projectiles.push({ owner:c, kind:a.w.kind, x:a.x + dir * 10, y:a.y, z:30, vx:dir * (a.w.kind === 'pill' ? 3.8 : 3.2), vz:a.w.kind === 'wine' ? 1.2 : 0, t:0, team:a.team, aim:t }); FX.sfx('whiff'); }
 }
@@ -292,13 +305,14 @@ function updateProjectiles(){
     if (p.kind === 'wine'){ p.z += p.vz; p.vz -= 0.03; if (p.z < 4){ shatter(p); p.dead = 1; continue; } }
     // drifts toward the target's lane
     let tgt = p.aim && p.aim.hp > 0 ? p.aim : null; if (!tgt) for (const o of fighters) if (o.team !== p.team && o.hp > 0 && (!tgt || Math.abs(o.x - p.x) < Math.abs(tgt.x - p.x))) tgt = o;
-    if (tgt) p.y += clamp(tgt.y - p.y, -0.35, 0.35);
+    if (tgt) p.y += clamp(tgt.y - p.y, -0.35, 0.35) * (p.kind === 'pill' || p.kind === 'wine' ? 2 : 1); // a locked-on throw tracks its target
     if (p.t % 3 === 0) particles.push({ x:p.x - Math.sign(p.vx) * 4, y:p.y, z:p.z, vx:0, vy:0, vz:0, life:10, col: p.owner.def.id === 'brian' ? '#ffffff' : '#7ff7ff', s:1 });
     for (const t of fighters){
       if (t.team === p.team || !hittable(t)) continue;
       if (Math.abs(t.x - p.x) < t.def.hw + 4 && Math.abs(t.y - p.y) < 9 && p.z > t.z && p.z < t.z + t.def.h + 4){
         const dir = Math.sign(p.vx);
-        if (p.kind === 'pill'){ applyHit(p.owner, t, MOVES.pill, dir); if (t.state === 'hurt'){ t.state = 'dazed'; t.t = 130; } floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 12, txt:'STUNNED!', t:-10, col:'#5fd6c8' }); }
+        if (p.kind === 'pill'){ applyHit(p.owner, t, MOVES.pill, dir); if (t.state === 'hurt'){ t.state = 'dazed'; t.t = 130; }
+          particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.7, vx:0, vy:0, vz:0, life:20, col:'#5fd6c8', ring:1, nog:1 }); spark(t.x, t.y, t.z + t.def.h * 0.8, '#5fd6c8', 14); flashT = Math.max(flashT, 2); floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 12, txt:'STUNNED!', t:-10, col:'#5fd6c8' }); }
         else if (p.kind === 'wine'){ shatter(p); applyHit(p.owner, t, MOVES.wine, dir); }
         else applyHit(p.owner, t, MOVES.disc, dir);
         p.dead = 1; break; }
@@ -413,7 +427,8 @@ function step(){
 function updateParticles(){
   for (const p of particles){ p.x += p.vx; p.y += p.vy; p.z += p.vz; if (p.snow){ p.x += Math.sin((gt + p.life) / 20) * 0.2; if (p.z <= 0){ p.z = 0; p.vz = 0; p.vx = 0; p.life = Math.min(p.life, 40); } } else if (!p.nog) p.vz -= 0.12; else { p.vx *= 0.85; p.vz *= 0.85; } if (p.z < 0){ p.z = 0; p.vz = 0; } p.life--; }
   particles = particles.filter(p => p.life > 0);
-  for (const fl of floaters) fl.t++; floaters = floaters.filter(f => f.t < 40);
+  for (const fl of floaters) fl.t++;
+  for (const f of fighters) if (f.healGlow > 0) f.healGlow--; floaters = floaters.filter(f => f.t < 40);
   // falling snow on the lakefront
   if (STAGES[stageIdx].snow && mode !== 'title' && mode !== 'select' && Math.random() < 0.5) particles.push({ x:cam + rand(-20, W + 20), y:rand(YMIN, YMAX), z:rand(120, 190), vx:rand(-0.3, 0.1), vy:0, vz:-rand(0.25, 0.5), life:400, col: Math.random() < 0.7 ? '#ffffff' : '#cfe6ff', s:1, nog:1, snow:1 });
   // ambient embers on the temple stage
