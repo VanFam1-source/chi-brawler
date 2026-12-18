@@ -1,0 +1,76 @@
+"""Cut a Gemini 4x2 green-screen sprite sheet into game frames.
+
+Usage: python3 tools/process_sheet.py SHEET.jpeg NAME TARGET_HEIGHT [SET] [REF_FRAME_INDEX]
+SET is base|move|act; REF_FRAME_INDEX is the upright frame whose height is scaled to TARGET_HEIGHT.
+Writes art/parts/NAME__SET.png/.json; tools/build_art.py merges parts into art/NAME.png + frames.js.
+Writes art/NAME.png (a horizontal strip of frames) and art/NAME.json (frame boxes + foot anchors).
+Grid: row 0 = stance, punch wind-up, punch, punch pull-back; row 1 = stance, knee up, kick, kick landing.
+"""
+import sys, json
+from PIL import Image
+import numpy as np
+
+SETS = {
+    'base': ['stance', 'pwind', 'punch', 'pback', 'stance2', 'kwind', 'kick', 'kland'],
+    'move': ['walk1', 'walk2', 'walk3', 'walk4', 'hit', 'fallb', 'lie', 'kneel'],
+    'wife': ['run1', 'run2', 'run3', 'run4', 'act1', 'act2', 'cheer', 'idle'],
+    'act':  ['air', 'flykick', 'victory', 'phone', 'grab', 'carry', 'throw', 'splat'],
+    'item': ['box', 'boxopen', 'pieside', 'pietop', 'slice', 'splat1', 'splat2', 'crumbs'],
+    'goon': ['stance', 'walk1', 'pwind', 'punch', 'hit', 'fallb', 'lie', 'kick'],
+}
+for _k in ['base', 'move', 'act']:  # left-facing redraws (shirt text reads right): NAME_L frames
+    SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
+# frames whose anchor should be the bbox centre rather than head/torso centre
+CENTER_ANCHOR = {'lie', 'fallb'}
+# frames where the top of the figure is arms/pizza, so anchor on the torso band instead
+BAND_ANCHOR = {'cheer': (0.3, 0.6), 'act1': (0.3, 0.6), 'act2': (0.3, 0.6), 'carry': (0.45, 0.7), 'throw': (0.35, 0.65), 'victory': (0.3, 0.6), 'grab': (0.2, 0.5)}
+
+def key_green(a):
+    r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+    bg = (g > 120) & (g > r * 1.35) & (g > b * 1.35)
+    out = np.dstack([a[..., :3], np.where(bg, 0, 255).astype(np.uint8)])
+    # despill: pull green down on the edge pixels that remain
+    spill = (~bg) & (g > np.maximum(r, b))
+    out[..., 1] = np.where(spill, np.maximum(r, b), g).astype(np.uint8)
+    return out
+
+def main(path, name, target_h, set_name='base', ref=0):
+    NAMES = SETS[set_name]
+    im = Image.open(path).convert('RGB')
+    W, H = im.size; cw, ch = W // 4, H // 2
+    cells = []
+    for i in range(8):
+        r, c = divmod(i, 4)
+        a = key_green(np.array(im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))))
+        mask = a[..., 3] > 0
+        # drop near-empty rows/cols so stray specks don't inflate the box
+        rows = np.where(mask.sum(1) > 3)[0]; cols = np.where(mask.sum(0) > 3)[0]
+        y0, y1, x0, x1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
+        b0, b1 = BAND_ANCHOR.get(NAMES[i].replace('_L', ''), (0, 0.4))
+        top = mask[y0 + int((y1 - y0) * b0):y0 + int((y1 - y0) * b1), x0:x1]
+        ax = x0 + np.where(top.any(0))[0].mean()  # head/torso centre = stable anchor
+        if NAMES[i].replace('_L', '') in CENTER_ANCHOR: ax = (x0 + x1) / 2
+        cells.append((Image.fromarray(a), (x0, y0, x1, y1), ax))
+    scale = target_h / (cells[ref][1][3] - cells[ref][1][1])
+    frames, strip_w, strip_h, outs = {}, 0, 0, []
+    for nm, (img, (x0, y0, x1, y1), ax) in zip(NAMES, cells):
+        crop = img.crop((x0, y0, x1, y1))
+        w, h = max(1, round((x1 - x0) * scale)), max(1, round((y1 - y0) * scale))
+        small = crop.resize((w, h), Image.LANCZOS)
+        al = np.array(small); al[..., 3] = np.where(al[..., 3] >= 128, 255, 0); small = Image.fromarray(al)
+        outs.append((nm, small, round((ax - x0) * scale)))
+        strip_h = max(strip_h, h)
+    x = 0
+    sheet = Image.new('RGBA', (sum(o[1].width + 2 for o in outs), strip_h), (0, 0, 0, 0))
+    for nm, small, axs in outs:
+        sheet.paste(small, (x, 0))
+        frames[nm] = [x, 0, small.width, small.height, axs, small.height]
+        x += small.width + 2
+    out = f'art/parts/{name}__{set_name}'
+    sheet.save(out + '.png', optimize=True)
+    json.dump(frames, open(out + '.json', 'w'))
+    print(name, sheet.size, 'scale', round(scale, 4))
+
+if __name__ == '__main__':
+    a = sys.argv
+    main(a[1], a[2], int(a[3]), a[4] if len(a) > 4 else 'base', int(a[5]) if len(a) > 5 else 0)
