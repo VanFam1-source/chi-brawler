@@ -23,11 +23,14 @@ function noise(dur, vol, freq, q){
   s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur);
 }
-function sfx(n){
+// dmg (optional) = how hard the hit was: bigger hits sound lower, longer and louder
+function sfx(n, dmg){
   if (!AC || muted) return;
+  const p = dmg ? clamp(dmg / 10, 0.4, 2) : 1, v = (Math.random() - 0.5) * 0.12; // slight pitch wobble so repeats don't drone
   switch (n){
-    case 'hit': noise(0.09, 0.6, 1800, 0.8); tone('square', 220, 90, 0.07, 0.12); break;
-    case 'heavy': noise(0.16, 0.8, 900, 0.7); tone('sine', 160, 40, 0.2, 0.5); break;
+    case 'hit': noise(0.07 + 0.03 * p, 0.45 + 0.15 * p, 1900 / (0.8 + 0.2 * p) * (1 + v), 0.8); tone('square', 240 * (1 + v) / p, 90, 0.07, 0.1 + 0.03 * p); break;
+    case 'heavy': noise(0.14 + 0.04 * p, 0.8, 900 * (1 + v), 0.7); tone('sine', 170 / Math.sqrt(p), 38, 0.2 + 0.05 * p, 0.55); tone('square', 110, 55, 0.06, 0.1); break;
+    case 'kohit': noise(0.3, 1.0, 700, 0.6); tone('sine', 140, 30, 0.45, 0.7); tone('sawtooth', 320, 50, 0.35, 0.12); break;
     case 'whiff': noise(0.06, 0.12, 3500, 2); break;
     case 'jump': tone('square', 220, 520, 0.12, 0.07); break;
     case 'special': tone('sawtooth', 200, 900, 0.25, 0.12); noise(0.2, 0.2, 2500, 1); break;

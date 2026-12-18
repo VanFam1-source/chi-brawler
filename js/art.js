@@ -213,7 +213,7 @@ const ARTPOSE = {
   idle0:['stance'], idle1:['stance2'], walk0:['stance'], walk1:['pback'], walk2:['stance2'], walk3:['kland'],
   jab0:['pwind'], jab1:['punch'], cross1:['punch'], hook0:['pwind'], hook1:['punch'],
   kick0:['kwind'], kick1:['kick'], jump:['kwind'], jkick:['kick'], jpunch:['punch'],
-  hurt:['stance', -0.22], fall:['stance', -0.7], down:['stance', -Math.PI / 2], getup:['kland', -0.25, 2], land:['kland'],
+  hurt:['stance', -0.22], hurt2:['stance', -0.3], fall:['stance', -0.7], fallup:['stance', -0.7], down:['stance', -Math.PI / 2], dead:['stance', -Math.PI / 2], intro:['stance'], getup:['kland', -0.25, 2], land:['kland'],
   victory:['pback'], upper0:['pwind'], upper1:['punch', -0.9], spin0:['kick'], spin1:['kick'],
   slam0:['kwind'], slam1:['punch', 0.3], throw0:['pwind'], throw1:['punch'],
   dazed:['stance', -0.15], grab:['kland', 0, 3], carry:['stance2'], carrywalk:['stance2'], toss:['punch'], tossed:['punch'], splat:['stance', -0.3], call:['stance2'],
@@ -221,7 +221,10 @@ const ARTPOSE = {
 // richer frames from the move/act sheets; used when a fighter's art has them
 const ARTPOSE_HI = {
   walk0:['walk1'], walk1:['walk2'], walk2:['walk3'], walk3:['walk4'],
-  hurt:['hit'], dazed:['hit'], fall:['fallb'], down:['lie'], getup:['kneel'],
+  hurt:['hit'], dazed:['hit'], fall:['fallb'], down:['lie'], getup:['kneel'], hurt2:['hit'], fallup:['fallb'], dead:['lie'],
+  // final-quality frames (Julio first, 2026-12-18); a fighter without them falls back to the line above or ARTPOSE
+  jab1:['jab'], cross1:['cross'], hook0:['hookw'], hook1:['hook'], upper0:['upperw'], upper1:['upper'], spin0:['spin1'], spin1:['spin2'],
+  jpunch:['jpunch'], land:['land'], idle1:['idle3'], intro:['intro'],
   jump:['air'], jkick:['flykick'], victory:['victory'], call:['phone'],
   grab:['grab'], carry:['carry'], carrywalk:['carry'], toss:['throw'], splat:['splat'],
 };
