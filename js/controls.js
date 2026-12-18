@@ -84,9 +84,10 @@ function menuKey(code){
   } else if ((mode === 'over' || mode === 'champ') && !paused){
     // end of fight (Brandon's ask): arrows pick PLAY AGAIN / FIGHTERS like the select screen, Z or Enter confirms, X goes to fighters
     const ready = mode === 'over' ? modeT > 30 : modeT > 60;
-    if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowRight' || code === 'KeyD'){ endSel = endSel === 1 ? 0 : endSel === 0 ? 1 : (code === 'ArrowRight' || code === 'KeyD') ? 1 : 0; sfx('select'); }
+    if (code === 'ArrowLeft' || code === 'KeyA'){ endSel = endSel == null ? 0 : (endSel + 2) % 3; sfx('select'); }
+    else if (code === 'ArrowRight' || code === 'KeyD'){ endSel = endSel == null ? 1 : (endSel + 1) % 3; sfx('select'); }
     else if ((code === 'Enter' || code === 'KeyZ' || code === 'Space' || code === 'KeyJ') && ready){ const go = endSel || 0; endSel = null;
-      if (go === 1) goSelect(); else if (mode === 'over') startFight(); else startRun(null, rush); }
+      if (go === 2) goMenu(); else if (go === 1) goSelect(); else if (mode === 'over') startFight(); else startRun(null, rush); }
     else if (code === 'KeyX' && modeT > 30){ endSel = null; goSelect(); }
   }
 }
@@ -104,7 +105,11 @@ function titleItems(){
   const solo = { label:'SOLO', col:'#c8323a', go:() => goSelect() }, bets = { label:'BETS', col:'#3f8f45', go:() => goPage('bet/') };
   return IS_PHONE ? [solo, join, bets, { label:'OR HOST HERE', go:host.go }] : [solo, host, bets, { label:'OR JOIN BY PHONE', go:join.go }];
 }
-let endSel = null; // end-of-fight keyboard choice: 0 = play again, 1 = fighters
+let endSel = null; // end-of-fight keyboard choice: 0 = play again, 1 = fighters, 2 = menu
+// back to the title hub with the three choices already fanned out
+function goMenu(){ endSel = null; paused = false; mode = 'title'; modeT = 0; titleOpen = true; titleOpenT = 10; titleSel = 0; FX.song(MENU_SONG); }
+// couch and betting send people back here with ?menu: open on the fanned-out choices
+try { if (/[?&]menu\b/.test(location.search) && mode === 'title'){ titleOpen = true; titleOpenT = 10; } } catch (e) {}
 function setDiff(d){ diff = d; try { localStorage.setItem('cb_diff', String(d)); } catch (e) {} }
 try { const sd = +localStorage.getItem('cb_diff'); if (sd >= 0 && sd <= 2 && localStorage.getItem('cb_diff') !== null) diff = sd; } catch (e) {}
 let selLocked = false, selMode = 0; // keyboard select flow: friend locked in? 0 = BRAWL, 1 = GOON RUSH

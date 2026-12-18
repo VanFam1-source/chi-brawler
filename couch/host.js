@@ -206,15 +206,19 @@ renderOverlay = function(){
     const n = winner ? ownerOf(winner) : -1;
     text(winner ? winner.def.name + ' WINS!' : 'NOBODY LEFT STANDING!', W / 2, 40, gt % 10 < 5 ? '#ffd447' : '#fff', 4, 'center');
     text(winner ? (n >= 0 ? seatName(n) + ' RULES CHICAGO' : 'THE COMPUTER RULES CHICAGO') : 'DRAW', W / 2, 68, n >= 0 ? COUCH.SEAT_COLORS[n] : '#fff', 1, 'center');
-    if (modeT > 60) text('PHONES: REMATCH OR NEW PICKS', W / 2, 86, '#fff', 1, 'center');
+    if (modeT > 60){ text('PHONES: REMATCH OR NEW PICKS', W / 2, 86, '#fff', 1, 'center'); text('X ON THIS KEYBOARD: MAIN MENU', W / 2, 96, '#bfe0ff', 1, 'center'); }
   }
   if (paused){ ctx.fillStyle = 'rgba(10,4,20,.75)'; ctx.fillRect(0, 0, W, H); text('PAUSED', W / 2, 60, '#fff', 4, 'center'); text('P TO RESUME', W / 2, 96, '#bbb', 1, 'center'); }
 };
 
-// TV keyboard: Enter starts / rematches, Esc back to the lobby, P pause, M sound, F frame rate.
+// back to the game's title hub (Brandon's ask 12-18): X, or Esc in the lobby, or the MAIN MENU link
+function toMenu(){ location.href = './?menu'; }
+document.getElementById('menuLink')?.addEventListener('click', toMenu);
+// TV keyboard: Enter starts / rematches, Esc back to the lobby, X main menu, P pause, M sound, F frame rate.
 // Caught before the normal game's keys so a key press never moves a fighter.
 addEventListener('keydown', e => {
   e.stopImmediatePropagation(); initAudio(); if (e.repeat) return;
+  if ((e.code === 'Escape' && mode === 'lobby') || (e.code === 'KeyX' && (mode === 'lobby' || mode === 'champ'))) return toMenu();
   if (mode === 'lobby'){
     if (e.code === 'Enter' && canStart()) startCouch();
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown'){ setDiff((diff + (e.code === 'ArrowUp' ? 2 : 1)) % 3); sfx('select'); drawLobby(); }

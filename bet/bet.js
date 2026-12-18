@@ -157,9 +157,12 @@ function settle(){
   const last = sess.round >= ROUNDS || sess.bank < MIN_BET;
   const nx = document.createElement('button'); nx.className = 'go'; nx.textContent = last ? 'FINAL RESULTS' : 'NEXT ROUND (' + (sess.round + 1) + ' OF ' + ROUNDS + ')';
   nx.addEventListener('click', () => { sfx('select'); if (last) finalScreen(); else { sess.round++; newRound(); } });
-  R.appendChild(nx);
+  const mm = document.createElement('button'); mm.textContent = 'MAIN MENU'; mm.addEventListener('click', toMenu);
+  const row = document.createElement('div'); row.className = 'row'; row.append(nx, mm); R.appendChild(row);
   show('resScr');
 }
+// back to the game's title hub with SOLO / COUCH / BETS open (Brandon's ask 12-18); X on a results screen does it too
+function toMenu(){ location.href = './?menu'; }
 function finalScreen(){
   mode = 'final'; FX.song(MENU_SONG);
   const isBest = sess.bank > best; if (isBest){ best = sess.bank; localStorage.setItem('cb_bet_best', String(best)); }
@@ -173,7 +176,7 @@ function finalScreen(){
   const row = document.createElement('div'); row.className = 'row';
   const again = document.createElement('button'); again.className = 'go'; again.textContent = 'NEW SESSION ($' + START_BANK + ')';
   again.addEventListener('click', () => { sess.round = 1; sess.bank = START_BANK; sess.history = []; newRound(); });
-  const main = document.createElement('button'); main.textContent = 'BACK TO THE BRAWL'; main.addEventListener('click', () => { location.href = './'; });
+  const main = document.createElement('button'); main.textContent = 'MAIN MENU'; main.addEventListener('click', toMenu);
   row.append(again, main); R.appendChild(row);
   show('resScr');
 }
@@ -225,6 +228,7 @@ renderOverlay = function(){
 addEventListener('keydown', e => {
   e.stopImmediatePropagation(); initAudio(); if (e.repeat) return;
   if (e.code === 'Enter'){ if (mode === 'bet') startBetFight(); else if ($('resScr').classList.contains('on')) { const b = $('resBody').querySelector('button.go'); if (b) b.click(); } }
+  if (e.code === 'KeyX' && $('resScr').classList.contains('on')) return toMenu();
   if (e.code === 'KeyS') skipToEnd();
   if (e.code === 'Digit2') $('fastBtn').click();
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();

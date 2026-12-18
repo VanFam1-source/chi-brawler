@@ -297,15 +297,13 @@ function renderOverlay(){
     text('YOU\'RE OUT', W / 2, 46, '#ff3b3b', 4, 'center');
     const pl = player.place || 4;
     text(rush ? 'THE GOONS GOT YOU ON WAVE ' + wave + ' OF ' + WAVES.length : ['','1ST','2ND','3RD','4TH','5TH','6TH'][pl] + ' PLACE AT ' + STAGES[stageIdx].name, W / 2, 74, '#fff', 1, 'center');
-    button(W / 2 - 92, 100, 84, 24, 'REMATCH', '#c8323a', () => startFight());
-    button(W / 2 + 8, 100, 84, 24, 'FIGHTERS', '#3a2a50', () => goSelect());
-    endPick(100, 24);
+    endButtons(100, 24, 'REMATCH', () => startFight());
   }
   if (mode === 'champ'){
     ctx.fillStyle = 'rgba(10,4,20,.45)'; ctx.fillRect(0, 30, W, 70);
     text(rush ? 'STREETS CLEARED!' : 'WINNER TAKES ALL!', W / 2, 38, gt % 10 < 5 ? '#ffd447' : '#fff', 4, 'center');
     text(player.def.name + ' RULES CHICAGO', W / 2, 66, '#fff', 1, 'center');
-    if (modeT > 60){ button(W / 2 - 92, 80, 84, 22, 'PLAY AGAIN', '#c8323a', () => startRun(null, rush)); button(W / 2 + 8, 80, 84, 22, 'FIGHTERS', '#3a2a50', () => goSelect()); endPick(80, 22); }
+    if (modeT > 60) endButtons(80, 22, 'PLAY AGAIN', () => startRun(null, rush));
   }
   if (paused){
     ctx.fillStyle = 'rgba(10,4,20,.75)'; ctx.fillRect(0, 0, W, H);
@@ -318,11 +316,17 @@ function renderOverlay(){
     text('HIT THINGS TO FILL THE BAR, THEN PRESS SPEC.', W / 2, 148, '#bbb', 1, 'center');
   }
 }
-// keyboard (PC): a blinking frame marks the end-of-fight choice; arrows move it, Z/Enter picks it
-function endPick(y, h){
+// end of a fight: AGAIN / FIGHTERS / MENU (MENU = the title hub, to switch to couch or bets; Brandon's ask 12-18).
+// Keyboard (PC): a blinking frame marks the choice; arrows move it, Z/Enter picks it.
+const END_BW = 72, END_GAP = 6;
+function endButtons(y, h, again, fn){
+  const x0 = Math.round(W / 2 - (END_BW * 3 + END_GAP * 2) / 2), xs = [0, 1, 2].map(k => x0 + k * (END_BW + END_GAP));
+  button(xs[0], y, END_BW, h, again, '#c8323a', fn);
+  button(xs[1], y, END_BW, h, 'FIGHTERS', '#3a2a50', () => goSelect());
+  button(xs[2], y, END_BW, h, 'MENU', '#2f6fd0', () => goMenu());
   if ('ontouchstart' in window && endSel == null) return;
-  const bx = (endSel || 0) ? W / 2 + 8 : W / 2 - 92; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
-  ctx.fillRect(bx - 3, y - 3, 90, 1); ctx.fillRect(bx - 3, y + h + 2, 90, 1); ctx.fillRect(bx - 3, y - 3, 1, h + 6); ctx.fillRect(bx + 86, y - 3, 1, h + 6);
+  const bx = xs[endSel || 0], w = END_BW; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
+  ctx.fillRect(bx - 3, y - 3, w + 6, 1); ctx.fillRect(bx - 3, y + h + 2, w + 6, 1); ctx.fillRect(bx - 3, y - 3, 1, h + 6); ctx.fillRect(bx + w + 2, y - 3, 1, h + 6);
   text('ARROWS: CHOOSE  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
 }
 function button(x, y, w, h, label, col, fn){
