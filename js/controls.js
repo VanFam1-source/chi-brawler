@@ -47,7 +47,6 @@ let uiButtons = [];
 cv.addEventListener('pointerdown', e => {
   initAudio(); const r = cv.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   for (const b of uiButtons) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h){ sfx('select'); b.fn(); return; }
-  if (mode === 'title') goSelect();
 });
 function goFullscreen(){
   const el = document.documentElement;
@@ -55,7 +54,15 @@ function goFullscreen(){
 }
 
 function menuKey(code){
-  if (mode === 'title' && (code === 'Enter' || code === 'Space' || code === 'KeyZ')) return goSelect();
+  if (mode === 'title'){
+    // hub: LEFT/RIGHT across SOLO / COUCH / BETS, DOWN to the small "other couch way" under COUCH, UP back
+    if (code === 'ArrowLeft' || code === 'KeyA'){ titleSel = titleSel === 3 ? 0 : (titleSel + 2) % 3; sfx('select'); }
+    else if (code === 'ArrowRight' || code === 'KeyD'){ titleSel = titleSel === 3 ? 2 : (titleSel + 1) % 3; sfx('select'); }
+    else if (code === 'ArrowDown' || code === 'KeyS'){ titleSel = 3; sfx('select'); }
+    else if (code === 'ArrowUp' || code === 'KeyW'){ if (titleSel === 3){ titleSel = 1; sfx('select'); } }
+    else if (code === 'Enter' || code === 'Space' || code === 'KeyZ' || code === 'KeyJ'){ sfx('select'); titleItems()[titleSel].go(); }
+    return;
+  }
   if (mode === 'select'){
     // keyboard (PC): pick a friend, Z locks him in, then pick the mode; X steps back (Brandon's ask)
     const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
@@ -82,6 +89,17 @@ function menuKey(code){
   }
 }
 
+// ---------- title hub ----------
+// Phone or big screen? A touch-first device with a small short side is a phone (tablets count as big screens).
+// It's a guess, so the other couch choice always sits right under the main one.
+const IS_PHONE = (() => { try { return matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 520; } catch (e) { return false; } })();
+let titleSel = 0; // keyboard: 0 SOLO, 1 COUCH, 2 BETS, 3 the other couch way
+function goPage(p){ try { FX.song(null); } catch (e) {} location.href = p; }
+function titleItems(){
+  const host = { label:'HOST ON TV', col:'#2f6fd0', go:() => goPage('couch/') }, join = { label:'JOIN A GAME', col:'#2f6fd0', go:() => goPage('join/') };
+  const solo = { label:'SOLO', col:'#c8323a', go:() => goSelect() }, bets = { label:'BETS', col:'#3f8f45', go:() => goPage('bet/') };
+  return IS_PHONE ? [solo, join, bets, { label:'OR HOST HERE', go:host.go }] : [solo, host, bets, { label:'OR JOIN BY PHONE', go:join.go }];
+}
 let endSel = null; // end-of-fight keyboard choice: 0 = play again, 1 = fighters
 function setDiff(d){ diff = d; try { localStorage.setItem('cb_diff', String(d)); } catch (e) {} }
 try { const sd = +localStorage.getItem('cb_diff'); if (sd >= 0 && sd <= 2 && localStorage.getItem('cb_diff') !== null) diff = sd; } catch (e) {}
