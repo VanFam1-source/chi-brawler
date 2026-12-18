@@ -55,17 +55,28 @@ function goFullscreen(){
 }
 
 function menuKey(code){
-  if (mode === 'title' && (code === 'Enter' || code === 'Space')) return goSelect();
+  if (mode === 'title' && (code === 'Enter' || code === 'Space' || code === 'KeyZ')) return goSelect();
   if (mode === 'select'){
-    if (code === 'ArrowLeft' || code === 'KeyA') { pick = (pick + 3) % 4; sfx('select'); }
-    if (code === 'ArrowRight' || code === 'KeyD') { pick = (pick + 1) % 4; sfx('select'); }
-    if (code === 'Enter' || code === 'Space' || code === 'KeyJ') startRun();
-    if (code === 'KeyK') startRun(null, true);
-  } else if ((mode === 'over') && code === 'Enter') startFight();
-  else if (mode === 'champ' && code === 'Enter' && modeT > 60) startRun(null, rush);
+    // keyboard (PC): pick a friend, Z locks him in, then pick the mode; X steps back (Brandon's ask)
+    const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
+    const ok = code === 'KeyZ' || code === 'Enter' || code === 'Space' || code === 'KeyJ', back = code === 'KeyX' || code === 'KeyK' || code === 'Escape' || code === 'Backspace';
+    if (!selLocked){
+      if (left) { pick = (pick + 3) % 4; sfx('select'); }
+      if (right) { pick = (pick + 1) % 4; sfx('select'); }
+      if (ok && modeT > 10) { selLocked = true; selMode = 0; FX.sfx('lock'); }
+      if (back) { mode = 'title'; modeT = 0; }
+    } else {
+      if (left || right) { selMode = 1 - selMode; sfx('select'); }
+      if (ok) { selLocked = false; startRun(null, selMode === 1); }
+      if (back) { selLocked = false; sfx('select'); }
+    }
+  } else if ((mode === 'over') && (code === 'Enter' || code === 'KeyZ') && modeT > 30) startFight();
+  else if (mode === 'champ' && (code === 'Enter' || code === 'KeyZ') && modeT > 60) startRun(null, rush);
+  else if ((mode === 'over' || mode === 'champ') && code === 'KeyX' && modeT > 30) goSelect(); // X: back to fighter select
 }
 
-function goSelect(){ goFullscreen(); mode = 'select'; modeT = 0; FX.song(MENU_SONG); }
+let selLocked = false, selMode = 0; // keyboard select flow: friend locked in? 0 = BRAWL, 1 = GOON RUSH
+function goSelect(){ goFullscreen(); mode = 'select'; modeT = 0; selLocked = false; FX.song(MENU_SONG); }
 
 // ---------- hooks the fight logic calls ----------
 FX.buzz = buzz;

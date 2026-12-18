@@ -315,4 +315,9 @@ function renderSelect(){
   button(x0 + total - 80, iy + 26, 80, 22, 'BRAWL!', '#c8323a', () => startRun());
   button(x0 + total - 166, iy + 26, 80, 22, 'GOON RUSH', '#7a3ab0', () => startRun(null, true));
   if (localStorage.getItem('cb_rush_' + d.id)) text('*', x0 + total - 92, iy + 28, '#ffd447');
+  // keyboard flow (PC): after Z locks the friend in, a blinking frame marks the chosen mode
+  if (selLocked){ const bx = selMode ? x0 + total - 166 : x0 + total - 80; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
+    ctx.fillRect(bx - 2, iy + 24, 84, 1); ctx.fillRect(bx - 2, iy + 48, 84, 1); ctx.fillRect(bx - 2, iy + 24, 1, 25); ctx.fillRect(bx + 81, iy + 24, 1, 25);
+    text(d.name + ' LOCKED IN', x0 + total, iy, '#ffd447', 1, 'right'); }
+  if (!('ontouchstart' in window)) text(selLocked ? 'ARROWS: MODE  Z: FIGHT  X: BACK' : 'ARROWS: PICK  Z: SELECT', W - 3, H - 7, '#8a7aa8', 1, 'right');
 }
