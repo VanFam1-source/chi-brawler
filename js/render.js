@@ -10,6 +10,7 @@ function poseOf(f){
     case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph], 1]; }
     case 'jump': return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
     case 'land': return ['land', 1];
+    case 'dash': return ['dash', 1];
     case 'hurt': return [f.hurtHeavy ? 'hurt2' : 'hurt', 1];
     case 'fall': return [f.vz > 0 || Math.abs(f.vx) > 1.5 ? 'fallup' : 'fall', 1];
     case 'down': return ['down', 1];
@@ -20,7 +21,7 @@ function poseOf(f){
     case 'call': return ['call', 1];
     case 'dazed': return ['dazed', 1];
     case 'carry': return [f.carryMove ? 'carrywalk' : 'carry', 1];
-    case 'toss': return [f.t <= 6 ? 'toss' : 'tossed', 1];
+    case 'toss': return f.suplex > 0 ? [f.suplex > 14 ? 'hug' : 'suplex', 1] : [f.t <= 6 ? 'toss' : 'tossed', 1];
     case 'splat': return ['splat', 1];
   }
   return ['idle0', 1];
@@ -170,7 +171,13 @@ function render(){
   for (const o of list){
     if (o.a) drawAssist(o.a, c);
     else if (o.it) drawPizza(o.it, c);
-    else if (o.f) drawFighter(o.f, o.f.x - c, o.f.y - o.f.z);
+    else if (o.f){
+      // TRIAL: a dash leaves a fading after-image trail
+      const tr = o.f.trail || (o.f.trail = []);
+      if (o.f.dashGhost > 0 && gt % 2 === 0){ tr.push([o.f.x, o.f.y - o.f.z]); if (tr.length > 4) tr.shift(); } else if (!(o.f.dashGhost > 0)) tr.length = 0;
+      tr.forEach(([gx, gy], i) => { ctx.globalAlpha = 0.12 + i * 0.07; drawFighter(o.f, gx - c, gy); });
+      ctx.globalAlpha = 1;
+      drawFighter(o.f, o.f.x - c, o.f.y - o.f.z); }
     else { const p = o.p, x = Math.round(p.x - c), y = Math.round(p.y - p.z); drawShadow(p.x - c, p.y, 4);
       if (p.kind === 'pill'){ ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); ctx.translate(-x, -y); const s = p.t % 8 < 4; ctx.fillStyle = '#fff'; ctx.fillRect(x - (s ? 3 : 1), y - (s ? 1 : 3), s ? 3 : 3, s ? 3 : 3); ctx.fillStyle = '#3aa0ff'; ctx.fillRect(x + (s ? 0 : -1), y + (s ? -1 : 0), 3, 3); ctx.restore(); if (p.t % 2) { ctx.fillStyle = '#5fd6c8'; ctx.fillRect(x - Math.sign(p.vx) * 6, y, 2, 1); } }
       else if (p.kind === 'wine'){ const r = Math.floor(p.t / 3) % 4; ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); ctx.fillStyle = '#1a3a22';
@@ -228,6 +235,7 @@ function renderHUD(){
   if (player.meter >= 100) text('CALL ' + WIVES[player.def.id].name + '!', 21, 21, gt % 20 < 10 ? '#ffd447' : '#ffb000');
   if (combo > 1 && comboT > 0) text(combo + ' HITS!', 6, 30, gt % 6 < 3 ? '#ffd447' : '#fff', 2);
   document.getElementById('bS').classList.toggle('ready', player.meter >= 100);
+  document.getElementById('bK').classList.toggle('cool', player.dashCd > 0);
 }
 function renderOverlay(){
   if (mode === 'intro'){
@@ -248,12 +256,13 @@ function renderOverlay(){
     text(rush ? 'THE GOONS GOT YOU ON WAVE ' + wave + ' OF ' + WAVES.length : ['','1ST','2ND','3RD','4TH'][pl] + ' PLACE AT ' + STAGES[stageIdx].name, W / 2, 74, '#fff', 1, 'center');
     button(W / 2 - 92, 100, 84, 24, 'REMATCH', '#c8323a', () => startFight());
     button(W / 2 + 8, 100, 84, 24, 'FIGHTERS', '#3a2a50', () => goSelect());
+    endPick(100, 24);
   }
   if (mode === 'champ'){
     ctx.fillStyle = 'rgba(10,4,20,.45)'; ctx.fillRect(0, 30, W, 70);
     text(rush ? 'STREETS CLEARED!' : 'WINNER TAKES ALL!', W / 2, 38, gt % 10 < 5 ? '#ffd447' : '#fff', 4, 'center');
     text(player.def.name + ' RULES CHICAGO', W / 2, 66, '#fff', 1, 'center');
-    if (modeT > 60){ button(W / 2 - 92, 80, 84, 22, 'PLAY AGAIN', '#c8323a', () => startRun(null, rush)); button(W / 2 + 8, 80, 84, 22, 'FIGHTERS', '#3a2a50', () => goSelect()); }
+    if (modeT > 60){ button(W / 2 - 92, 80, 84, 22, 'PLAY AGAIN', '#c8323a', () => startRun(null, rush)); button(W / 2 + 8, 80, 84, 22, 'FIGHTERS', '#3a2a50', () => goSelect()); endPick(80, 22); }
   }
   if (paused){
     ctx.fillStyle = 'rgba(10,4,20,.75)'; ctx.fillRect(0, 0, W, H);
@@ -261,9 +270,17 @@ function renderOverlay(){
     button(W / 2 - 92, 80, 84, 24, 'RESUME', '#3f8f45', () => togglePause());
     button(W / 2 + 8, 80, 84, 24, 'QUIT', '#3a2a50', () => { paused = false; goSelect(); });
     button(W / 2 - 42, 112, 84, 18, muted ? 'SOUND: OFF' : 'SOUND: ON', '#2a2038', () => setMuted(!muted));
-    text('PUNCH X3 = COMBO. PUNCH,PUNCH,KICK ALSO WORKS.', W / 2, 140, '#bbb', 1, 'center');
+    text('TAP ATTACK FOR A COMBO. THE LAST HIT SENDS THEM FLYING.', W / 2, 132, '#bbb', 1, 'center');
+    text('DASH GOES WHERE YOU PUSH, UP AND DOWN TOO. ATTACK MID-DASH.', W / 2, 140, '#bbb', 1, 'center');
     text('HIT THINGS TO FILL THE BAR, THEN PRESS SPEC.', W / 2, 148, '#bbb', 1, 'center');
   }
+}
+// keyboard (PC): a blinking frame marks the end-of-fight choice; arrows move it, Z/Enter picks it
+function endPick(y, h){
+  if ('ontouchstart' in window && endSel == null) return;
+  const bx = (endSel || 0) ? W / 2 + 8 : W / 2 - 92; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
+  ctx.fillRect(bx - 3, y - 3, 90, 1); ctx.fillRect(bx - 3, y + h + 2, 90, 1); ctx.fillRect(bx - 3, y - 3, 1, h + 6); ctx.fillRect(bx + 86, y - 3, 1, h + 6);
+  text('ARROWS: CHOOSE  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
 }
 function button(x, y, w, h, label, col, fn){
   ctx.fillStyle = '#16101e'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
@@ -310,7 +327,9 @@ function renderSelect(){
   text(d.name + ' - ' + d.tag, x0, iy, d.top === '#1c1c2a' ? '#fff' : shade(d.top, 1.5), 1);
   text(d.desc, x0, iy + 8, '#ccc', 1);
   text('SPECIAL: ' + d.special, x0, iy + 16, '#ffd447', 1);
-  text('PIZZA: PUNCH GRABS IT, ANY ATTACK THROWS IT', x0, iy + 49, '#ff8a6a', 1);
+  // difficulty (top right): tap to change, or UP/DOWN on a keyboard
+  button(W - 84, 4, 80, 12, 'LEVEL: ' + DIFFS[diff].name, ['#3f8f45', '#b07a1a', '#c8323a'][diff], () => setDiff((diff + 1) % 3));
+  if (!('ontouchstart' in window)) text('UP/DOWN', W - 44, 19, '#8a7aa8', 1, 'center');
   ['POW','SPD','HP','REACH'].forEach((s, k) => { const bx = x0 + (k > 1 ? 50 : 0), by = iy + 26 + (k % 2) * 8, lw = k > 1 ? 22 : 15; text(s, bx, by, '#aaa'); for (let j = 0; j < 5; j++){ ctx.fillStyle = j < (d.stats[k] || 0) ? '#ffd447' : '#3a2a50'; ctx.fillRect(bx + lw + j * 6, by, 5, 5); } });
   button(x0 + total - 80, iy + 26, 80, 22, 'BRAWL!', '#c8323a', () => startRun());
   button(x0 + total - 166, iy + 26, 80, 22, 'GOON RUSH', '#7a3ab0', () => startRun(null, true));
@@ -319,5 +338,5 @@ function renderSelect(){
   if (selLocked){ const bx = selMode ? x0 + total - 166 : x0 + total - 80; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
     ctx.fillRect(bx - 2, iy + 24, 84, 1); ctx.fillRect(bx - 2, iy + 48, 84, 1); ctx.fillRect(bx - 2, iy + 24, 1, 25); ctx.fillRect(bx + 81, iy + 24, 1, 25);
     text(d.name + ' LOCKED IN', x0 + total, iy, '#ffd447', 1, 'right'); }
-  if (!('ontouchstart' in window)) text(selLocked ? 'ARROWS: MODE  Z: FIGHT  X: BACK' : 'ARROWS: PICK  Z: SELECT', W - 3, H - 7, '#8a7aa8', 1, 'right');
+  if (!('ontouchstart' in window)) text(selLocked ? 'ARROWS: MODE  Z: FIGHT  X: BACK' : 'ARROWS: PICK  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
 }

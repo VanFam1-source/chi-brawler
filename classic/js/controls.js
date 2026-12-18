@@ -31,7 +31,7 @@ document.querySelectorAll('.btn').forEach(b => {
 document.getElementById('bPause').addEventListener('pointerdown', e => { e.preventDefault(); togglePause(); });
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true; initAudio();
-  const map = { KeyJ:'P', KeyZ:'P', KeyK:'D', KeyX:'D', ShiftLeft:'D', ShiftRight:'D', Space:'J', KeyC:'J', KeyL:'S', KeyV:'S' }; // TRIAL: Z/J attack, X/K/Shift dash
+  const map = { KeyJ:'P', KeyZ:'P', KeyK:'K', KeyX:'K', Space:'J', KeyC:'J', KeyL:'S', KeyV:'S' };
   if (map[e.code] && player && mode === 'fight' && !paused){ press(player, map[e.code]); e.preventDefault(); }
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   menuKey(e.code);

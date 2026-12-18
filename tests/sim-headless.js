@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-// CB_JS=trial/js runs the trial build (one-button combos + dash) instead of the main game
+// CB_JS=classic/js runs the old punch + kick build instead of the main game
 const JS = process.env.CB_JS || 'js';
 const FILES = ['art/frames.js', JS + '/core.js', JS + '/data.js', JS + '/sim.js'];
 
@@ -37,7 +37,7 @@ function playFight(seed, pick, rush, stage){
       const t = foes.reduce((a, b) => Math.abs(a.x - p.x) < Math.abs(b.x - p.x) ? a : b);
       stick = { mx: Math.abs(t.x - p.x) > 18 ? Math.sign(t.x - p.x) : 0, my: Math.abs(t.y - p.y) > 3 ? Math.sign(t.y - p.y) * 0.85 : 0 };
       const r = bot();
-      if (r < 0.10) press(p, 'P'); else if (r < 0.14) press(p, JS === 'js' ? 'K' : 'D'); else if (r < 0.15) press(p, 'J'); else if (r < 0.16) press(p, 'S');
+      if (r < 0.10) press(p, 'P'); else if (r < 0.14) press(p, JS === 'classic/js' ? 'K' : 'D'); else if (r < 0.15) press(p, 'J'); else if (r < 0.16) press(p, 'S');
     }
     S('step()'); ticks++;
     for (const f of S('fighters')){

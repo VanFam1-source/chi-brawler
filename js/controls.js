@@ -31,7 +31,7 @@ document.querySelectorAll('.btn').forEach(b => {
 document.getElementById('bPause').addEventListener('pointerdown', e => { e.preventDefault(); togglePause(); });
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true; initAudio();
-  const map = { KeyJ:'P', KeyZ:'P', KeyK:'K', KeyX:'K', Space:'J', KeyC:'J', KeyL:'S', KeyV:'S' };
+  const map = { KeyJ:'P', KeyZ:'P', KeyK:'D', KeyX:'D', ShiftLeft:'D', ShiftRight:'D', Space:'J', KeyC:'J', KeyL:'S', KeyV:'S' }; // TRIAL: Z/J attack, X/K/Shift dash
   if (map[e.code] && player && mode === 'fight' && !paused){ press(player, map[e.code]); e.preventDefault(); }
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   menuKey(e.code);
@@ -70,11 +70,21 @@ function menuKey(code){
       if (ok) { selLocked = false; startRun(null, selMode === 1); }
       if (back) { selLocked = false; sfx('select'); }
     }
-  } else if ((mode === 'over') && (code === 'Enter' || code === 'KeyZ') && modeT > 30) startFight();
-  else if (mode === 'champ' && (code === 'Enter' || code === 'KeyZ') && modeT > 60) startRun(null, rush);
-  else if ((mode === 'over' || mode === 'champ') && code === 'KeyX' && modeT > 30) goSelect(); // X: back to fighter select
+    if (code === 'ArrowUp' || code === 'KeyW') { setDiff((diff + 2) % 3); sfx('select'); }
+    if (code === 'ArrowDown' || code === 'KeyS') { setDiff((diff + 1) % 3); sfx('select'); }
+  } else if ((mode === 'over' || mode === 'champ') && !paused){
+    // end of fight (Brandon's ask): arrows pick PLAY AGAIN / FIGHTERS like the select screen, Z or Enter confirms, X goes to fighters
+    const ready = mode === 'over' ? modeT > 30 : modeT > 60;
+    if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowRight' || code === 'KeyD'){ endSel = endSel === 1 ? 0 : endSel === 0 ? 1 : (code === 'ArrowRight' || code === 'KeyD') ? 1 : 0; sfx('select'); }
+    else if ((code === 'Enter' || code === 'KeyZ' || code === 'Space' || code === 'KeyJ') && ready){ const go = endSel || 0; endSel = null;
+      if (go === 1) goSelect(); else if (mode === 'over') startFight(); else startRun(null, rush); }
+    else if (code === 'KeyX' && modeT > 30){ endSel = null; goSelect(); }
+  }
 }
 
+let endSel = null; // end-of-fight keyboard choice: 0 = play again, 1 = fighters
+function setDiff(d){ diff = d; try { localStorage.setItem('cb_diff', String(d)); } catch (e) {} }
+try { const sd = +localStorage.getItem('cb_diff'); if (sd >= 0 && sd <= 2 && localStorage.getItem('cb_diff') !== null) diff = sd; } catch (e) {}
 let selLocked = false, selMode = 0; // keyboard select flow: friend locked in? 0 = BRAWL, 1 = GOON RUSH
 function goSelect(){ goFullscreen(); mode = 'select'; modeT = 0; selLocked = false; FX.song(MENU_SONG); }
 

@@ -4,8 +4,7 @@
 //  Rules, fighters, hits, pizzas, wife assists, CPU brains, waves.
 //  It never touches the screen, the speakers or the touch controls:
 //  it reads sticks through FX.pad(f), takes button presses through
-//  press(f, 'P'|'D'|'J'|'S'), and asks for sounds via FX.sfx/FX.buzz.
-//  TRIAL build: 'P' = ATTACK (each fighter's combo chain), 'D' = DASH (the old KICK button).
+//  press(f, 'P'|'K'|'J'|'S'), and asks for sounds via FX.sfx/FX.buzz.
 //  step() advances everything by one 1/60 s tick.
 //  tests/ runs this file headless (no browser) to keep it that way.
 // ============================================================
@@ -20,7 +19,7 @@ let cam = 0, shake = 0, shakeDir = 0, hitStop = 0, slowmo = 0, flashT = 0, combo
 function makeFighter(def, isPlayer, x, y, team, hpScale = 1){
   return { def, isPlayer, team, x, y, z:0, vx:0, vy:0, vz:0, facing: isPlayer ? 1 : -1,
     hp: Math.round(def.hp * hpScale), maxHp: Math.round(def.hp * hpScale), lagHp: Math.round(def.hp * hpScale), meter: isPlayer ? 0 : 20,
-    state:'idle', t:0, mv:null, held:null, hitSet:new Set(), buf:{ b:null, t:0 }, invuln:0, flash:0, anim:0, airAtk:null, mx:0, my:0, chainI:0, dashCd:0,
+    state:'idle', t:0, mv:null, held:null, hitSet:new Set(), buf:{ b:null, t:0 }, invuln:0, flash:0, anim:0, airAtk:null, mx:0, my:0,
     ai: isPlayer ? null : { cool: irand(30, 60), queue:[], qt:0, retreat:0, engaged:true, slot:0, target:null, retarget:0, level:1 } };
 }
 function press(f, b){ f.buf.b = b; f.buf.t = 9; }
@@ -183,35 +182,10 @@ function startMove(f, key){
   if (mv.armor) { f.invuln = Math.max(f.invuln, mv.su + 4); FX.sfx('special'); flashT = 4; spark(f.x, f.y, f.z + 20, f.def.accent === '#111111' ? '#ffd447' : f.def.accent, 10); }
   else FX.sfx('whiff');
 }
-// ---------- TRIAL: the dash ----------
-// Goes the way the stick points (up and down too, to change lanes); a still stick dashes the way you face.
-// The first few frames are untouchable so a dash can slip out of a crowd (Claude's guess, not yet Brandon's call).
-const DASH_IFRAMES = 6;
-function startDash(f, mx, my){
-  const d = f.def.dash || [4, 10, 60];
-  let dx = mx || 0, dy = my || 0; if (!dx && !dy) dx = f.facing;
-  const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
-  const sp = d[0] * Math.sqrt(f.def.geo || 1);
-  f.state = 'dash'; f.t = d[1]; f.dashCd = d[2] + d[1]; f.mv = null;
-  f.dashVx = dx * sp; f.dashVy = dy * sp * 0.62; f.vx = f.dashVx; f.vy = f.dashVy;
-  if (dx) f.facing = Math.sign(dx);
-  f.invuln = Math.max(f.invuln, DASH_IFRAMES); f.dashGhost = 14;
-  FX.sfx('jump'); dust(f.x, f.y, 4);
-}
-// grapple (Drew and Brian's dash attack): the first standing foe he touches gets grabbed and thrown
-function grabTarget(f){
-  for (const t of fighters){
-    if (t.team === f.team || t.hp <= 0 || t.invuln > 0 || t.z > 0 || !hittable(t)) continue;
-    if (t.hulk > 0 || t.def.boss) continue; // too big to lift
-    const dx = (t.x - f.x) * f.facing;
-    if (dx > -4 && dx < f.def.hw + t.def.hw + 8 && Math.abs(t.y - f.y) < 8) return t;
-  }
-  return null;
-}
 function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlayer ? 1.25 : 0.95 + (f.ai.level || 0) * 0.08); }
 function updateFighter(f){
   if (f.buf.t > 0) f.buf.t--;
-  if (f.invuln > 0) f.invuln--; if (f.dashCd > 0) f.dashCd--; if (f.dashGhost > 0) f.dashGhost--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--;
+  if (f.invuln > 0) f.invuln--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--;
   if (f.lagHp > f.hp) f.lagHp -= Math.max(0.4, (f.lagHp - f.hp) * 0.05); else f.lagHp = f.hp;
   let mx = f.mx, my = f.my;
   if (f.isPlayer){ const p = FX.pad(f); mx = p.mx; my = p.my; }
@@ -222,8 +196,8 @@ function updateFighter(f){
       if (f.buf.t > 0 && f.buf.b === 'S'){ if (f.meter >= 100 && !assists.some(a => a.caller === f)){ take(f, 'S'); f.meter = 0; callWife(f); break; } else f.buf.t = 0; }
       if (f.buf.t > 0 && f.buf.b === 'P'){ const it = nearItem(f); if (it){ take(f, 'P'); it.held = f; f.held = it; f.state = 'grab'; f.t = 12; f.vx = f.vy = 0; FX.sfx('whiff'); break; } }
       if (f.buf.t > 0 && f.buf.b === 'P'){ const v = throwable(f); if (v){ take(f, 'P'); throwFoe(f, v); break; } }
-      if (take(f, 'D') && f.dashCd <= 0){ startDash(f, mx, my); break; }
-      if (take(f, 'P')){ if (mx) f.facing = Math.sign(mx); f.chainI = 0; startMove(f, f.def.chain[0]); break; }
+      if (take(f, 'P')){ if (mx) f.facing = Math.sign(mx); startMove(f, 'p1'); break; }
+      if (take(f, 'K')){ if (mx) f.facing = Math.sign(mx); startMove(f, 'k1'); break; }
       const sp = moveSpeed(f);
       f.vx = mx * sp; f.vy = my * sp * 0.62;
       if (mx) f.facing = Math.sign(mx);
@@ -238,34 +212,22 @@ function updateFighter(f){
         if (mv.multi && (f.t - mv.su - 1) % mv.multi === 0) f.hitSet = new Set();
         if (mv.dmg) checkHits(f, mv, f.mvKey === 'vex' && f.t > mv.su + mv.ac - mv.multi ? { down:1, launch:2.6, kb:2.2 } : null);
       }
-      if (mv.keepDash && ph < 2){ f.vx = f.dashVx * 0.85; f.vy = f.dashVy * 0.85; } else if (mv.keepDash) f.vy *= 0.7;
-      if (mv.grab && ph === 1){ const v = grabTarget(f); if (v){ f.mv = null; throwFoe(f, v); break; } }
-      // the combo: ATTACK in the follow-through steps to the next swing, but only if the last one landed
-      if (ph === 2 && !mv.ender && !mv.keepDash && f.def.chain && take(f, 'P')){
-        if (f.hitSet.size && f.chainI < f.def.chain.length - 1){ f.chainI++; } else f.chainI = 0;
-        if (mx) f.facing = Math.sign(mx); startMove(f, f.def.chain[f.chainI]); break; }
-      // dash out of the follow-through: stay in and finish the combo, or get out
-      if (ph === 2 && f.dashCd <= 0 && take(f, 'D')){ f.mv = null; startDash(f, mx, my); break; }
+      if (ph === 2 && mv.next && take(f, 'P')){ startMove(f, mv.next); break; }
+      if (ph === 2 && (f.mvKey === 'p1' || f.mvKey === 'p2') && take(f, 'K')){ startMove(f, 'k1'); break; }
       if (f.t >= mv.su + mv.ac + mv.rc){ f.mv = null; f.state = f.z > 0 ? 'jump' : 'idle'; f.airAtk = f.z > 0 ? { done:1, t:99 } : null; }
       break; }
     case 'jump': {
-      if (!f.airAtk && take(f, 'P')){ f.airAtk = { t:0, pose: f.def.chain && f.def.chain.length > 2 ? 'jkick' : 'jpunch', hits:new Set() }; f.hitSet = new Set(); FX.sfx('whiff'); }
+      if (!f.airAtk && (take(f, 'P') || take(f, 'K'))){ f.airAtk = { t:0, pose: f.buf.b === 'P' ? 'jpunch' : 'jkick', hits:new Set() }; f.hitSet = new Set(); FX.sfx('whiff'); }
       if (f.airAtk && !f.airAtk.done){ f.airAtk.t++; if (f.airAtk.t > 3 && f.airAtk.t < 26) checkHits(f, MOVES.ja); }
       if (onGround){ f.state = 'land'; f.t = 6; f.vx = 0; f.vy = 0; dust(f.x, f.y, 3); }
       break; }
     case 'land': if (--f.t <= 0) f.state = 'idle'; break;
-    case 'dash': {
-      f.t--; f.vx = f.dashVx; f.vy = f.dashVy;
-      if (gt % 2 === 0) dust(f.x - Math.sign(f.dashVx || f.facing) * 4, f.y, 1);
-      if (take(f, 'P')){ const k = f.def.dashAtk || 'dKick'; startMove(f, k); break; }
-      if (f.t <= 0){ f.state = 'idle'; f.vx *= 0.3; f.vy *= 0.3; }
-      break; }
     case 'call': f.vx *= 0.7; if (--f.t <= 0){ f.state = 'idle'; spawnAssist(f); } break;
     case 'dazed': f.vx *= 0.8; if (--f.t <= 0) f.state = 'idle'; break;
     case 'grab': f.vx *= 0.6; if (--f.t <= 0) f.state = 'carry'; break;
     case 'carry': {
-      if (take(f, 'P') || take(f, 'S')){ if (mx) f.facing = Math.sign(mx); f.state = 'toss'; f.t = 0; f.vx = f.vy = 0; FX.sfx('whiff'); break; }
-      if (take(f, 'J') || take(f, 'D')){ /* too heavy to jump or dash */ }
+      if (take(f, 'P') || take(f, 'K') || take(f, 'S')){ if (mx) f.facing = Math.sign(mx); f.state = 'toss'; f.t = 0; f.vx = f.vy = 0; FX.sfx('whiff'); break; }
+      if (take(f, 'J')){ /* too heavy to jump */ }
       const sp = moveSpeed(f) * 0.75; f.vx = mx * sp; f.vy = my * sp * 0.62; if (mx) f.facing = Math.sign(mx);
       if (mx || my) f.anim += Math.max(Math.abs(mx), Math.abs(my)) * sp * 0.9;
       f.carryMove = !!(mx || my); break; }
@@ -285,7 +247,7 @@ function updateFighter(f){
   // physics
   f.x += f.vx; f.y += f.vy;
   if (f.z > 0 || f.vz > 0){ f.z += f.vz; f.vz -= G; if (f.z <= 0){ f.z = 0; f.vz = 0; } }
-  if (f.state === 'jump' || f.state === 'fall' || f.state === 'dash') { /* keep momentum */ } else if (f.state !== 'walk' && f.state !== 'attack') { f.vx *= 0.85; f.vy *= 0.7; }
+  if (f.state === 'jump' || f.state === 'fall') { /* keep momentum */ } else if (f.state !== 'walk' && f.state !== 'attack') { f.vx *= 0.85; f.vy *= 0.7; }
   f.x = clamp(f.x, 12, STAGE_W - 12); f.y = clamp(f.y, YMIN, YMAX);
 }
 function checkHits(att, mv, override){
@@ -388,16 +350,6 @@ function updateAI(f){
     if (Math.abs(t.y - f.y) < 6 && Math.abs(ddx) >= 30 && Math.abs(ddx) < 170 && hittable(t) && Math.random() < 0.08) press(f, 'P');
     return;
   }
-  // TRIAL: dash out of a crowd. Two or more foes close by and the dash is ready -> slip out toward open space.
-  if (f.dashCd <= 0 && (canAct(f) || (f.state === 'attack' && f.mv && f.t > f.mv.su + f.mv.ac)) && Math.random() < 0.05 + (ai.level || 0) * 0.02){
-    const near = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0 && hittable(o) && Math.abs(o.x - f.x) < 34 && Math.abs(o.y - f.y) < 12);
-    if (near.length >= 2 || (near.length === 1 && f.hp < f.maxHp * 0.3 && near[0].state === 'attack')){
-      const cx = near.reduce((a, o) => a + o.x, 0) / near.length, cy = near.reduce((a, o) => a + o.y, 0) / near.length;
-      let mx = f.x >= cx ? 1 : -1; if (f.x < 40) mx = 1; if (f.x > STAGE_W - 40) mx = -1;
-      let my = f.y >= cy ? 1 : -1; if (f.y > YMAX - 8) my = -1; if (f.y < YMIN + 8) my = 1;
-      f.mx = mx; f.my = my * 0.9; press(f, 'D'); ai.queue = []; ai.retreat = 20; return;
-    }
-  }
   if (!canAct(f)) return;
   if (!ai.goItem && items.length && Math.random() < 0.01){ const it = items.find(i => !i.held && !i.flying && i.z <= 0 && Math.abs(i.x - f.x) < 90); if (it) ai.goItem = it; }
   if (ai.goItem){ const it = ai.goItem;
@@ -430,9 +382,9 @@ function updateAI(f){
     if (Math.random() > aggro){ if (Math.random() < 0.4) ai.retreat = 16; return; }
     const r = Math.random();
     if (f.meter >= 100 && WIVES[f.def.id] && r < 0.35) press(f, 'S');
-    else { press(f, 'P'); const n = Math.random() < 0.4 + lvl * 0.2 ? f.def.chain.length - 1 : irand(0, f.def.chain.length - 2); for (let k = 0; k < n; k++) ai.queue.push('P'); ai.qt = 9; }
-  } else if (ai.engaged && Math.abs(dy) < 8 && adx > 56 && adx < 120 && f.dashCd <= 0 && Math.random() < 0.12 + lvl * 0.04){ f.mx = sx; f.my = 0; press(f, 'D'); ai.queue.push('P'); ai.qt = 6; } // dash in with a dash attack
-  else if (ai.engaged && Math.abs(dy) < 8 && adx > 36 && adx < 64 && Math.random() < 0.12 + lvl * 0.05){ press(f, 'J'); f.mx = sx; ai.queue.push('P'); ai.qt = 12; }
+    else if (r < 0.62){ press(f, 'P'); const n = Math.random() < 0.35 + lvl * 0.2 ? 2 : 1; for (let k = 0; k < n; k++) ai.queue.push('P'); ai.qt = 9; }
+    else press(f, 'K');
+  } else if (ai.engaged && Math.abs(dy) < 8 && adx > 36 && adx < 64 && Math.random() < 0.18 + lvl * 0.05){ press(f, 'J'); f.mx = sx; ai.queue.push('K'); ai.qt = 12; }
 }
 // keep CPUs from walking through each other / the player
 function separate(){
@@ -463,8 +415,7 @@ function step(){
   if (comboT > 0) comboT--;
   if (mode === 'fight') assignEngagement();
   for (const f of fighters){ if (!f.isPlayer && mode === 'fight') updateAI(f); else if (!f.isPlayer) { f.mx = f.my = 0; } updateFighter(f); }
-  separate(); for (const f of fighters) f.x = clamp(f.x, 12, STAGE_W - 12); // TRIAL: dashes made separate() able to shove someone off the map
-  updateProjectiles(); updateItems(); updateAssists(); updateParticles();
+  separate(); updateProjectiles(); updateItems(); updateAssists(); updateParticles();
   for (const f of fighters) if (f.hulk > 0 && --f.hulk === 0){ floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 8, txt:'BACK TO NORMAL', t:0, col:'#c8c8c8' }); }
   if (shake > 0) shake *= 0.85; if (shake < 0.3) shake = 0;
   // camera
