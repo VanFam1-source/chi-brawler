@@ -31,3 +31,8 @@ A future couch mode (TV runs the game, phones are controllers) replaces only wha
   phone-sized headless browser with identical dice, clock and button presses, and reports the first frame
   where the fight, the pixels or the sounds differ. Use it to prove a cleanup didn't change the game.
   Needs Playwright (`npm i playwright`).
+- `node tests/fight-sim.js [fights=1000]` plays computer-only four-way brawls (all four friends at the same
+  skill, nobody singled out) and prints each friend's win rate. Target: everyone wins 20-30%.
+  `--set "JS"` tries a tuning tweak without editing files, e.g. `--set "WIVES.brandon.heal = 0.3"`.
+- The frame rate shows bottom-left in the game (press F to hide). If a frame ever errors, the game keeps
+  running and the reading shows `ERR n`.

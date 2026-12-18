@@ -5,14 +5,15 @@
 // ============================================================
 function poseOf(f){
   switch (f.state){
-    case 'idle': return ['idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
+    case 'idle': return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
     case 'walk': return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
     case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph], 1]; }
     case 'jump': return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
     case 'land': return ['land', 1];
-    case 'hurt': return ['hurt', 1];
-    case 'fall': return ['fall', 1];
-    case 'down': case 'dead': return ['down', 1];
+    case 'hurt': return [f.hurtHeavy ? 'hurt2' : 'hurt', 1];
+    case 'fall': return [f.vz > 0 || Math.abs(f.vx) > 1.5 ? 'fallup' : 'fall', 1];
+    case 'down': return ['down', 1];
+    case 'dead': return ['dead', 1];
     case 'getup': return ['getup', 1];
     case 'victory': return ['victory', 1];
     case 'grab': return ['grab', 1];
@@ -24,15 +25,21 @@ function poseOf(f){
   }
   return ['idle0', 1];
 }
-function drawFighter(f, sx_, sy_, opts = {}){ const sx = sx_, sy = sy_;
-  const [pose, flip] = opts.pose ? [opts.pose, 1] : poseOf(f);
+// frames a fighter may have in two strengths: try the richer one first
+const POSE_HI2 = { hurt2:'hit2', fallup:'knock', dead:'ko', dazed:'dazed' };
+function drawFighter(f, sx_, sy_, opts = {}){
+  // hit feel: the fighter who just got hit shudders while the impact freeze holds the frame
+  if (hitStop > 0 && f.flash > 0 && f.hp >= 0) sx_ += (gt % 2 ? 1 : -1);
+  const sx = sx_, sy = sy_;
+  let [pose, flip] = opts.pose ? [opts.pose, 1] : poseOf(f);
+  if (f.def.poseAlias && f.def.poseAlias[pose]) pose = f.def.poseAlias[pose];
   const white = f.flash > 3;
   let art = ARTIMG[f.def.id], hulkArt = false;
   if (f.hulk > 0 && f.hulk <= 520 && f.hulk >= 20 && ARTIMG[f.def.id + 'hulk']){ art = ARTIMG[f.def.id + 'hulk']; hulkArt = true; }
   if (art){
     if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
     if (f.state === 'dead' && f.t > 60 && Math.floor(gt / 4) % 2) return;
-    let ent = ARTPOSE_HI[pose];
+    let ent = POSE_HI2[pose] && art.frames[POSE_HI2[pose]] ? [POSE_HI2[pose]] : ARTPOSE_HI[pose];
     if (!ent || !art.frames[ent[0]]) ent = ARTPOSE[pose] || ['stance'];
     if (hulkArt && !art.frames[ent[0]]){ art = ARTIMG[f.def.id]; hulkArt = false; }
     if (!art.frames[ent[0]]) ent = GOONPOSE[pose] || ['stance'];
@@ -113,7 +120,8 @@ function render(){
   ctx.fillStyle = '#0b0714'; ctx.fillRect(0, 0, W, H);
   if (mode === 'title') return renderTitle();
   if (mode === 'select') return renderSelect();
-  const sh = shake ? [Math.round(rand(-shake, shake)), Math.round(rand(-shake, shake))] : [0, 0];
+  // shake: mostly sideways, kicked in the direction of the last hit, then jitter
+  const sh = shake ? [Math.round(rand(-shake, shake) * 0.7 + shakeDir * shake * 0.5), Math.round(rand(-shake, shake) * 0.45)] : [0, 0];
   ctx.translate(sh[0], sh[1]);
   const art = stageArt[stageIdx], c = Math.round(cam);
   if (art.painted) ctx.drawImage(art.painted, -c, 0);
@@ -268,7 +276,7 @@ function renderSelect(){
   text(d.desc, x0, iy + 8, '#ccc', 1);
   text('SPECIAL: ' + d.special, x0, iy + 16, '#ffd447', 1);
   text('PIZZA: PUNCH GRABS IT, ANY ATTACK THROWS IT', x0, iy + 49, '#ff8a6a', 1);
-  ['POW','SPD','HP'].forEach((s, k) => { text(s, x0, iy + 26 + k * 7, '#aaa'); for (let j = 0; j < 5; j++){ ctx.fillStyle = j < d.stats[k] ? '#ffd447' : '#3a2a50'; ctx.fillRect(x0 + 16 + j * 9, iy + 26 + k * 7, 8, 5); } });
+  ['POW','SPD','HP','REACH'].forEach((s, k) => { const bx = x0 + (k > 1 ? 50 : 0), by = iy + 26 + (k % 2) * 8, lw = k > 1 ? 22 : 15; text(s, bx, by, '#aaa'); for (let j = 0; j < 5; j++){ ctx.fillStyle = j < (d.stats[k] || 0) ? '#ffd447' : '#3a2a50'; ctx.fillRect(bx + lw + j * 6, by, 5, 5); } });
   button(x0 + total - 80, iy + 26, 80, 22, 'BRAWL!', '#c8323a', () => startRun());
   button(x0 + total - 166, iy + 26, 80, 22, 'GOON RUSH', '#7a3ab0', () => startRun(null, true));
   if (localStorage.getItem('cb_rush_' + d.id)) text('*', x0 + total - 92, iy + 28, '#ffd447');

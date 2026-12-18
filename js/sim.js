@@ -14,7 +14,7 @@
 let mode = 'title', paused = false, gt = 0, modeT = 0;
 let assists = [];
 let pick = 0, stageIdx = 0, player = null, fighters = [], projectiles = [], particles = [], floaters = [], items = [], pizzaT = 0;
-let cam = 0, shake = 0, hitStop = 0, slowmo = 0, flashT = 0, combo = 0, comboT = 0, endT = 0;
+let cam = 0, shake = 0, shakeDir = 0, hitStop = 0, slowmo = 0, flashT = 0, combo = 0, comboT = 0, endT = 0;
 
 function makeFighter(def, isPlayer, x, y, team, hpScale = 1){
   return { def, isPlayer, team, x, y, z:0, vx:0, vy:0, vz:0, facing: isPlayer ? 1 : -1,
@@ -27,11 +27,16 @@ function take(f, b){ if (f.buf.t > 0 && f.buf.b === b){ f.buf.t = 0; return true
 
 let runs = 0; // the first brawl of a session is always at the pizza lot
 let rush = false, wave = 0; // GOON RUSH: the picked friend against waves of street goons
+// Computer-only fight (the balance simulator, tests/fight-sim.js): all four friends are CPUs, nobody is singled out.
+let allCpu = false, winner = null;
+function startSim(k){ allCpu = true; rush = false; stageIdx = k || 0; startFight(); }
 function startRun(k, r = false){ rush = r; stageIdx = k != null ? k : runs++ === 0 ? 0 : irand(0, STAGES.length - 1); startFight(); }
 // Brawl mode: the picked friend plus the other three, everyone for themselves.
 function startFight(){
   fighters = []; projectiles = []; particles = []; floaters = []; items = []; assists = []; pizzaT = 240; combo = 0; endT = 0; slowmo = 0; hitStop = 0;
-  player = makeFighter(FIGHTERS[pick], true, SPAWNS[0][0], SPAWNS[0][1], 0); fighters.push(player);
+  winner = null;
+  player = makeFighter(FIGHTERS[pick], !allCpu, SPAWNS[0][0], SPAWNS[0][1], 0); fighters.push(player);
+  if (allCpu){ player.facing = 1; player.meter = 20; }
   wave = 0;
   if (!rush) FIGHTERS.filter((_, i) => i !== pick).forEach((d, k) => { const e = makeFighter(d, false, SPAWNS[k + 1][0], SPAWNS[k + 1][1], k + 1); e.ai.slot = k; fighters.push(e); });
   cam = clamp(player.x - W / 2 + 40, 0, STAGE_W - W);
@@ -84,7 +89,7 @@ function updateAssists(){
 }
 function assistEffect(a, foes){
   const c = a.caller, k = c.def.geo || 1;
-  if (a.w.kind === 'heal'){ const amt = Math.round(c.maxHp * 0.35); c.hp = Math.min(c.maxHp, c.hp + amt); FX.sfx('special');
+  if (a.w.kind === 'heal'){ const amt = Math.round(c.maxHp * (a.w.heal || 0.35)); c.hp = Math.min(c.maxHp, c.hp + amt); FX.sfx('special');
     for (let n = 0; n < 24; n++) particles.push({ x:c.x + rand(-12, 12), y:c.y, z:rand(0, c.def.h), vx:0, vy:0, vz:rand(0.3, 1.1), life:irand(24, 44), col: n % 2 ? '#ff8ac8' : '#9affb0', s:2, nog:1 });
     floaters.push({ x:c.x, y:c.y, z:c.z + c.def.h + 6, txt:'+' + amt + ' HP', t:0, col:'#9affb0' }); }
   else if (a.w.kind === 'hulk'){ c.hulk = 540; c.invuln = Math.max(c.invuln, 30); shake = 8; flashT = 6; FX.sfx('ko'); FX.buzz(60);
@@ -128,6 +133,30 @@ function pizzaHit(att, t, dirx){
   applyHit(att, t, MOVES.pizza, dirx);
   if (t.state === 'hurt'){ t.state = 'splat'; t.t = 48; }
 }
+// ---------- throws: Punch next to a reeling foe hurls him; he bowls over whoever he lands on ----------
+function throwable(f){
+  for (const t of fighters){
+    if (t.team === f.team || t.hp <= 0 || t.invuln > 0 || t.z > 0 || (t.state !== 'hurt' && t.state !== 'dazed')) continue;
+    if (t.hulk > 0 || t.def.boss) continue; // too big to lift
+    const dx = t.x - f.x;
+    if (Math.abs(dx) < f.def.hw + t.def.hw + 6 && Math.abs(t.y - f.y) < 7) return t;
+  }
+  return null;
+}
+function throwFoe(f, t){
+  f.facing = Math.sign(t.x - f.x) || f.facing; f.state = 'toss'; f.t = 0; f.vx = f.vy = 0;
+  const p = f.def.throwPow || 1, mv = Object.assign({}, MOVES.throw, { dmg: MOVES.throw.dmg * p, kb: MOVES.throw.kb * p, launch: MOVES.throw.launch + (p - 1) });
+  t.thrownBy = f; t.thrownT = 40; t.hitSet = new Set(); applyHit(f, t, mv, f.facing);
+  floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt: p > 1.2 ? 'BIG THROW!' : 'THROW!', t:-10, col:'#ffd447' });
+}
+// a thrown body knocks down anyone it hits on the way
+function bowl(t){
+  if (!(t.thrownT > 0)) return; t.thrownT--;
+  for (const o of fighters){
+    if (o === t || o === t.thrownBy || o.team === t.thrownBy.team || !hittable(o) || t.hitSet.has(o)) continue;
+    if (Math.abs(o.x - t.x) < o.def.hw + t.def.hw && Math.abs(o.y - t.y) < 8 && t.z < o.z + o.def.h){ t.hitSet.add(o); applyHit(t.thrownBy, o, MOVES.bowl, Math.sign(t.vx) || 1); }
+  }
+}
 const hittable = f => !['fall','down','dead','getup','victory'].includes(f.state) && f.invuln <= 0;
 function startMove(f, key){
   const mv = MOVES[key]; f.state = 'attack'; f.mv = mv; f.mvKey = key; f.t = 0; f.hitSet = new Set(); f.vx = 0; f.vy = 0;
@@ -138,7 +167,7 @@ function startMove(f, key){
 function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlayer ? 1.25 : 0.95 + (f.ai.level || 0) * 0.08); }
 function updateFighter(f){
   if (f.buf.t > 0) f.buf.t--;
-  if (f.invuln > 0) f.invuln--; if (f.flash > 0) f.flash--;
+  if (f.invuln > 0) f.invuln--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--;
   if (f.lagHp > f.hp) f.lagHp -= Math.max(0.4, (f.lagHp - f.hp) * 0.05); else f.lagHp = f.hp;
   let mx = f.mx, my = f.my;
   if (f.isPlayer){ const p = FX.pad(f); mx = p.mx; my = p.my; }
@@ -148,6 +177,7 @@ function updateFighter(f){
       if (take(f, 'J')){ f.state = 'jump'; f.vz = 3.7 * Math.sqrt(f.def.geo || 1); f.vx = mx * moveSpeed(f) * 1.1; f.vy = my * moveSpeed(f) * 0.5; f.airAtk = null; FX.sfx('jump'); break; }
       if (f.buf.t > 0 && f.buf.b === 'S'){ if (f.meter >= 100 && !assists.some(a => a.caller === f)){ take(f, 'S'); f.meter = 0; callWife(f); break; } else f.buf.t = 0; }
       if (f.buf.t > 0 && f.buf.b === 'P'){ const it = nearItem(f); if (it){ take(f, 'P'); it.held = f; f.held = it; f.state = 'grab'; f.t = 12; f.vx = f.vy = 0; FX.sfx('whiff'); break; } }
+      if (f.buf.t > 0 && f.buf.b === 'P'){ const v = throwable(f); if (v){ take(f, 'P'); throwFoe(f, v); break; } }
       if (take(f, 'P')){ if (mx) f.facing = Math.sign(mx); startMove(f, 'p1'); break; }
       if (take(f, 'K')){ if (mx) f.facing = Math.sign(mx); startMove(f, 'k1'); break; }
       const sp = moveSpeed(f);
@@ -185,9 +215,11 @@ function updateFighter(f){
       f.carryMove = !!(mx || my); break; }
     case 'toss': f.t++; if (f.t === 6) throwItem(f); if (f.t >= 18) f.state = 'idle'; break;
     case 'splat': f.vx *= 0.85; if (gt % 6 === 0) particles.push({ x:f.x + rand(-4, 4), y:f.y, z:f.z + f.def.h * 0.85, vx:rand(-0.3, 0.3), vy:0, vz:rand(0, 0.6), life:24, col: Math.random() < 0.6 ? '#c8281e' : '#ffe08a', s:1 }); if (--f.t <= 0) f.state = 'idle'; break;
-    case 'hurt': f.vx *= 0.85; if (--f.t <= 0) f.state = 'idle'; break;
+    case 'hurt': f.vx *= 0.85; if (Math.abs(f.vx) > 1.4 && gt % 3 === 0) dust(f.x - f.facing * 4, f.y, 1); if (--f.t <= 0) f.state = 'idle'; break;
     case 'fall':
-      if (onGround){ dust(f.x, f.y, 6); shake = Math.max(shake, 3); f.vx *= 0.4;
+      bowl(f);
+      if (Math.abs(f.vx) > 1.4 && gt % 3 === 0 && f.z < 4) dust(f.x, f.y, 1);
+      if (onGround){ f.thrownT = 0; dust(f.x, f.y, 6); shake = Math.max(shake, 3); f.vx *= 0.4;
         if (f.hp <= 0){ f.state = 'dead'; f.t = 0; } else { f.state = 'down'; f.t = 34; } }
       break;
     case 'down': f.vx *= 0.8; if (--f.t <= 0){ f.state = 'getup'; f.t = 16; f.invuln = 16; } break;
@@ -216,12 +248,15 @@ function checkHits(att, mv, override){
 function applyHit(att, t, mv, dirx){
   const scale = att.isPlayer ? 1 : 0.7 + (att.ai.level || 0) * 0.12;
   const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (t.hulk > 0 ? 0.6 : 1)));
-  t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx;
+  t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
   att.meter = Math.min(100, att.meter + 8); t.meter = Math.min(100, t.meter + 6);
-  hitStop = mv.heavy ? 7 : 4; shake = Math.max(shake, mv.heavy ? 4 : 2);
-  spark(t.x - dirx * 3, t.y, t.z + t.def.h * 0.6, mv.heavy ? '#ffd447' : '#ffffff', mv.heavy ? 12 : 7);
+  // hit feel: the freeze and shake grow with the damage, and a knockout lands hardest
+  const ko = t.hp <= 0;
+  hitStop = Math.max(hitStop, ko ? 16 : clamp(Math.round(3 + dmg * 0.4), 4, 11));
+  shake = Math.max(shake, ko ? 7 : mv.heavy ? 3 + dmg * 0.15 : 1.5 + dmg * 0.1); shakeDir = dirx;
+  spark(t.x - dirx * 3, t.y, t.z + t.def.h * 0.6, mv.heavy || ko ? '#ffd447' : '#ffffff', Math.min(20, (mv.heavy ? 8 : 5) + dmg));
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 4, txt:String(dmg), t:0, col: att.isPlayer ? '#ffd447' : t.isPlayer ? '#ff6a6a' : '#ffffff' });
-  FX.sfx(mv.sfx || 'hit'); if (t.isPlayer || att.isPlayer) FX.buzz(mv.heavy ? 30 : 12);
+  FX.sfx(ko ? 'kohit' : mv.sfx || 'hit', dmg); if (t.isPlayer || att.isPlayer) FX.buzz(mv.heavy ? 30 : 12);
   if (att.isPlayer){ combo = comboT > 0 ? combo + 1 : 1; comboT = 70; }
   // Hulk Brian and Big Tony shrug off light hits and keep swinging, so only cancel their move when they actually flinch.
   // (Clearing it while they stayed in 'attack' used to freeze the whole game.)
@@ -231,6 +266,12 @@ function applyHit(att, t, mv, dirx){
   if (t.ai && Math.random() < 0.7){ t.ai.target = att; t.ai.retarget = irand(120, 220); }
   if (shrug) return; // hulk shrugs off light hits
   if (att.hulk > 0 && t.hp > 0){ mv = Object.assign({}, mv, { down:1, kb:(mv.kb || 1) * 1.6, launch:2.8 }); }
+  // knockback grows a little with the hitter's power and shrinks for sturdy fighters (Julio)
+  mv = Object.assign({}, mv, { kb: (mv.kb || 1) * (0.7 + 0.3 * att.def.pow) * (t.def.kbTaken || 1) });
+  // poise (Julio): the first knockdown in a few seconds only staggers him; throws and knockouts still drop him
+  if (t.def.poise && t.hp > 0 && mv.down && !t.thrownT && t.z <= 0 && t.state !== 'jump' && !(t.poiseT > 0) && !t.hulk){
+    t.poiseT = 200; mv = Object.assign({}, mv, { down:0, stun: 16 });
+    floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:'TOUGH!', t:-10, col:'#9ad0ff' }); }
   if (t.hp <= 0 || mv.down || t.state === 'jump' || t.z > 0){
     t.state = 'fall'; t.vz = (mv.launch || 2.2) + (t.hp <= 0 ? 1 : 0); t.vx = dirx * (mv.kb || 1.6) * (t.hp <= 0 ? 1.4 : 1); t.vy = 0;
     if (t.hp <= 0){ FX.sfx('ko'); const alive = fighters.filter(o => o.hp > 0).length; t.place = alive + 1;
@@ -273,7 +314,7 @@ function updateAI(f){
   if (--ai.retarget <= 0 || !ai.target || ai.target.hp <= 0){
     ai.retarget = irand(90, 200);
     const others = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0);
-    if (player.hp > 0 && Math.random() < 0.55) ai.target = player;
+    if (!allCpu && player.hp > 0 && Math.random() < 0.55) ai.target = player;
     else ai.target = others.sort((a, b) => Math.abs(a.x - f.x) + Math.abs(a.y - f.y) - Math.abs(b.x - f.x) - Math.abs(b.y - f.y))[0] || null;
   }
   const t = ai.target;
@@ -293,7 +334,7 @@ function updateAI(f){
       if (nearItem(f) === it){ press(f, 'P'); ai.goItem = null; } return; } }
   const dx = t.x - f.x, dy = t.y - f.y, adx = Math.abs(dx), sx = Math.sign(dx) || 1;
   f.facing = sx;
-  const range = (18 + f.def.reachBonus) * (f.def.geo || 1);
+  const range = (18 + Math.min(f.def.reachBonus, 2)) * (f.def.geo || 1); // long-reach fighters still step in close enough that their reach is a margin, not a standoff
   let wx, wy = t.y;
   if (ai.engaged) wx = t.x - sx * range;
   else { wx = t.x - sx * (62 + ai.slot * 10); wy = clamp(t.y + (ai.slot % 2 ? -16 : 16), YMIN, YMAX); }
@@ -353,7 +394,10 @@ function step(){
   if (foes.length){ const n = foes.reduce((a, b) => Math.abs(a.x - player.x) < Math.abs(b.x - player.x) ? a : b); focus = (player.x * 2 + n.x) / 3; }
   cam += (clamp(focus - W / 2, 0, STAGE_W - W) - cam) * 0.08;
   // win / lose: last one standing takes it all
-  if (mode === 'fight'){
+  if (mode === 'fight' && allCpu){
+    const alive = fighters.filter(f => f.hp > 0);
+    if (alive.length <= 1 && ++endT > 70){ winner = alive[0] || null; mode = 'champ'; modeT = 0; }
+  } else if (mode === 'fight'){
     if (player.hp <= 0){ if (++endT > 110){ mode = 'over'; modeT = 0; } }
     else if (!foes.length && rush && wave < WAVES.length){ if (++endT > 60){ endT = 0; spawnWave(); } }
     else if (!foes.length){ if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;
