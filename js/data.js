@@ -33,11 +33,12 @@ const FIGHTERS = [
 const GOONS = [
   Object.assign({}, FIGHTERS[1], { id:'goonpunk', goon:1, name:'PUNK', pow:0.7, spd:1.15, hp:36, hw:7, h:36, reachBonus:0, top:'#8a2a9a', accent:'#ff5ad0' }),
   Object.assign({}, FIGHTERS[0], { id:'goonparka', goon:1, name:'PARKA', pow:0.9, spd:0.9, hp:54, hw:8, h:37, reachBonus:1, top:'#5a6a3a', accent:'#c8c8a0' }),
+  Object.assign({}, FIGHTERS[0], { id:'goonbiker', goon:1, name:'BIKER', pow:0.8, spd:1.3, hp:44, hw:7, h:36, reachBonus:2, top:'#2a2a2a', accent:'#ff3b3b' }),
   Object.assign({}, FIGHTERS[2], { id:'goonbruiser', goon:1, name:'BRUISER', pow:1.25, spd:0.72, hp:88, hw:10, h:39, reachBonus:3, top:'#8a8a8a', accent:'#c8323a' }),
   Object.assign({}, FIGHTERS[2], { id:'goonboss', goon:1, boss:1, name:'BIG TONY', pow:1.5, spd:0.7, hp:230, hw:12, h:42, reachBonus:5, top:'#c8a06a', accent:'#ffd447' }),
 ];
-const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonpunk'], ['goonbruiser','goonpunk','goonparka'],
-  ['goonparka','goonparka','goonbruiser','goonpunk'], ['goonbruiser','goonbruiser','goonparka','goonpunk','goonpunk']];
+const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['goonbruiser','goonpunk','goonparka'],
+  ['goonbiker','goonparka','goonbruiser','goonbiker'], ['goonbruiser','goonbruiser','goonparka','goonbiker','goonpunk']];
 
 // ============================================================
 //  MOVES
@@ -73,6 +74,9 @@ const STAGES = [
   { name:'SECRET SPOT', tint:'#ff5a2a', music:{base:40, tempo:150, prog:[0,1,0,-2], minor:[1,0,1,0]} },
   { name:'THE L - LOOP STATION', tint:'#7fd06a', img:'art/stage_lplatform.png', music:{base:47, tempo:140, prog:[0,-5,-3,-2], minor:[1,1,0,0]} },
   { name:'LOWER WACKER', tint:'#9ae06a', img:'art/stage_wacker.png', music:{base:41, tempo:132, prog:[0,-1,-5,-3], minor:[1,1,0,1]} },
+  { name:'RIVERWALK', tint:'#ffb04f', img:'art/stage_riverwalk.png', music:{base:46, tempo:126, prog:[0,-3,-5,-2], minor:[1,0,1,0]} },
+  { name:'BALLPARK STREET', tint:'#ff6a4f', img:'art/stage_ballpark.png', music:{base:50, tempo:138, prog:[0,-2,-5,-7], minor:[0,0,1,0]} },
+  { name:'CHINATOWN', tint:'#ff3b5a', img:'art/stage_chinatown.png', music:{base:44, tempo:134, prog:[0,2,-3,-1], minor:[1,0,1,1]} },
 ];
 
 // ---------- wife assists: a full meter + SPECIAL makes the call ----------

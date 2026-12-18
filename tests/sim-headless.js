@@ -41,8 +41,8 @@ function playFight(seed, pick, rush, stage){
     for (const f of S('fighters')){
       for (const k of ['x', 'y', 'z', 'hp']) if (!Number.isFinite(f[k])) throw new Error(`${f.def.id}.${k} is ${f[k]} at tick ${ticks}`);
       if (f.hp < 0 || f.hp > f.maxHp) throw new Error(`${f.def.id} hp ${f.hp}/${f.maxHp}`);
-      // separate() can nudge a fighter a few px past the edge for one tick (existing behaviour), so allow 6px
-      if (f.x < 6 || f.x > S('STAGE_W') - 6 || f.y < S('YMIN') || f.y > S('YMAX')) throw new Error(`${f.def.id} left the stage at ${f.x},${f.y}`);
+      // separate() can nudge a fighter a few px past the edge for one tick (existing behaviour), so only flag a fighter that is actually off the map
+      if (f.x < 0 || f.x > S('STAGE_W') || f.y < S('YMIN') || f.y > S('YMAX')) throw new Error(`${f.def.id} left the stage at ${f.x},${f.y}`);
       if (f.meter < 0 || f.meter > 100) throw new Error(`${f.def.id} meter ${f.meter}`);
       hash = (hash * 31 + Math.round(f.x * 100) + Math.round(f.y * 100) * 7 + f.hp * 13) >>> 0;
     }

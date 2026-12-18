@@ -41,7 +41,8 @@ function startFight(){
 }
 function spawnWave(){
   let ids = WAVES[wave++];
-  if (wave === WAVES.length && ARTDATA.goonboss) ids = ['goonboss', 'goonpunk', 'goonparka', 'goonbruiser']; // the boss shows up for the last wave
+  if (wave === WAVES.length && ARTDATA.goonboss) ids = ['goonboss', 'goonbiker', 'goonparka', 'goonbruiser']; // the boss shows up for the last wave
+  ids = ids.map(id => ARTDATA[id] ? id : 'goonpunk'); // a goon whose art is missing is swapped for a punk
   ids.forEach((id, k) => { const left = k % 2 === 1, x = clamp(left ? cam - 16 - k * 10 : cam + W + 16 + k * 10, 12, STAGE_W - 12);
     const e = makeFighter(GOONS.find(g => g.id === id), false, x, rand(YMIN + 4, YMAX - 4), 9); e.facing = left ? 1 : -1; e.ai.slot = k; e.ai.level = e.def.boss ? 2 : wave >= 4 ? 1 : 0; e.ai.target = player; e.ai.cool = irand(40, 90); fighters.push(e); });
   if (wave > 1){ player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.2)); floaters.push({ x:player.x, y:player.y, z:player.def.h + 10, txt: ids[0] === 'goonboss' ? 'BIG TONY IS HERE!' : 'WAVE ' + wave + '!', t:-40, col:'#ffd447' }); FX.sfx('ready'); }
