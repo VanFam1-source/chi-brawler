@@ -69,6 +69,10 @@ async function until(page, fn, arg, ms = 15000){ const t0 = Date.now(); while (D
 
   // each phone drives only its own fighter: push phone 1's stick right/down for a second, others stay still
   const pos = () => tv.evaluate(() => window.__couch.fighters.map(f => [Math.round(f.x), Math.round(f.y)]));
+  // Hold the CPU fighters still while the sticks are measured. Since couch seats start on the four close corners
+  // (PR 14), a CPU can reach a human and keep them in hit-stun, so the stick check failed with nothing wrong in the
+  // pad -> TV path. Their brains come back right after the stick checks.
+  await tv.evaluate(() => { window.__aiReal = updateAI; updateAI = f => { f.mx = 0; f.my = 0; }; });
   const p0 = await pos();
   await phones[0].p.evaluate(() => window.__pad.stick(1, 0)); await sleep(800); await phones[0].p.evaluate(() => window.__pad.stick(0, 0));
   const p1 = await pos();
@@ -76,6 +80,7 @@ async function until(page, fn, arg, ms = 15000){ const t0 = Date.now(); while (D
   if (PHONES >= 2) ok(p1.slice(1, PHONES).every((p, i) => Math.abs(p[0] - p0[i + 1][0]) < 3), 'the other humans did not move');
   if (PHONES >= 2){ const a = await pos(); await phones[1].p.evaluate(() => window.__pad.stick(-1, 0)); await sleep(600); await phones[1].p.evaluate(() => window.__pad.stick(0, 0)); const c = await pos();
     ok(a[1][0] - c[1][0] > 30, `phone 2 stick moved fighter 2 left by ${a[1][0] - c[1][0]} px`); }
+  await tv.evaluate(() => { updateAI = window.__aiReal; });
 
   // press-to-move delay: ATTACK presses from each phone, ~2 per second, while the CPUs fight on
   await tv.evaluate(() => { window.__couch.room.probes.length = 0; window.__couch.fighters.forEach(f => { f.hp = f.maxHp = 9999; }); }); // nobody gets knocked out while we time it
