@@ -334,27 +334,38 @@ function button(x, y, w, h, label, col, fn){
 
 // ---------- title & select ----------
 function renderTitle(){
+  if (titleOpen) titleOpenT++;
   const art = stageArt[0]; const c = Math.round((Math.sin(gt / 300) * 0.5 + 0.5) * (STAGE_W - W));
   if (titleReady) ctx.drawImage(titleArt, -c, 0); else if (art.painted) ctx.drawImage(art.painted, -c, 0); else { ctx.drawImage(art.far, -Math.round(c * 0.4), 0); ctx.drawImage(art.near, -c, 0); }
   ctx.fillStyle = titleReady ? 'rgba(11,7,20,.38)' : 'rgba(11,7,20,.62)'; ctx.fillRect(0, 0, W, H);
   const tn = FIGHTERS.length, tgap = tn > 4 ? Math.min(46, Math.floor((W - 40) / (tn - 1))) : 46;
-  FIGHTERS.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap, y = 167; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); });
+  FIGHTERS.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap, y = 151; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); });
   if (logoReady) ctx.drawImage(logoArt, Math.round(W / 2 - logoArt.width / 2), 2 + (gt % 120 < 60 ? 0 : 1)); else {
   text('CHI', W / 2, 18, '#ff3b3b', 5, 'center', '#3a0a0a');
   text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
   for (let k = 0; k < 4; k++){ const sx = W / 2 - 17 + k * 10; ctx.fillStyle = '#ff3b3b'; ctx.fillRect(sx, 74, 2, 2); ctx.fillRect(sx - 1, 75, 4, 1); ctx.fillRect(sx + 1, 73, 1, 4); } }
-  // the hub (Brandon's pick, 12-18): SOLO / COUCH / BETS. The middle one fits the device:
-  // a phone gets JOIN A GAME (be a controller), a laptop or TV gets HOST ON TV. The other one stays one tap away below it.
-  const items = titleItems(), bw = 84, gap = 8, bx0 = Math.round(W / 2 - (bw * 3 + gap * 2) / 2), by = logoReady ? 78 : 86;
-  items.slice(0, 3).forEach((it, k) => {
-    const x = bx0 + k * (bw + gap); button(x, by, bw, 20, it.label, it.col, it.go);
-    if (titleSel === k && !IS_PHONE) titleFrame(x, by, bw, 20);
-  });
-  const alt = items[3], ax = bx0 + bw + gap, aw = bw;
-  ctx.fillStyle = 'rgba(11,7,20,.7)'; ctx.fillRect(ax, by + 23, aw, 10);
-  text(alt.label, ax + aw / 2, by + 25, '#bfe0ff', 1, 'center'); uiButtons.push({ x:ax, y:by + 22, w:aw, h:12, fn:alt.go });
-  if (titleSel === 3 && !IS_PHONE) titleFrame(ax, by + 23, aw, 10);
-  text(IS_PHONE ? 'HOLD YOUR PHONE SIDEWAYS' : 'ARROWS PICK   Z OR ENTER GOES', W / 2, 173, '#9a8aa8', 1, 'center');
+  // the hub (Brandon's picks, 12-18): one START button at the fighters' feet; tapping it fans out to
+  // SOLO / COUCH / BETS on the same strip, so nothing covers the fighters. The middle one fits the device:
+  // a phone gets JOIN A GAME (be a controller), a laptop or TV gets HOST ON TV; the other way sits in small text below it.
+  const by = 154, bh = 13;
+  if (!titleOpen){
+    const sw = 96, sx = Math.round(W / 2 - sw / 2);
+    button(sx, by, sw, bh, 'START', gt % 60 < 40 ? '#c8323a' : '#e0464e', openTitle);
+    if (!IS_PHONE) titleFrame(sx, by, sw, bh);
+    text(IS_PHONE ? 'HOLD YOUR PHONE SIDEWAYS' : 'Z OR ENTER TO START', W / 2, 173, '#9a8aa8', 1, 'center');
+  } else {
+    const items = titleItems(), bw = 80, gap = 8, e = Math.min(1, titleOpenT / 10), ease = 1 - (1 - e) * (1 - e);
+    items.slice(0, 3).forEach((it, k) => {
+      const x = Math.round(W / 2 - bw / 2 + (k - 1) * (bw + gap) * ease); button(x, by, bw, bh, it.label, it.col, it.go);
+      if (titleSel === k && !IS_PHONE && e >= 1) titleFrame(x, by, bw, bh);
+    });
+    if (e >= 1){
+      const alt = items[3], ax = Math.round(W / 2 - bw / 2);
+      text(alt.label, ax + bw / 2, by + bh + 4, '#bfe0ff', 1, 'center'); uiButtons.push({ x:ax, y:by + bh + 2, w:bw, h:10, fn:alt.go });
+      if (titleSel === 3 && !IS_PHONE) titleFrame(ax, by + bh + 3, bw, 7);
+      if (!IS_PHONE) text('X: BACK', W - 3, 173, '#8a7aa8', 1, 'right');
+    }
+  }
 }
 function titleFrame(x, y, w, h){ ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
   ctx.fillRect(x - 2, y - 2, w + 4, 1); ctx.fillRect(x - 2, y + h + 1, w + 4, 1); ctx.fillRect(x - 2, y - 2, 1, h + 4); ctx.fillRect(x + w + 1, y - 2, 1, h + 4); }
