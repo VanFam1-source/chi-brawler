@@ -6,7 +6,9 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const FILES = ['art/frames.js', 'js/core.js', 'js/data.js', 'js/sim.js'];
+// CB_JS=trial/js runs the trial build (one-button combos + dash) instead of the main game
+const JS = process.env.CB_JS || 'js';
+const FILES = ['art/frames.js', JS + '/core.js', JS + '/data.js', JS + '/sim.js'];
 const SRC = FILES.map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]);
 function mulberry(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 

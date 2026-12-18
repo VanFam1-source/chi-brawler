@@ -1,0 +1,87 @@
+"use strict";
+// ============================================================
+//  CHI BRAWLERS — controls: touch stick, buttons, keyboard, menu taps.
+//  Front end only. Turns fingers and keys into press(f, button) and
+//  the FX.pad(f) stick that the fight logic reads. A future couch mode
+//  swaps this file's job for phones sending the same two things.
+// ============================================================
+const input = { mx:0, my:0, stick:null };
+const keys = {};
+const uiEl = document.getElementById('ui'), zone = document.getElementById('stickZone'), base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob'), hint = document.getElementById('stickHint');
+const STICK_R = 44;
+zone.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); zone.setPointerCapture(e.pointerId);
+  input.stick = { id:e.pointerId, x:e.clientX, y:e.clientY }; base.style.display = 'block'; base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px'; hint.style.display = 'none'; moveStick(e); });
+zone.addEventListener('pointermove', e => { if (input.stick && e.pointerId === input.stick.id) moveStick(e); });
+const endStick = e => { if (input.stick && e.pointerId === input.stick.id){ input.stick = null; input.mx = input.my = 0; base.style.display = 'none'; knob.style.transform = ''; } };
+zone.addEventListener('pointerup', endStick); zone.addEventListener('pointercancel', endStick);
+function moveStick(e){
+  let dx = e.clientX - input.stick.x, dy = e.clientY - input.stick.y; const d = Math.hypot(dx, dy);
+  if (d > STICK_R){ // the base follows your thumb so the stick never "runs out"
+    const k = (d - STICK_R) / d; input.stick.x += dx * k; input.stick.y += dy * k; dx = e.clientX - input.stick.x; dy = e.clientY - input.stick.y;
+    base.style.left = input.stick.x + 'px'; base.style.top = input.stick.y + 'px'; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  const nx = dx / STICK_R, ny = dy / STICK_R;
+  input.mx = Math.abs(nx) > 0.28 ? clamp(nx * 1.25, -1, 1) : 0;
+  input.my = Math.abs(ny) > 0.28 ? clamp(ny * 1.25, -1, 1) : 0;
+}
+document.querySelectorAll('.btn').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); b.classList.add('down'); if (player && mode === 'fight') press(player, b.dataset.b); });
+  const up = () => b.classList.remove('down'); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+});
+document.getElementById('bPause').addEventListener('pointerdown', e => { e.preventDefault(); togglePause(); });
+addEventListener('keydown', e => {
+  if (e.repeat) return; keys[e.code] = true; initAudio();
+  const map = { KeyJ:'P', KeyZ:'P', KeyK:'D', KeyX:'D', ShiftLeft:'D', ShiftRight:'D', Space:'J', KeyC:'J', KeyL:'S', KeyV:'S' }; // TRIAL: Z/J attack, X/K/Shift dash
+  if (map[e.code] && player && mode === 'fight' && !paused){ press(player, map[e.code]); e.preventDefault(); }
+  if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
+  menuKey(e.code);
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+function keyAxis(){ return [(keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0)]; }
+document.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+function buzz(ms){ try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+// canvas taps for menus
+let uiButtons = [];
+cv.addEventListener('pointerdown', e => {
+  initAudio(); const r = cv.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  for (const b of uiButtons) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h){ sfx('select'); b.fn(); return; }
+  if (mode === 'title') goSelect();
+});
+function goFullscreen(){
+  const el = document.documentElement;
+  try { const p = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el, { navigationUI:'hide' }); if (p && p.then) p.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
+}
+
+function menuKey(code){
+  if (mode === 'title' && (code === 'Enter' || code === 'Space' || code === 'KeyZ')) return goSelect();
+  if (mode === 'select'){
+    // keyboard (PC): pick a friend, Z locks him in, then pick the mode; X steps back (Brandon's ask)
+    const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
+    const ok = code === 'KeyZ' || code === 'Enter' || code === 'Space' || code === 'KeyJ', back = code === 'KeyX' || code === 'KeyK' || code === 'Escape' || code === 'Backspace';
+    if (!selLocked){
+      if (left) { pick = (pick + 3) % 4; sfx('select'); }
+      if (right) { pick = (pick + 1) % 4; sfx('select'); }
+      if (ok && modeT > 10) { selLocked = true; selMode = 0; FX.sfx('lock'); }
+      if (back) { mode = 'title'; modeT = 0; }
+    } else {
+      if (left || right) { selMode = 1 - selMode; sfx('select'); }
+      if (ok) { selLocked = false; startRun(null, selMode === 1); }
+      if (back) { selLocked = false; sfx('select'); }
+    }
+  } else if ((mode === 'over') && (code === 'Enter' || code === 'KeyZ') && modeT > 30) startFight();
+  else if (mode === 'champ' && (code === 'Enter' || code === 'KeyZ') && modeT > 60) startRun(null, rush);
+  else if ((mode === 'over' || mode === 'champ') && code === 'KeyX' && modeT > 30) goSelect(); // X: back to fighter select
+}
+
+let selLocked = false, selMode = 0; // keyboard select flow: friend locked in? 0 = BRAWL, 1 = GOON RUSH
+function goSelect(){ goFullscreen(); mode = 'select'; modeT = 0; selLocked = false; FX.song(MENU_SONG); }
+
+// ---------- hooks the fight logic calls ----------
+FX.buzz = buzz;
+FX.pad = f => { const k = keyAxis(); return input.stick ? { mx:input.mx, my:input.my } : { mx:k[0], my:k[1] * 0.85 }; };
+FX.fightStart = () => { hint.style.display = ''; };
+FX.champion = key => { input.stick = null; input.mx = input.my = 0; base.style.display = 'none'; localStorage.setItem(key, '1'); };
+// on-screen buttons show only while fighting and not paused
+function syncControls(){ uiEl.classList.toggle('on', (mode === 'fight' || mode === 'intro') && !paused); }
