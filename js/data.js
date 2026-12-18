@@ -50,13 +50,14 @@ const FIGHTERS = [
 // the main link keeps the four friends. standin:1 = drawn by code at art size until art/mike.png / art/ish.png exist.
 // Every number is Claude's guess (Brandon: balance will take several playthroughs), tuned with tests/fight-sim.js.
 //   MIKE = THE OLDEST, a wiry glass cannon with strong reach who hits areas: long straights, a wide sweep that
-//     catches the lanes beside him, and a whirling finisher that hits both sides. Less health than the brawlers.
+//     catches the lanes beside him, and a whirling finisher that hits both sides. His fragility is offset by a double
+//     dash (dashCharges) with a shield that soaks one hit (dashShield ticks, from the start of each dash) - Brandon's idea. The least health in the game.
 //   ISH = balanced, but a brawler: steady hooks into an uppercut. With Robyn's guitar (his special) every swing
 //     is a guitar swing with more reach and power for about 5 s (gChain, GUITAR below).
 const NEW_FIGHTERS = [
-  { id:'mike', moveset:'rook', name:'MIKE', tag:'THE OLD GLASS CANNON', desc:'LONG REACH. WIDE SWEEPS HIT EVERYONE AROUND HIM.',
-    special:'CALL TINA: A SONG THAT HURTS', pow:1.24, spd:1.04, hp:184, hw:7, h:42, reachBonus:4, standin:1,
-    chain:['mJab','mLong','mSweep','mWhirl'], dashAtk:'mDashAtk', dash:[4.4, 11, 38],
+  { id:'mike', moveset:'rook', name:'MIKE', tag:'THE OLD GLASS CANNON', desc:'LONG REACH, WIDE SWEEPS. FRAGILE, BUT DOUBLE-DASHES BEHIND A SHIELD.',
+    special:'CALL TINA: A SONG THAT HURTS', pow:1.24, spd:1.04, hp:165, hw:7, h:42, reachBonus:4, standin:1,
+    chain:['mJab','mLong','mSweep','mWhirl'], dashAtk:'mDashAtk', dash:[4.4, 11, 38], dashCharges:2, dashShield:32,
     skin:'#f0c4a4', hair:'#c8c0b4', top:'#8a2e1c', pants:'#c8b48a', shoes:'#4a3e34', glove:'#f0c4a4', accent:'#141414', style:'short',
     headR:4, torso:13, torsoW:6, armU:8, armL:8, armW:3, legU:9, legL:9, legW:3, stats:[4,4,1,5] },
   { id:'ish', moveset:'brick', name:'ISH', tag:'THE ROCKER', desc:'BALANCED BRAWLER. ROBYN BRINGS HIS GUITAR.',

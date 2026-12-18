@@ -259,6 +259,11 @@ function startDash(f, mx, my){
   const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
   const sp = d[0] * Math.sqrt(f.def.geo || 1);
   f.state = 'dash'; f.t = d[1]; f.dashCd = d[2] + d[1]; f.mv = null;
+  // double dash (Mike, Brandon's idea): he holds dashCharges dashes; each refills one cooldown after use,
+  // and while one is still left he can dash again as soon as this dash ends
+  if (f.def.dashCharges){ if (f.dashCh == null) f.dashCh = f.def.dashCharges; f.dashCh--; if (!(f.dashRe > 0)) f.dashRe = d[2] + d[1];
+    f.dashCd = f.dashCh > 0 ? d[1] + 2 : f.dashRe; }
+  if (f.def.dashShield){ f.shieldT = f.def.dashShield; } // and a shield that eats the next hit for a moment
   f.dashVx = dx * sp; f.dashVy = dy * sp * 0.62; f.vx = f.dashVx; f.vy = f.dashVy;
   if (dx) f.facing = Math.sign(dx);
   f.invuln = Math.max(f.invuln, DASH_IFRAMES); f.dashGhost = 14;
@@ -287,7 +292,8 @@ const D = () => allCpu ? { dmg:0.82, spd:1.0, focus:0.55, cool:[13, 35], aggro:0
 function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlayer ? 1.25 : (0.95 + (f.ai.level || 0) * 0.08) * D().spd); }
 function updateFighter(f){
   if (f.buf.t > 0) f.buf.t--;
-  if (f.invuln > 0) f.invuln--; if (f.dashCd > 0) f.dashCd--; if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--;
+  if (f.invuln > 0) f.invuln--; if (f.dashCd > 0) f.dashCd--; if (f.shieldT > 0) f.shieldT--;
+  if (f.dashCh != null && f.dashCh < f.def.dashCharges && --f.dashRe <= 0){ f.dashCh++; if (f.dashCh < f.def.dashCharges) f.dashRe = f.def.dash[2] + f.def.dash[1]; } if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--;
   if (f.lagHp > f.hp) f.lagHp -= Math.max(0.4, (f.lagHp - f.hp) * 0.05); else f.lagHp = f.hp;
   let mx = f.mx, my = f.my;
   if (f.isPlayer){ const p = FX.pad(f); mx = p.mx; my = p.my; }
@@ -379,6 +385,10 @@ function checkHits(att, mv, override){
   }
 }
 function applyHit(att, t, mv, dirx){
+  // Mike's dash shield soaks one hit whole (Rachel's locked-on wine still lands: Brandon made it undodgeable)
+  if (t.shieldT > 0 && mv !== MOVES.wine && t.hp > 0){ t.shieldT = 0; hitStop = Math.max(hitStop, 3); spark(t.x - dirx * 4, t.y, t.z + t.def.h * 0.6, '#7ff7ff', 10);
+    particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.5, vx:0, vy:0, vz:0, life:14, col:'#7ff7ff', ring:1, nog:1 });
+    floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 6, txt:'BLOCKED!', t:0, col:'#7ff7ff' }); FX.sfx('lock'); att.meter = Math.min(100, att.meter + 4); return; }
   const scale = att.isPlayer ? 1 : D().dmg + ((att.ai.level || 0) - 1) * 0.12;
   const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1)));
   t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
@@ -478,9 +488,10 @@ function updateAI(f){
     return;
   }
   // TRIAL: dash out of a crowd. Two or more foes close by and the dash is ready -> slip out toward open space.
-  if (f.dashCd <= 0 && (canAct(f) || (f.state === 'attack' && f.mv && f.t > f.mv.su + f.mv.ac)) && Math.random() < 0.05 + (ai.level || 0) * 0.02){
+  if (f.dashCd <= 0 && (canAct(f) || (f.state === 'attack' && f.mv && f.t > f.mv.su + f.mv.ac)) && Math.random() < (0.05 + (ai.level || 0) * 0.02) * (f.def.dashShield ? 3 : 1)){
     const near = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0 && hittable(o) && Math.abs(o.x - f.x) < 34 && Math.abs(o.y - f.y) < 12);
-    if (near.length >= 2 || (near.length === 1 && f.hp < f.maxHp * 0.3 && near[0].state === 'attack')){
+    // a shielded dasher (Mike) slips out whenever someone swings at him
+    if (near.length >= 2 || (near.length === 1 && (f.hp < f.maxHp * 0.3 || f.def.dashShield) && near[0].state === 'attack')){
       const cx = near.reduce((a, o) => a + o.x, 0) / near.length, cy = near.reduce((a, o) => a + o.y, 0) / near.length;
       let mx = f.x >= cx ? 1 : -1; if (f.x < 40) mx = 1; if (f.x > STAGE_W - 40) mx = -1;
       let my = f.y >= cy ? 1 : -1; if (f.y > YMAX - 8) my = -1; if (f.y < YMIN + 8) my = 1;
