@@ -1,0 +1,332 @@
+"use strict";
+// ============================================================
+//  CHI BRAWLERS — render: draws the fight, HUD, overlays, title and
+//  fighter select from the fight state. Front end only.
+// ============================================================
+function poseOf(f){
+  switch (f.state){
+    case 'idle': return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
+    case 'walk': return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
+    case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph], 1]; }
+    case 'jump': return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
+    case 'land': return ['land', 1];
+    case 'dash': return ['dash', 1];
+    case 'hurt': return [f.hurtHeavy ? 'hurt2' : 'hurt', 1];
+    case 'fall': return [f.vz > 0 || Math.abs(f.vx) > 1.5 ? 'fallup' : 'fall', 1];
+    case 'down': return ['down', 1];
+    case 'dead': return ['dead', 1];
+    case 'getup': return ['getup', 1];
+    case 'victory': return ['victory', 1];
+    case 'grab': return ['grab', 1];
+    case 'call': return ['call', 1];
+    case 'dazed': return ['dazed', 1];
+    case 'carry': return [f.carryMove ? 'carrywalk' : 'carry', 1];
+    case 'toss': return [f.t <= 6 ? 'toss' : 'tossed', 1];
+    case 'splat': return ['splat', 1];
+  }
+  return ['idle0', 1];
+}
+// frames a fighter may have in two strengths: try the richer one first
+const POSE_HI2 = { hurt2:'hit2', fallup:'knock', dead:'ko', dazed:'dazed' };
+function drawFighter(f, sx_, sy_, opts = {}){
+  // hit feel: the fighter who just got hit shudders while the impact freeze holds the frame
+  if (hitStop > 0 && f.flash > 0 && f.hp >= 0) sx_ += (gt % 2 ? 1 : -1);
+  const sx = sx_, sy = sy_;
+  let [pose, flip] = opts.pose ? [opts.pose, 1] : poseOf(f);
+  if (f.def.poseAlias && f.def.poseAlias[pose]) pose = f.def.poseAlias[pose];
+  const white = f.flash > 3;
+  let art = ARTIMG[f.def.id], hulkArt = false;
+  if (f.hulk > 0 && f.hulk <= 520 && f.hulk >= 20 && ARTIMG[f.def.id + 'hulk']){ art = ARTIMG[f.def.id + 'hulk']; hulkArt = true; }
+  if (art){
+    if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
+    if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
+    let ent = POSE_HI2[pose] && art.frames[POSE_HI2[pose]] ? [POSE_HI2[pose]] : ARTPOSE_HI[pose];
+    if (!ent || !art.frames[ent[0]]) ent = ARTPOSE[pose] || ['stance'];
+    if (hulkArt && !art.frames[ent[0]]){ art = ARTIMG[f.def.id]; hulkArt = false; }
+    if (!art.frames[ent[0]]) ent = GOONPOSE[pose] || ['stance'];
+    const [fname, tilt = 0, drop = 0] = ent;
+    const leftArt = f.facing * flip < 0 && art.frames[fname + '_L'];
+    const [sx, sy, w, h, ax, ay] = leftArt || art.frames[fname];
+    const bob = (fname === 'pback' || fname === 'kland') && pose.startsWith('walk') ? 1 : 0;
+    ctx.save(); ctx.translate(Math.round(sx_), Math.round(sy_) + drop + bob);
+    if (f.facing * flip < 0 && !leftArt) ctx.scale(-1, 1);
+    if (f.hulk > 0 && !hulkArt){ const big = f.hulk > 520 ? 1 + (HULK - 1) * (540 - f.hulk) / 20 : f.hulk < 20 ? 1 + (HULK - 1) * f.hulk / 20 : HULK; ctx.scale(big, big); }
+    const tl = leftArt ? -tilt : tilt; // unflipped left-facing frames lean the other way
+    if (Math.abs(tl) > 1.5){ ctx.translate(leftArt ? -h / 2 : h / 2, -ax); ctx.rotate(tl); } // lying flat, head behind
+    else if (tl) ctx.rotate(tl);                                          // lean back from the feet
+    if (f.healGlow > 0 && gt % 4 < 2){ ctx.globalAlpha = f.healGlow / 50; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(art.white, sx, sy, w, h, -ax + ox, -ay + oy, w, h); ctx.globalAlpha = 1; }
+    ctx.drawImage(white ? art.white : art.img, sx, sy, w, h, -ax, -ay, w, h);
+    ctx.restore();
+    if (f.hulk > 0 && gt % 10 < 5){ ctx.fillStyle = 'rgba(140,255,90,.8)'; ctx.fillRect(Math.round(sx_) + rand(-14, 14), Math.round(sy_) - rand(10, h * HULK), 2, 2); }
+    if (f.state === 'dazed') for (let k = 0; k < 3; k++){ const an = gt / 8 + k * 2.1; ctx.fillStyle = k % 2 ? '#ffd447' : '#5fd6c8'; ctx.fillRect(Math.round(sx_ + Math.cos(an) * 10), Math.round(sy_ - h - 6 + Math.sin(an) * 3), 2, 2); }
+    return;
+  }
+  const spr = getSprite(f.def, pose, white);
+  const dirx = f.facing * flip;
+  const x = Math.round(sx), y = Math.round(sy);
+  if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
+  if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
+  ctx.save(); ctx.translate(x, y);
+  if (dirx < 0) ctx.scale(-1, 1);
+  ctx.drawImage(spr, -OX, -OY);
+  ctx.restore();
+}
+const WIFEPOSE = { run:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), leave:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), act:a => a.t < 14 ? 'act1' : 'act2', cheer:() => 'cheer', aim:a => a.t < AIM_T - 14 ? 'idle' : 'act1' };
+function drawAssist(a, c){
+  const x = Math.round(a.x - c), y = Math.round(a.y), art = ARTIMG[a.w.id];
+  drawShadow(a.x - c, a.y, 7);
+  if (art){ const fname = WIFEPOSE[a.state](a), fr = art.frames[fname] || art.frames.idle || Object.values(art.frames)[0];
+    const [sx, sy, w, h, ax, ay] = fr; ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1);
+    // a glowing outline in her colour so she reads clearly in a crowd
+    if (art.white && a.state !== 'leave'){ ctx.globalAlpha = 0.55 + 0.25 * Math.sin(gt / 4); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(art.white, sx, sy, w, h, -ax + ox, -ay + oy, w, h); ctx.globalAlpha = 1; }
+    ctx.drawImage(art.img, sx, sy, w, h, -ax, -ay, w, h); ctx.restore();
+    if (a.w.kind === 'hulk') drawGrowBeam(a, x, y, h); }
+  else { // simple stand-in until her sprite sheet lands
+    const bob = (a.state === 'run' || a.state === 'leave') && a.anim % 12 < 6 ? 1 : 0;
+    ctx.fillStyle = '#2a3a6a'; ctx.fillRect(x - 4, y - 22 + bob, 3, 22 - bob); ctx.fillRect(x + 1, y - 22, 3, 22);
+    ctx.fillStyle = a.w.col; ctx.fillRect(x - 5, y - 40, 10, 19); ctx.fillStyle = '#f0c8a0'; ctx.fillRect(x - 4, y - 50, 8, 9);
+    ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 5, y - 52, 10, 4); ctx.fillRect(x - 5 - a.facing, y - 50, 3, 10);
+    if (a.state === 'act'){ ctx.fillStyle = '#f0c8a0'; ctx.fillRect(x + a.facing * (a.t < 14 ? -8 : 6), y - (a.t < 14 ? 46 : 36), 4, 3); } }
+  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : ''), x, y - 74, a.w.col, 1, 'center');
+}
+// Erika / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
+function drawCrosshair(a){
+  const t = a.tgt, x = Math.round(t.x - cam), y = Math.round(t.y - t.z - t.def.h * 0.5), k = Math.min(1, a.t / (AIM_T - 10));
+  const locked = a.t >= AIM_T - 10, r = Math.round(28 - 16 * k), col = locked ? (gt % 4 < 2 ? '#ffffff' : a.w.col) : a.w.col, L = 6;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(locked ? 0 : (1 - k) * 1.6);
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ ctx.fillRect(sx * r - (sx > 0 ? L : 0), sy * r - (sy > 0 ? 2 : 0) + 1, L + 1, 3); }
+  ctx.fillStyle = col;
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ ctx.fillRect(sx * r - (sx > 0 ? L : 0), sy * r - (sy > 0 ? 2 : 0), L, 2); ctx.fillRect(sx * r - (sx > 0 ? 2 : 0), sy * r - (sy > 0 ? L : 0), 2, L); }
+  if (a.w.kind === 'heal'){ ctx.fillRect(-1, -4, 3, 9); ctx.fillRect(-4, -1, 9, 3); } else { ctx.fillRect(-1, -1, 3, 3); }
+  ctx.restore();
+  if (locked) text(a.w.kind === 'heal' ? 'HEAL!' : 'LOCKED!', x, y - r - 10, col, 1, 'center');
+}
+// Andy's growth: a green beam shoots from her hand into Brian (he grows when it lands, at act t = 14)
+function drawGrowBeam(a, x, y, h){
+  if (a.state !== 'act' || a.t < 4 || a.t > 34) return;
+  const c = a.caller, hx = x + a.facing * 12, hy = y - Math.round(h * 0.6);
+  const tx = Math.round(c.x - cam), ty = Math.round(c.y - c.z - c.def.h * 0.55);
+  const reach = a.t < 14 ? (a.t - 4) / 10 : 1, ex = hx + (tx - hx) * reach, ey = hy + (ty - hy) * reach;
+  const wid = a.t < 14 ? 2 : 2 + 3 * Math.sin((a.t - 14) / 20 * Math.PI) + (gt % 2);
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(106,176,74,.55)'; ctx.lineWidth = wid + 4; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.strokeStyle = '#c8ff6a'; ctx.lineWidth = wid; ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  ctx.fillStyle = '#eaffc8'; ctx.fillRect(hx - 2, hy - 2, 5, 5);
+  for (let k = 0; k < 4; k++){ const f = ((gt * 0.07 + k / 4) % 1) * reach; ctx.fillStyle = k % 2 ? '#ffffff' : '#9aff6a'; ctx.fillRect(Math.round(hx + (tx - hx) * f) + ((gt + k) % 3) - 1, Math.round(hy + (ty - hy) * f) - 1, 2, 2); }
+  if (a.t >= 14 && a.t < 22){ ctx.fillStyle = 'rgba(200,255,106,.7)'; const r = (a.t - 13) * 3; ctx.fillRect(tx - r, ty - 1, r * 2, 3); ctx.fillRect(tx - 1, ty - r, 3, r * 2); }
+}
+function drawPizza(it, c){
+  const h = it.held;
+  if (h){ const art = ARTIMG[h.def.id], fr = art && art.frames;
+    if (h.state === 'grab'){ if (fr && fr.grab) return; }
+    else if (fr && fr.carry && h.state !== 'toss') return; // the sprite already holds the pizza
+    else if (fr && fr.throw && h.state === 'toss') return; }
+  else if (!it.flying){ // a Lou's box waiting in the lot
+    const x = Math.round(it.x - c), y = Math.round(it.y - it.z); drawShadow(it.x - c, it.y, 8);
+    const IA = ARTIMG.items;
+    if (IA){ const [sx, sy, w, hh, ax, ay] = IA.frames.box; ctx.drawImage(IA.img, sx, sy, w, hh, x - ax, y - ay + 1, w, hh);
+      if (it.z <= 0 && gt % 40 < 20){ ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x - 3, y - 16 - (gt % 20 < 10 ? 1 : 0), 1, 2); ctx.fillRect(x + 2, y - 17 - (gt % 20 < 10 ? 0 : 1), 1, 2); }
+      return; }
+    ctx.fillStyle = '#8a6a44'; ctx.fillRect(x - 9, y - 4, 18, 4); ctx.fillStyle = '#e8dcc0'; ctx.fillRect(x - 9, y - 6, 18, 3); ctx.fillStyle = '#c8b898'; ctx.fillRect(x - 9, y - 3, 18, 1);
+    ctx.fillStyle = '#c8281e'; ctx.fillRect(x - 4, y - 6, 8, 2);
+    if (it.z <= 0 && gt % 40 < 20){ ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x - 3, y - 10 - (gt % 20 < 10 ? 1 : 0), 1, 2); ctx.fillRect(x + 2, y - 11 - (gt % 20 < 10 ? 0 : 1), 1, 2); }
+    return; }
+  let x = Math.round(it.x - c), y = Math.round(it.y - it.z);
+  if (h && h.state === 'grab'){ x = Math.round(h.x + h.facing * 8 - c); y = Math.round(h.y); }
+  if (!h) drawShadow(it.x - c, it.y, 7);
+  const IA = ARTIMG.items;
+  if (IA){ const k = it.flying ? (Math.floor(it.t / 4) % 2 ? 'pietop' : 'pieside') : 'pieside'; const [sx, sy, w, hh, ax, ay] = IA.frames[k];
+    ctx.save(); ctx.translate(x, y - 6); if (it.flying && k === 'pieside') ctx.scale(it.vx < 0 ? -1 : 1, 1); ctx.drawImage(IA.img, sx, sy, w, hh, -ax, -Math.round(hh / 2), w, hh); ctx.restore(); return; }
+  const ph = it.flying ? Math.floor(it.t / 3) % 4 : 0, hw = [8, 6, 2, 6][ph], hh = [3, 5, 8, 5][ph]; // spinning pie
+  ctx.fillStyle = '#9a5a24'; ctx.fillRect(x - hw, y - 6 - hh, hw * 2, hh * 2); ctx.fillRect(x - hw + 1, y - 7 - hh, hw * 2 - 2, hh * 2 + 2);
+  if (hw > 2){ ctx.fillStyle = '#d8902e'; ctx.fillRect(x - hw + 1, y - 6 - hh + 1, hw * 2 - 2, hh * 2 - 2);
+    ctx.fillStyle = '#c8281e'; ctx.fillRect(x - hw + 2, y - 6 - hh + 1, hw * 2 - 4, Math.max(1, hh * 2 - 3));
+    ctx.fillStyle = '#ffe08a'; ctx.fillRect(x - 2, y - 6, 2, 1); ctx.fillRect(x + 2, y - 7, 1, 1); ctx.fillStyle = '#7a1410'; ctx.fillRect(x - hw + 3, y - 7, 2, 1); }
+}
+function drawShadow(x, y, w){ ctx.fillStyle = 'rgba(0,0,0,.35)'; const r = Math.round(w); ctx.fillRect(Math.round(x - r), Math.round(y) - 1, r * 2, 3); ctx.fillRect(Math.round(x - r + 2), Math.round(y) - 2, r * 2 - 4, 5); }
+
+function render(){
+  uiButtons = [];
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0b0714'; ctx.fillRect(0, 0, W, H);
+  if (mode === 'title') return renderTitle();
+  if (mode === 'select') return renderSelect();
+  // shake: mostly sideways, kicked in the direction of the last hit, then jitter
+  const sh = shake ? [Math.round(rand(-shake, shake) * 0.7 + shakeDir * shake * 0.5), Math.round(rand(-shake, shake) * 0.45)] : [0, 0];
+  ctx.translate(sh[0], sh[1]);
+  const art = stageArt[stageIdx], c = Math.round(cam);
+  if (art.painted) ctx.drawImage(art.painted, -c, 0);
+  else {
+    ctx.drawImage(art.far, -Math.round(c * 0.4), 0);
+    ctx.drawImage(art.near, 0, 0, STAGE_W, 112, -c, 0, STAGE_W, 112);
+    ctx.drawImage(art.near, 0, 112, STAGE_W, H - 112, -c, 112, STAGE_W, H - 112);
+  }
+  if (stageIdx === 2 && !art.painted){ for (let k = 0; k < 14; k++){ const x = ((k * 53 + gt * (0.3 + k % 3 * 0.1)) % (STAGE_W + 40)) - 20 - c * 0.4; ctx.fillStyle = '#5fb8e0'; ctx.fillRect(Math.round(x), 88 + (k * 7) % 22, 6, 1); } }
+  if (stageIdx === 3){ for (const x of [101, 231, 366]){ ctx.fillStyle = gt % 10 < 5 ? '#ffd447' : '#ff7a1a'; ctx.fillRect(x - c, 38 - (gt % 6 < 3 ? 1 : 0), 2, 2); } }
+  // world
+  const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a }))].sort((a, b) => a.y - b.y);
+  for (const o of list) if (o.f) drawShadow(o.f.x - c, o.f.y, o.f.def.hw * (1 - Math.min(o.f.z, 40) / 80));
+  for (const o of list){
+    if (o.a) drawAssist(o.a, c);
+    else if (o.it) drawPizza(o.it, c);
+    else if (o.f){
+      // TRIAL: a dash leaves a fading after-image trail
+      const tr = o.f.trail || (o.f.trail = []);
+      if (o.f.dashGhost > 0 && gt % 2 === 0){ tr.push([o.f.x, o.f.y - o.f.z]); if (tr.length > 4) tr.shift(); } else if (!(o.f.dashGhost > 0)) tr.length = 0;
+      tr.forEach(([gx, gy], i) => { ctx.globalAlpha = 0.12 + i * 0.07; drawFighter(o.f, gx - c, gy); });
+      ctx.globalAlpha = 1;
+      drawFighter(o.f, o.f.x - c, o.f.y - o.f.z); }
+    else { const p = o.p, x = Math.round(p.x - c), y = Math.round(p.y - p.z); drawShadow(p.x - c, p.y, 4);
+      if (p.kind === 'pill'){ ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); ctx.translate(-x, -y); const s = p.t % 8 < 4; ctx.fillStyle = '#fff'; ctx.fillRect(x - (s ? 3 : 1), y - (s ? 1 : 3), s ? 3 : 3, s ? 3 : 3); ctx.fillStyle = '#3aa0ff'; ctx.fillRect(x + (s ? 0 : -1), y + (s ? -1 : 0), 3, 3); ctx.restore(); if (p.t % 2) { ctx.fillStyle = '#5fd6c8'; ctx.fillRect(x - Math.sign(p.vx) * 6, y, 2, 1); } }
+      else if (p.kind === 'wine'){ const r = Math.floor(p.t / 3) % 4; ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); ctx.fillStyle = '#1a3a22';
+        if (r % 2 === 0){ ctx.fillRect(x - 5, y - 2, 8, 4); ctx.fillRect(x + (r ? -7 : 3), y - 1, 4, 2); ctx.fillStyle = '#8a1028'; ctx.fillRect(x - 4, y - 1, 6, 2); }
+        else { ctx.fillRect(x - 2, y - 5, 4, 8); ctx.fillRect(x - 1, y + (r === 1 ? -7 : 3), 2, 4); ctx.fillStyle = '#8a1028'; ctx.fillRect(x - 1, y - 4, 2, 6); } ctx.fillStyle = '#f0e0c0'; ctx.fillRect(x - 1, y - 1, 2, 1); ctx.restore(); }
+      else if (p.owner.def.id === 'brian'){ // spiralling football
+        ctx.fillStyle = '#2a1408'; ctx.fillRect(x - 5, y - 2, 10, 5); ctx.fillStyle = '#7a3e1c'; ctx.fillRect(x - 4, y - 2, 8, 4); ctx.fillRect(x - 5, y - 1, 10, 2);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, y - 2, 3, 1); if (p.t % 6 < 3) ctx.fillRect(x - 3, y, 1, 1); else ctx.fillRect(x + 3, y, 1, 1); }
+      else { ctx.fillStyle = '#7ff7ff'; if (p.t % 8 < 4) ctx.fillRect(x - 4, y - 1, 8, 3); else ctx.fillRect(x - 2, y - 3, 4, 7); ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, y, 2, 1); } }
+  }
+  for (const p of particles){
+    const x = Math.round(p.x - c), y = Math.round(p.y - p.z);
+    ctx.fillStyle = p.col;
+    if (p.ring){ const rr = Math.round((26 - p.life) * 2.2 + 4); ctx.strokeStyle = p.col; ctx.lineWidth = 2; ctx.globalAlpha = Math.min(1, p.life / 10); ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; continue; }
+    if (p.heart){ ctx.fillRect(x - 2, y - 1, 2, 2); ctx.fillRect(x + 1, y - 1, 2, 2); ctx.fillRect(x - 2, y, 5, 2); ctx.fillRect(x - 1, y + 2, 3, 1); ctx.fillRect(x, y + 3, 1, 1); continue; }
+    if (p.star){ const s = p.life + 2; ctx.fillRect(x - s, y, s * 2 + 1, 1); ctx.fillRect(x, y - s, 1, s * 2 + 1); ctx.fillRect(x - 1, y - 1, 3, 3); }
+    else ctx.fillRect(x, y, p.s, p.s);
+  }
+  for (const a of assists) if (a.state === 'aim' && a.tgt) drawCrosshair(a); // on top of everyone
+  for (const fl of floaters) text(fl.txt, fl.x - c, fl.y - fl.z - fl.t * 0.5, fl.col, 1, 'center');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (flashT > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (flashT / 8) + ')'; ctx.fillRect(0, 0, W, H); flashT--; }
+  renderHUD();
+  renderOverlay();
+}
+function bar(x, y, w, h, frac, lag, col){
+  ctx.fillStyle = '#16101e'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#3a2a40'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#fff'; ctx.fillRect(x, y, Math.round(w * clamp(lag, 0, 1)), h);
+  ctx.fillStyle = col; ctx.fillRect(x, y, Math.round(w * clamp(frac, 0, 1)), h);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x, y, Math.round(w * clamp(frac, 0, 1)), 1);
+}
+function headIcon(def, x, y){ const art = ARTIMG[def.id];
+  if (art){ const [sx, sy, w, h, ax] = art.frames.stance, s = Math.round(h * 0.26); ctx.drawImage(art.img, sx + ax - s / 2, sy, s, s, x, y, 16, 16); return; }
+  const s = getSprite(def, 'idle0'); ctx.drawImage(s, OX - 7, OY - def.h - def.headR * 2 + 2, 16, 16, x, y, 16, 16); }
+function renderHUD(){
+  // one panel per fighter across the top, the player first (1P)
+  const sw = Math.floor(W / 4);
+  (rush ? [player] : fighters).forEach((f, k) => {
+    const x = 3 + k * sw, out = f.hp <= 0;
+    headIcon(f.def, x, 2);
+    text(f.isPlayer ? '1P' : 'CPU', x + 18, 3, f.isPlayer ? '#ffd447' : '#9a8aa8');
+    text(f.def.name, x + 18 + (f.isPlayer ? 10 : 14), 3, out ? '#666' : '#fff');
+    const low = f.hp / f.maxHp < 0.3;
+    const hc = f.isPlayer ? (low ? (gt % 16 < 8 ? '#ff3b3b' : '#ffd447') : '#4fe07a') : '#ff5a5a';
+    bar(x + 18, 10, sw - 24, 4, f.hp / f.maxHp, f.lagHp / f.maxHp, hc);
+    if (out) text('OUT', x + 18 + (sw - 24) / 2, 9, '#ff3b3b', 1, 'center');
+    if (f.isPlayer){
+      bar(x + 18, 16, sw - 24, 2, f.meter / 100, 0, f.meter >= 100 ? (gt % 10 < 5 ? '#ffd447' : '#ffb000') : '#8a6ad0');
+    }
+  });
+  if (rush){ text('GOON RUSH  WAVE ' + wave + '/' + WAVES.length, W - 4, 3, '#ff8a6a', 1, 'right');
+    const boss = fighters.find(f => f.def.boss && f.hp > 0); if (boss){ text(boss.def.name, W - 4, 17, '#ffd447', 1, 'right'); bar(W - 88, 24, 84, 4, boss.hp / boss.maxHp, boss.lagHp / boss.maxHp, '#ff3b3b'); }
+    fighters.filter(f => !f.isPlayer && !f.def.boss && f.hp > 0).slice(0, 5).forEach((f, k) => bar(W - 4 - (k + 1) * 30 + 2, 11, 26, 3, f.hp / f.maxHp, f.lagHp / f.maxHp, '#ff5a5a')); }
+  if (player.meter >= 100) text('CALL ' + WIVES[player.def.id].name + '!', 21, 21, gt % 20 < 10 ? '#ffd447' : '#ffb000');
+  if (combo > 1 && comboT > 0) text(combo + ' HITS!', 6, 30, gt % 6 < 3 ? '#ffd447' : '#fff', 2);
+  document.getElementById('bS').classList.toggle('ready', player.meter >= 100);
+  document.getElementById('bK').classList.toggle('cool', player.dashCd > 0);
+}
+function renderOverlay(){
+  if (mode === 'intro'){
+    const st = STAGES[stageIdx];
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 52, W, 52);
+    if (modeT < 100){
+      text(rush ? 'GOON RUSH!' : 'BRAWL!', W / 2, 58, st.tint, 3, 'center');
+      text(st.name, W / 2, 76, '#fff', 2, 'center');
+      text(rush ? 'CLEAR ' + WAVES.length + ' WAVES OF GOONS' : 'LAST ONE STANDING TAKES IT ALL', W / 2, 92, '#ffd447', 1, 'center');
+    } else text('FIGHT!', W / 2, 66, gt % 6 < 3 ? '#ffd447' : '#fff', 4, 'center');
+  }
+  if (mode === 'fight' && endT > 0 && player.hp <= 0) text('K.O.', W / 2, 64, '#ff3b3b', 4, 'center');
+  if (mode === 'fight' && endT > 0 && player.hp > 0) text(rush && wave < WAVES.length ? 'WAVE CLEAR!' : 'K.O.!', W / 2, 64, '#ffd447', 4, 'center');
+  if (mode === 'over'){
+    ctx.fillStyle = 'rgba(10,4,20,.72)'; ctx.fillRect(0, 0, W, H);
+    text('YOU\'RE OUT', W / 2, 46, '#ff3b3b', 4, 'center');
+    const pl = player.place || 4;
+    text(rush ? 'THE GOONS GOT YOU ON WAVE ' + wave + ' OF ' + WAVES.length : ['','1ST','2ND','3RD','4TH'][pl] + ' PLACE AT ' + STAGES[stageIdx].name, W / 2, 74, '#fff', 1, 'center');
+    button(W / 2 - 92, 100, 84, 24, 'REMATCH', '#c8323a', () => startFight());
+    button(W / 2 + 8, 100, 84, 24, 'FIGHTERS', '#3a2a50', () => goSelect());
+  }
+  if (mode === 'champ'){
+    ctx.fillStyle = 'rgba(10,4,20,.45)'; ctx.fillRect(0, 30, W, 70);
+    text(rush ? 'STREETS CLEARED!' : 'WINNER TAKES ALL!', W / 2, 38, gt % 10 < 5 ? '#ffd447' : '#fff', 4, 'center');
+    text(player.def.name + ' RULES CHICAGO', W / 2, 66, '#fff', 1, 'center');
+    if (modeT > 60){ button(W / 2 - 92, 80, 84, 22, 'PLAY AGAIN', '#c8323a', () => startRun(null, rush)); button(W / 2 + 8, 80, 84, 22, 'FIGHTERS', '#3a2a50', () => goSelect()); }
+  }
+  if (paused){
+    ctx.fillStyle = 'rgba(10,4,20,.75)'; ctx.fillRect(0, 0, W, H);
+    text('PAUSED', W / 2, 40, '#fff', 4, 'center');
+    button(W / 2 - 92, 80, 84, 24, 'RESUME', '#3f8f45', () => togglePause());
+    button(W / 2 + 8, 80, 84, 24, 'QUIT', '#3a2a50', () => { paused = false; goSelect(); });
+    button(W / 2 - 42, 112, 84, 18, muted ? 'SOUND: OFF' : 'SOUND: ON', '#2a2038', () => setMuted(!muted));
+    text('TAP ATTACK FOR A COMBO. THE LAST HIT SENDS THEM FLYING.', W / 2, 132, '#bbb', 1, 'center');
+    text('DASH GOES WHERE YOU PUSH, UP AND DOWN TOO. ATTACK MID-DASH.', W / 2, 140, '#bbb', 1, 'center');
+    text('HIT THINGS TO FILL THE BAR, THEN PRESS SPEC.', W / 2, 148, '#bbb', 1, 'center');
+  }
+}
+function button(x, y, w, h, label, col, fn){
+  ctx.fillStyle = '#16101e'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = col; ctx.fillRect(x, y, w, h); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x, y, w, 2);
+  text(label, x + w / 2, y + h / 2 - 2, '#fff', 1, 'center');
+  uiButtons.push({ x, y, w, h, fn });
+}
+
+// ---------- title & select ----------
+function renderTitle(){
+  const art = stageArt[0]; const c = Math.round((Math.sin(gt / 300) * 0.5 + 0.5) * (STAGE_W - W));
+  if (titleReady) ctx.drawImage(titleArt, -c, 0); else if (art.painted) ctx.drawImage(art.painted, -c, 0); else { ctx.drawImage(art.far, -Math.round(c * 0.4), 0); ctx.drawImage(art.near, -c, 0); }
+  ctx.fillStyle = titleReady ? 'rgba(11,7,20,.38)' : 'rgba(11,7,20,.62)'; ctx.fillRect(0, 0, W, H);
+  FIGHTERS.forEach((d, k) => { const x = W / 2 + (k - 1.5) * 46, y = 167; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); });
+  if (logoReady) ctx.drawImage(logoArt, Math.round(W / 2 - logoArt.width / 2), 2 + (gt % 120 < 60 ? 0 : 1)); else {
+  text('CHI', W / 2, 18, '#ff3b3b', 5, 'center', '#3a0a0a');
+  text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
+  for (let k = 0; k < 4; k++){ const sx = W / 2 - 17 + k * 10; ctx.fillStyle = '#ff3b3b'; ctx.fillRect(sx, 74, 2, 2); ctx.fillRect(sx - 1, 75, 4, 1); ctx.fillRect(sx + 1, 73, 1, 4); } }
+  if (gt % 60 < 40) text('TAP TO START', W / 2, logoReady ? 80 : 88, '#ffd447', 2, 'center');
+  text('PHONE: HOLD SIDEWAYS   KEYS: WASD + J K L SPACE', W / 2, 173, '#9a8aa8', 1, 'center');
+}
+const CARD_W = 66, CARD_H = 92;
+function renderSelect(){
+  band(ctx, 0, H, ['#120a22','#160c2a','#1a0e32','#1e1038'], W);
+  text('CHOOSE YOUR FIGHTER', W / 2, 6, '#fff', 2, 'center');
+  const total = CARD_W * 4 + 8 * 3, x0 = Math.round((W - total) / 2), y0 = 22;
+  FIGHTERS.forEach((d, k) => {
+    const x = x0 + k * (CARD_W + 8), sel = k === pick;
+    ctx.fillStyle = sel ? d.top : '#241838'; ctx.fillRect(x - 2, y0 - 2, CARD_W + 4, CARD_H + 4);
+    ctx.fillStyle = sel ? shade(d.top, 0.35) : '#2c2040'; ctx.fillRect(x, y0, CARD_W, CARD_H);
+    for (let yy = y0 + 4; yy < y0 + CARD_H; yy += 6){ ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(x, yy, CARD_W, 2); }
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y0, CARD_W, CARD_H); ctx.clip();
+    const pose = sel ? (Math.floor(gt / 20) % 2 ? 'idle1' : 'idle0') : 'idle0';
+    const art = ARTIMG[d.id];
+    if (art){ const [sx, sy, w, h, ax] = art.frames[sel && Math.floor(gt / 20) % 2 ? 'stance2' : 'stance']; ctx.drawImage(art.img, sx, sy, w, h, Math.round(x + CARD_W / 2 - ax), y0 + CARD_H - 2 - h, w, h); }
+    else { const spr = getSprite(d, pose); ctx.drawImage(spr, 0, 0, SPR, SPR, x + CARD_W / 2 - OX * 2, y0 + CARD_H - 4 - OY * 2, SPR * 2, SPR * 2); }
+    if (!sel){ ctx.fillStyle = 'rgba(16,8,30,.25)'; ctx.fillRect(x, y0, CARD_W, CARD_H); }
+    ctx.restore();
+    text(d.name, x + CARD_W / 2, y0 + 4, sel ? '#ffd447' : '#ccc', 1, 'center');
+    if (localStorage.getItem('cb_champ_' + d.id)) text('*', x + CARD_W - 6, y0 + 4, '#ffd447');
+    uiButtons.push({ x, y:y0, w:CARD_W, h:CARD_H, fn:() => { if (pick === k && modeT > 20) startRun(); else { pick = k; } } });
+  });
+  const d = FIGHTERS[pick], iy = y0 + CARD_H + 8;
+  text(d.name + ' - ' + d.tag, x0, iy, d.top === '#1c1c2a' ? '#fff' : shade(d.top, 1.5), 1);
+  text(d.desc, x0, iy + 8, '#ccc', 1);
+  text('SPECIAL: ' + d.special, x0, iy + 16, '#ffd447', 1);
+  text('TRIAL: ATTACK = COMBO, DASH = ESCAPE. ATTACK GRABS PIZZA.', x0, iy + 49, '#ff8a6a', 1);
+  ['POW','SPD','HP','REACH'].forEach((s, k) => { const bx = x0 + (k > 1 ? 50 : 0), by = iy + 26 + (k % 2) * 8, lw = k > 1 ? 22 : 15; text(s, bx, by, '#aaa'); for (let j = 0; j < 5; j++){ ctx.fillStyle = j < (d.stats[k] || 0) ? '#ffd447' : '#3a2a50'; ctx.fillRect(bx + lw + j * 6, by, 5, 5); } });
+  button(x0 + total - 80, iy + 26, 80, 22, 'BRAWL!', '#c8323a', () => startRun());
+  button(x0 + total - 166, iy + 26, 80, 22, 'GOON RUSH', '#7a3ab0', () => startRun(null, true));
+  if (localStorage.getItem('cb_rush_' + d.id)) text('*', x0 + total - 92, iy + 28, '#ffd447');
+  // keyboard flow (PC): after Z locks the friend in, a blinking frame marks the chosen mode
+  if (selLocked){ const bx = selMode ? x0 + total - 166 : x0 + total - 80; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
+    ctx.fillRect(bx - 2, iy + 24, 84, 1); ctx.fillRect(bx - 2, iy + 48, 84, 1); ctx.fillRect(bx - 2, iy + 24, 1, 25); ctx.fillRect(bx + 81, iy + 24, 1, 25);
+    text(d.name + ' LOCKED IN', x0 + total, iy, '#ffd447', 1, 'right'); }
+  if (!('ontouchstart' in window)) text(selLocked ? 'ARROWS: MODE  Z: FIGHT  X: BACK' : 'ARROWS: PICK  Z: SELECT', W - 3, H - 7, '#8a7aa8', 1, 'right');
+}
