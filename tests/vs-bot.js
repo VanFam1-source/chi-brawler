@@ -14,7 +14,7 @@ const scripts = FILES.map(f => new vm.Script(fs.readFileSync(path.join(ROOT, f),
 function mulberry(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 function fight(seed, pick, diff, stage){
-  const ctx = vm.createContext({ console }); ctx.window = ctx;
+  const ctx = vm.createContext({ console, CB_ROSTER6: SIX }); ctx.window = ctx;
   ctx.Math = Object.create(Math); ctx.Math.random = mulberry(seed); vm.runInContext('Math = globalThis.Math;', ctx);
   for (const s of scripts) s.runInContext(ctx);
   const S = c => vm.runInContext(c, ctx);
@@ -54,11 +54,14 @@ function fight(seed, pick, diff, stage){
 }
 
 const N = +(process.argv[2] || 60);
-const names = ['brandon', 'julio', 'drew', 'brian'];
+// --six: the six-fighter roster (/six/); --only NAME: just that fighter
+const SIX = process.argv.includes('--six'), ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+const names = SIX ? ['brandon', 'julio', 'drew', 'brian', 'mike', 'ish'] : ['brandon', 'julio', 'drew', 'brian'];
 const hasDiff = (() => { try { const ctx = vm.createContext({ console }); ctx.window = ctx; for (const s of scripts) s.runInContext(ctx); return vm.runInContext('typeof DIFFS', ctx) !== 'undefined'; } catch (e){ return false; } })();
 for (const diff of hasDiff ? [0, 1, 2] : [-1]){
   const row = []; let all = { w:0, s:0, h:0, dt:0, n:0 };
-  for (let pick = 0; pick < 4; pick++){
+  for (let pick = 0; pick < names.length; pick++){
+    if (ONLY && names[pick] !== ONLY) continue;
     let w = 0, s = 0, h = 0, dt = 0;
     for (let n = 0; n < N; n++){ const r = fight(5000 + n * 7 + pick, pick, diff, [0, 1, 2, 4][n % 4]); w += r.win; s += r.secs; h += r.cpuHits / r.secs * 60; dt += r.dmgTaken / r.secs * 60; }
     row.push(`${names[pick]} ${(100 * w / N).toFixed(0)}%`); all.w += w; all.s += s; all.h += h; all.dt += dt; all.n += N;

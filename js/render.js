@@ -75,6 +75,12 @@ function drawFighter(f, sx_, sy_, opts = {}){
   if (f.guitar > 0) drawGuitar(pose, f.def);
   ctx.restore();
 }
+// Mike's dash shield: a flickering bubble while it lasts
+function drawShield(f, x, y){
+  const h = f.def.h, k = f.shieldT < 8 && gt % 2 ? 0.4 : 1;
+  ctx.save(); ctx.globalAlpha = 0.35 * k; ctx.fillStyle = '#7ff7ff'; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y - h / 2), f.def.hw + 8, h / 2 + 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.9 * k; ctx.strokeStyle = '#e8ffff'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+}
 // a code-drawn guitar in a stand-in's hands (the real art bakes it into art/ishguitar.png)
 function drawGuitar(pose, d){
   const H0 = -d.legU - d.legL - d.torso + 4; // about chest height, in sprite pixels
@@ -210,7 +216,8 @@ function render(){
       if (o.f.dashGhost > 0 && gt % 2 === 0){ tr.push([o.f.x, o.f.y - o.f.z]); if (tr.length > 4) tr.shift(); } else if (!(o.f.dashGhost > 0)) tr.length = 0;
       tr.forEach(([gx, gy], i) => { ctx.globalAlpha = 0.12 + i * 0.07; drawFighter(o.f, gx - c, gy); });
       ctx.globalAlpha = 1;
-      drawFighter(o.f, o.f.x - c, o.f.y - o.f.z); }
+      drawFighter(o.f, o.f.x - c, o.f.y - o.f.z);
+      if (o.f.shieldT > 0) drawShield(o.f, o.f.x - c, o.f.y - o.f.z); }
     else { const p = o.p, x = Math.round(p.x - c), y = Math.round(p.y - p.z); drawShadow(p.x - c, p.y, 4);
       if (p.kind === 'pill'){ ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); ctx.translate(-x, -y); const s = p.t % 8 < 4; ctx.fillStyle = '#fff'; ctx.fillRect(x - (s ? 3 : 1), y - (s ? 1 : 3), s ? 3 : 3, s ? 3 : 3); ctx.fillStyle = '#3aa0ff'; ctx.fillRect(x + (s ? 0 : -1), y + (s ? -1 : 0), 3, 3); ctx.restore(); if (p.t % 2) { ctx.fillStyle = '#5fd6c8'; ctx.fillRect(x - Math.sign(p.vx) * 6, y, 2, 1); } }
       else if (p.kind === 'wine'){ const r = Math.floor(p.t / 3) % 4; ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); ctx.fillStyle = '#1a3a22';
