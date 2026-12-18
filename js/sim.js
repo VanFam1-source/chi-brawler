@@ -72,9 +72,11 @@ function updateAssists(){
     const c = a.caller, foes = foesOf(c);
     if (a.state === 'run'){
       let tx;
-      if (a.w.kind === 'heal' || a.w.kind === 'hulk') tx = c.x - a.facing * 18;
-      else tx = a.facing > 0 ? Math.max(cam + 40, Math.min(c.x - 10, cam + W - 60)) : Math.min(cam + W - 40, Math.max(c.x + 10, cam + 60));
-      const dx = tx - a.x; a.y += clamp(c.y - a.y, -1, 1);
+      // stand clear of the caller and one lane in front of him, so she's never hidden behind his sprite
+      if (a.w.kind === 'heal' || a.w.kind === 'hulk') tx = c.x - a.facing * 40;
+      else tx = a.facing > 0 ? Math.max(cam + 40, Math.min(c.x - 34, cam + W - 60)) : Math.min(cam + W - 40, Math.max(c.x + 34, cam + 60));
+      const ty = c.y + 10 <= YMAX ? c.y + 10 : c.y - 10;
+      const dx = tx - a.x; a.y += clamp(ty - a.y, -1.2, 1.2);
       if (Math.abs(dx) < 4 || a.t > 150){ a.state = 'act'; a.t = 0; } else { a.x += Math.sign(dx) * 2.6; a.facing = Math.sign(dx); a.anim++; }
     } else if (a.state === 'act'){
       if (a.w.kind === 'heal' || a.w.kind === 'hulk') a.facing = Math.sign(c.x - a.x) || 1;
@@ -89,6 +91,9 @@ function updateAssists(){
 }
 function assistEffect(a, foes){
   const c = a.caller, k = c.def.geo || 1;
+  // too late: a knocked-out caller can't be healed or powered up (healing a KO'd fighter left him lying there
+  // with health, which locked the fight forever - a real "freeze" in Goon Rush)
+  if ((a.w.kind === 'heal' || a.w.kind === 'hulk') && (c.hp <= 0 || c.state === 'dead')) return;
   if (a.w.kind === 'heal'){ const amt = Math.round(c.maxHp * (a.w.heal || 0.35)); c.hp = Math.min(c.maxHp, c.hp + amt); FX.sfx('special');
     for (let n = 0; n < 24; n++) particles.push({ x:c.x + rand(-12, 12), y:c.y, z:rand(0, c.def.h), vx:0, vy:0, vz:rand(0.3, 1.1), life:irand(24, 44), col: n % 2 ? '#ff8ac8' : '#9affb0', s:2, nog:1 });
     floaters.push({ x:c.x, y:c.y, z:c.z + c.def.h + 6, txt:'+' + amt + ' HP', t:0, col:'#9affb0' }); }
@@ -224,7 +229,7 @@ function updateFighter(f){
       break;
     case 'down': f.vx *= 0.8; if (--f.t <= 0){ f.state = 'getup'; f.t = 16; f.invuln = 16; } break;
     case 'getup': if (--f.t <= 0){ f.state = 'idle'; f.invuln = 36; } break;
-    case 'dead': f.vx *= 0.8; f.t++; break;
+    case 'dead': f.vx *= 0.8; f.t++; if (f.hp > 0) f.hp = 0; break; // safety net: the dead stay out
   }
   // physics
   f.x += f.vx; f.y += f.vy;
