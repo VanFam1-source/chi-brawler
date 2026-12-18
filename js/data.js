@@ -46,8 +46,7 @@ const FIGHTERS = [
 ];
 
 // ---------- fighters 5 and 6 (Brandon 2026-12-18): Mike and Ish ----------
-// Only on the hidden six-fighter roster (/six/, which sets CB_ROSTER6) until their real Gemini frames land;
-// the main link keeps the four friends. standin:1 = drawn by code at art size until art/mike.png / art/ish.png exist.
+// standin:1 = drawn by code at art size until art/mike.png / art/ish.png exist.
 // Every number is Claude's guess (Brandon: balance will take several playthroughs), tuned with tests/fight-sim.js.
 //   MIKE = THE OLDEST, a wiry glass cannon with strong reach who hits areas: long straights, a wide sweep that
 //     catches the lanes beside him, and a whirling finisher that hits both sides. His fragility is offset by a double
@@ -66,8 +65,9 @@ const NEW_FIGHTERS = [
     skin:'#c08a64', hair:'#16110e', top:'#33407e', pants:'#2c2c3a', shoes:'#101010', glove:'#c08a64', accent:'#3a4a8a', style:'beard',
     headR:5, torso:12, torsoW:11, armU:7, armL:6, armW:5, legU:7, legL:6, legW:5, stats:[4,3,4,3] },
 ];
-// Six-fighter roster switch (the /six/ page sets CB_ROSTER6 before this file loads). The main link never sets it.
-const ROSTER6 = typeof CB_ROSTER6 !== 'undefined' && !!CB_ROSTER6;
+// Mike and Ish joined the main roster once their art landed (2026-12-18). CB_ROSTER4 (tests only) keeps the old four,
+// so the replay check can still compare against the four-friend game.
+const ROSTER6 = !(typeof CB_ROSTER4 !== 'undefined' && CB_ROSTER4);
 if (ROSTER6) NEW_FIGHTERS.forEach(d => FIGHTERS.push(d));
 
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
