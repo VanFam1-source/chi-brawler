@@ -369,6 +369,13 @@ function renderTitle(){
 function titleFrame(x, y, w, h){ ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
   ctx.fillRect(x - 2, y - 2, w + 4, 1); ctx.fillRect(x - 2, y + h + 1, w + 4, 1); ctx.fillRect(x - 2, y - 2, 1, h + 4); ctx.fillRect(x + w + 1, y - 2, 1, h + 4); }
 const CARD_W = 66, CARD_H = 92;
+// champion crown (won a brawl / cleared Goon Rush with this fighter on this device); Brandon picked a crown over the old '*'
+const CROWN = ['1.1.1', '11111', '11111', '22222'];
+function drawCrown(x, y){
+  ctx.fillStyle = '#16101e'; CROWN.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') ctx.fillRect(x + i + 1, y + j + 1, 1, 1); }));
+  CROWN.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.'){ ctx.fillStyle = c === '2' ? '#c88a10' : '#ffd447'; ctx.fillRect(x + i, y + j, 1, 1); } }));
+  ctx.fillStyle = '#ff3b3b'; ctx.fillRect(x + 2, y + 2, 1, 1);
+}
 function renderSelect(){
   band(ctx, 0, H, ['#120a22','#160c2a','#1a0e32','#1e1038'], W);
   text('CHOOSE YOUR FIGHTER', W / 2, 6, '#fff', 2, 'center');
@@ -388,7 +395,7 @@ function renderSelect(){
     if (!sel){ ctx.fillStyle = 'rgba(16,8,30,.25)'; ctx.fillRect(x, y0, CARD_W, CARD_H); }
     ctx.restore();
     text(d.name, x + CARD_W / 2, y0 + 4, sel ? '#ffd447' : '#ccc', 1, 'center');
-    if (localStorage.getItem('cb_champ_' + d.id)) text('*', x + CARD_W - 6, y0 + 4, '#ffd447');
+    if (localStorage.getItem('cb_champ_' + d.id)) drawCrown(x + CARD_W - 10, y0 + 3);
     uiButtons.push({ x, y:y0, w:CARD_W, h:CARD_H, fn:() => { if (pick === k && modeT > 20) startRun(); else { pick = k; } } });
   });
   const d = FIGHTERS[pick], iy = y0 + CARD_H + 8;
@@ -402,7 +409,7 @@ function renderSelect(){
   ['POW','SPD','HP','REACH'].forEach((s, k) => { const bx = x0 + (k > 1 ? 50 : 0), by = iy + 26 + (k % 2) * 8, lw = k > 1 ? 22 : 15; text(s, bx, by, '#aaa'); for (let j = 0; j < 5; j++){ ctx.fillStyle = j < (d.stats[k] || 0) ? '#ffd447' : '#3a2a50'; ctx.fillRect(bx + lw + j * 6, by, 5, 5); } });
   button(x0 + total - 80, iy + 26, 80, 22, 'BRAWL!', '#c8323a', () => startRun());
   button(x0 + total - 166, iy + 26, 80, 22, 'GOON RUSH', '#7a3ab0', () => startRun(null, true));
-  if (localStorage.getItem('cb_rush_' + d.id)) text('*', x0 + total - 92, iy + 28, '#ffd447');
+  if (localStorage.getItem('cb_rush_' + d.id)) drawCrown(x0 + total - 96, iy + 27);
   // keyboard flow (PC): after Z locks the friend in, a blinking frame marks the chosen mode
   if (selLocked){ const bx = selMode ? x0 + total - 166 : x0 + total - 80; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
     ctx.fillRect(bx - 2, iy + 24, 84, 1); ctx.fillRect(bx - 2, iy + 48, 84, 1); ctx.fillRect(bx - 2, iy + 24, 1, 25); ctx.fillRect(bx + 81, iy + 24, 1, 25);
