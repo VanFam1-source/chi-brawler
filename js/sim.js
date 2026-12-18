@@ -222,9 +222,13 @@ function applyHit(att, t, mv, dirx){
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 4, txt:String(dmg), t:0, col: att.isPlayer ? '#ffd447' : t.isPlayer ? '#ff6a6a' : '#ffffff' });
   FX.sfx(mv.sfx || 'hit'); if (t.isPlayer || att.isPlayer) FX.buzz(mv.heavy ? 30 : 12);
   if (att.isPlayer){ combo = comboT > 0 ? combo + 1 : 1; comboT = 70; }
-  t.mv = null; t.airAtk = null; if (t.held) dropHeld(t);
+  // Hulk Brian and Big Tony shrug off light hits and keep swinging, so only cancel their move when they actually flinch.
+  // (Clearing it while they stayed in 'attack' used to freeze the whole game.)
+  const shrug = (t.hulk > 0 || t.def.boss) && t.hp > 0 && !mv.heavy;
+  if (!shrug){ t.mv = null; t.airAtk = null; }
+  if (t.held) dropHeld(t);
   if (t.ai && Math.random() < 0.7){ t.ai.target = att; t.ai.retarget = irand(120, 220); }
-  if ((t.hulk > 0 || t.def.boss) && t.hp > 0 && !mv.heavy){ return; } // hulk shrugs off light hits
+  if (shrug) return; // hulk shrugs off light hits
   if (att.hulk > 0 && t.hp > 0){ mv = Object.assign({}, mv, { down:1, kb:(mv.kb || 1) * 1.6, launch:2.8 }); }
   if (t.hp <= 0 || mv.down || t.state === 'jump' || t.z > 0){
     t.state = 'fall'; t.vz = (mv.launch || 2.2) + (t.hp <= 0 ? 1 : 0); t.vx = dirx * (mv.kb || 1.6) * (t.hp <= 0 ? 1.4 : 1); t.vy = 0;
