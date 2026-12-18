@@ -1,0 +1,381 @@
+"use strict";
+// ============================================================
+//  CHI BRAWLERS — fight logic ("the sim").
+//  Rules, fighters, hits, pizzas, wife assists, CPU brains, waves.
+//  It never touches the screen, the speakers or the touch controls:
+//  it reads sticks through FX.pad(f), takes button presses through
+//  press(f, 'P'|'K'|'J'|'S'), and asks for sounds via FX.sfx/FX.buzz.
+//  step() advances everything by one 1/60 s tick.
+//  tests/ runs this file headless (no browser) to keep it that way.
+// ============================================================
+// ============================================================
+//  GAME STATE
+// ============================================================
+let mode = 'title', paused = false, gt = 0, modeT = 0;
+let assists = [];
+let pick = 0, stageIdx = 0, player = null, fighters = [], projectiles = [], particles = [], floaters = [], items = [], pizzaT = 0;
+let cam = 0, shake = 0, hitStop = 0, slowmo = 0, flashT = 0, combo = 0, comboT = 0, endT = 0;
+
+function makeFighter(def, isPlayer, x, y, team, hpScale = 1){
+  return { def, isPlayer, team, x, y, z:0, vx:0, vy:0, vz:0, facing: isPlayer ? 1 : -1,
+    hp: Math.round(def.hp * hpScale), maxHp: Math.round(def.hp * hpScale), lagHp: Math.round(def.hp * hpScale), meter: isPlayer ? 0 : 20,
+    state:'idle', t:0, mv:null, held:null, hitSet:new Set(), buf:{ b:null, t:0 }, invuln:0, flash:0, anim:0, airAtk:null, mx:0, my:0,
+    ai: isPlayer ? null : { cool: irand(30, 60), queue:[], qt:0, retreat:0, engaged:true, slot:0, target:null, retarget:0, level:1 } };
+}
+function press(f, b){ f.buf.b = b; f.buf.t = 9; }
+function take(f, b){ if (f.buf.t > 0 && f.buf.b === b){ f.buf.t = 0; return true; } return false; }
+
+let runs = 0; // the first brawl of a session is always at the pizza lot
+let rush = false, wave = 0; // GOON RUSH: the picked friend against waves of street goons
+function startRun(k, r = false){ rush = r; stageIdx = k != null ? k : runs++ === 0 ? 0 : irand(0, STAGES.length - 1); startFight(); }
+// Brawl mode: the picked friend plus the other three, everyone for themselves.
+function startFight(){
+  fighters = []; projectiles = []; particles = []; floaters = []; items = []; assists = []; pizzaT = 240; combo = 0; endT = 0; slowmo = 0; hitStop = 0;
+  player = makeFighter(FIGHTERS[pick], true, SPAWNS[0][0], SPAWNS[0][1], 0); fighters.push(player);
+  wave = 0;
+  if (!rush) FIGHTERS.filter((_, i) => i !== pick).forEach((d, k) => { const e = makeFighter(d, false, SPAWNS[k + 1][0], SPAWNS[k + 1][1], k + 1); e.ai.slot = k; fighters.push(e); });
+  cam = clamp(player.x - W / 2 + 40, 0, STAGE_W - W);
+  if (rush) spawnWave();
+  mode = 'intro'; modeT = 0; paused = false; FX.fightStart();
+  FX.song(STAGES[stageIdx].music);
+}
+function spawnWave(){
+  let ids = WAVES[wave++];
+  if (wave === WAVES.length && ARTDATA.goonboss) ids = ['goonboss', 'goonbiker', 'goonparka', 'goonbruiser']; // the boss shows up for the last wave
+  ids = ids.map(id => ARTDATA[id] ? id : 'goonpunk'); // a goon whose art is missing is swapped for a punk
+  ids.forEach((id, k) => { const left = k % 2 === 1, x = clamp(left ? cam - 16 - k * 10 : cam + W + 16 + k * 10, 12, STAGE_W - 12);
+    const e = makeFighter(GOONS.find(g => g.id === id), false, x, rand(YMIN + 4, YMAX - 4), 9); e.facing = left ? 1 : -1; e.ai.slot = k; e.ai.level = e.def.boss ? 2 : wave >= 4 ? 1 : 0; e.ai.target = player; e.ai.cool = irand(40, 90); fighters.push(e); });
+  if (wave > 1){ player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.2)); floaters.push({ x:player.x, y:player.y, z:player.def.h + 10, txt: ids[0] === 'goonboss' ? 'BIG TONY IS HERE!' : 'WAVE ' + wave + '!', t:-40, col:'#ffd447' }); FX.sfx('ready'); }
+}
+function togglePause(){
+  if (mode !== 'fight' && mode !== 'intro') return;
+  paused = !paused;
+}
+
+// ============================================================
+//  FIGHTER LOGIC
+// ============================================================
+const canAct = f => f.state === 'idle' || f.state === 'walk';
+function callWife(f){ const w = WIVES[f.def.id]; f.state = 'call'; f.t = 36; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 40); FX.sfx('special'); flashT = 3;
+  floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 12, txt:'CALLING ' + w.name + '!', t:-20, col:w.col }); }
+function foesOf(f){ return fighters.filter(o => o.team !== f.team && o.hp > 0); }
+function spawnAssist(f){ const w = WIVES[f.def.id]; const fromLeft = f.x - cam < W / 2;
+  assists.push({ w, caller:f, team:f.team, x: fromLeft ? cam - 24 : cam + W + 24, y:f.y, facing: fromLeft ? 1 : -1, state:'run', t:0, anim:0, shots:0 }); FX.sfx('ready'); }
+function updateAssists(){
+  for (const a of assists){
+    a.t++;
+    const c = a.caller, foes = foesOf(c);
+    if (a.state === 'run'){
+      let tx;
+      if (a.w.kind === 'heal' || a.w.kind === 'hulk') tx = c.x - a.facing * 18;
+      else tx = a.facing > 0 ? Math.max(cam + 40, Math.min(c.x - 10, cam + W - 60)) : Math.min(cam + W - 40, Math.max(c.x + 10, cam + 60));
+      const dx = tx - a.x; a.y += clamp(c.y - a.y, -1, 1);
+      if (Math.abs(dx) < 4 || a.t > 150){ a.state = 'act'; a.t = 0; } else { a.x += Math.sign(dx) * 2.6; a.facing = Math.sign(dx); a.anim++; }
+    } else if (a.state === 'act'){
+      if (a.w.kind === 'heal' || a.w.kind === 'hulk') a.facing = Math.sign(c.x - a.x) || 1;
+      else { const t = foes.sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0]; if (t) a.facing = Math.sign(t.x - a.x) || a.facing; }
+      if (a.t === 14) assistEffect(a, foes);
+      const reps = a.w.kind === 'wine' ? 3 : 1;
+      if (a.t >= 30){ if (++a.shots < reps){ a.t = 0; } else { a.state = 'cheer'; a.t = 0; } }
+    } else if (a.state === 'cheer'){ if (a.t > 40){ a.state = 'leave'; a.t = 0; } }
+    else if (a.state === 'leave'){ a.facing = a.x - cam < W / 2 ? -1 : 1; a.x += a.facing * 3; a.anim++; if (a.x < cam - 40 || a.x > cam + W + 40) a.dead = 1; }
+  }
+  assists = assists.filter(a => !a.dead);
+}
+function assistEffect(a, foes){
+  const c = a.caller, k = c.def.geo || 1;
+  if (a.w.kind === 'heal'){ const amt = Math.round(c.maxHp * 0.35); c.hp = Math.min(c.maxHp, c.hp + amt); FX.sfx('special');
+    for (let n = 0; n < 24; n++) particles.push({ x:c.x + rand(-12, 12), y:c.y, z:rand(0, c.def.h), vx:0, vy:0, vz:rand(0.3, 1.1), life:irand(24, 44), col: n % 2 ? '#ff8ac8' : '#9affb0', s:2, nog:1 });
+    floaters.push({ x:c.x, y:c.y, z:c.z + c.def.h + 6, txt:'+' + amt + ' HP', t:0, col:'#9affb0' }); }
+  else if (a.w.kind === 'hulk'){ c.hulk = 540; c.invuln = Math.max(c.invuln, 30); shake = 8; flashT = 6; FX.sfx('ko'); FX.buzz(60);
+    for (let n = 0; n < 30; n++) particles.push({ x:c.x + rand(-14, 14), y:c.y, z:rand(0, c.def.h * 1.4), vx:rand(-1, 1), vy:0, vz:rand(-0.5, 1.5), life:irand(20, 40), col: n % 2 ? '#6ab04a' : '#c8ff6a', s:2, nog:1 });
+    floaters.push({ x:c.x, y:c.y, z:c.z + c.def.h * 1.5, txt:'HULK BRIAN!', t:-20, col:'#9aff6a' }); }
+  else { const t = foes.sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0];
+    const dir = t ? Math.sign(t.x - a.x) || a.facing : a.facing; a.facing = dir;
+    projectiles.push({ owner:c, kind:a.w.kind, x:a.x + dir * 10, y:a.y, z:30, vx:dir * (a.w.kind === 'pill' ? 3.8 : 3.2), vz:a.w.kind === 'wine' ? 1.2 : 0, t:0, team:a.team, aim:t }); FX.sfx('whiff'); }
+}
+// ---------- pizzas: spawn on the pizza stage, grab with punch, throw with any attack ----------
+function nearItem(f){ return items.find(it => !it.held && !it.flying && it.z <= 0 && Math.abs(it.x - (f.x + f.facing * 6)) < 16 && Math.abs(it.y - f.y) < 9); }
+function spawnPizza(){ items.push({ x:rand(60, STAGE_W - 60), y:rand(YMIN + 4, YMAX - 4), z:90, vz:0, vx:0, held:null, flying:0, t:0 }); FX.sfx('ready'); }
+function dropHeld(f){ const it = f.held; if (!it) return; f.held = null; it.held = null; it.x = f.x; it.y = f.y; it.z = f.def.h; it.vz = 1.5; it.vx = -f.facing * 0.8; }
+function throwItem(f){ const it = f.held; if (!it) return; f.held = null; it.held = null; const k = f.def.geo || 1;
+  it.flying = 1; it.owner = f; it.team = f.team; it.x = f.x + f.facing * 12 * k; it.y = f.y; it.z = f.z + f.def.h * 0.85; it.vx = f.facing * 4.2; it.vz = 0.9; it.t = 0; }
+function updateItems(){
+  if (STAGES[stageIdx].pizza && mode === 'fight' && --pizzaT <= 0){ pizzaT = irand(420, 700); if (items.filter(i => !i.held).length < 2) spawnPizza(); }
+  for (const it of items){
+    it.t++;
+    if (it.held){ const h = it.held; it.x = h.x; it.y = h.y; it.z = h.z + h.def.h + 2; if (h.hp <= 0 || !['grab','carry','toss'].includes(h.state)) dropHeld(h); continue; }
+    if (it.flying){
+      it.x += it.vx; it.z += it.vz; it.vz -= 0.06;
+      for (const t of fighters){
+        if (t.team === it.team || !hittable(t)) continue;
+        if (Math.abs(t.x - it.x) < t.def.hw + 6 && Math.abs(t.y - it.y) < 10 && it.z > t.z - 2 && it.z < t.z + t.def.h + 6){ pizzaHit(it.owner, t, Math.sign(it.vx)); it.dead = 1; break; }
+      }
+      if (it.z <= 0 && !it.dead){ splatter(it.x, it.y, 0, 10); FX.sfx('hit'); it.dead = 1; }
+      if (it.x < -20 || it.x > STAGE_W + 20) it.dead = 1;
+      continue;
+    }
+    if (it.z > 0 || it.vz > 0){ it.z += it.vz; it.vz -= G; it.x += it.vx; if (it.z <= 0){ it.z = 0; it.vz = it.vz < -1.5 ? -it.vz * 0.3 : 0; it.vx *= 0.5; if (!it.vz) dust(it.x, it.y, 2); } }
+    it.x = clamp(it.x, 12, STAGE_W - 12);
+    if (it.t > 1500) it.dead = 1;
+  }
+  items = items.filter(i => !i.dead);
+}
+function splatter(x, y, z, n){ for (let k = 0; k < n; k++){ const a = rand(0, Math.PI * 2), s = rand(0.6, 2.2); particles.push({ x, y, z, vx:Math.cos(a) * s, vy:0, vz:Math.abs(Math.sin(a)) * s + 0.5, life:irand(18, 30), col: k % 3 ? '#c8281e' : (k % 2 ? '#ffe08a' : '#d89a4a'), s:2 }); } }
+function pizzaHit(att, t, dirx){
+  splatter(t.x, t.y, t.z + t.def.h * 0.8, 18); flashT = 2;
+  floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:'DEEP DISH!', t:-10, col:'#ffd447' });
+  applyHit(att, t, MOVES.pizza, dirx);
+  if (t.state === 'hurt'){ t.state = 'splat'; t.t = 48; }
+}
+const hittable = f => !['fall','down','dead','getup','victory'].includes(f.state) && f.invuln <= 0;
+function startMove(f, key){
+  const mv = MOVES[key]; f.state = 'attack'; f.mv = mv; f.mvKey = key; f.t = 0; f.hitSet = new Set(); f.vx = 0; f.vy = 0;
+  if (mv.onStart) mv.onStart(f);
+  if (mv.armor) { f.invuln = Math.max(f.invuln, mv.su + 4); FX.sfx('special'); flashT = 4; spark(f.x, f.y, f.z + 20, f.def.accent === '#111111' ? '#ffd447' : f.def.accent, 10); }
+  else FX.sfx('whiff');
+}
+function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlayer ? 1.25 : 0.95 + (f.ai.level || 0) * 0.08); }
+function updateFighter(f){
+  if (f.buf.t > 0) f.buf.t--;
+  if (f.invuln > 0) f.invuln--; if (f.flash > 0) f.flash--;
+  if (f.lagHp > f.hp) f.lagHp -= Math.max(0.4, (f.lagHp - f.hp) * 0.05); else f.lagHp = f.hp;
+  let mx = f.mx, my = f.my;
+  if (f.isPlayer){ const p = FX.pad(f); mx = p.mx; my = p.my; }
+  const onGround = f.z <= 0 && f.vz <= 0;
+  switch (f.state){
+    case 'idle': case 'walk': {
+      if (take(f, 'J')){ f.state = 'jump'; f.vz = 3.7 * Math.sqrt(f.def.geo || 1); f.vx = mx * moveSpeed(f) * 1.1; f.vy = my * moveSpeed(f) * 0.5; f.airAtk = null; FX.sfx('jump'); break; }
+      if (f.buf.t > 0 && f.buf.b === 'S'){ if (f.meter >= 100 && !assists.some(a => a.caller === f)){ take(f, 'S'); f.meter = 0; callWife(f); break; } else f.buf.t = 0; }
+      if (f.buf.t > 0 && f.buf.b === 'P'){ const it = nearItem(f); if (it){ take(f, 'P'); it.held = f; f.held = it; f.state = 'grab'; f.t = 12; f.vx = f.vy = 0; FX.sfx('whiff'); break; } }
+      if (take(f, 'P')){ if (mx) f.facing = Math.sign(mx); startMove(f, 'p1'); break; }
+      if (take(f, 'K')){ if (mx) f.facing = Math.sign(mx); startMove(f, 'k1'); break; }
+      const sp = moveSpeed(f);
+      f.vx = mx * sp; f.vy = my * sp * 0.62;
+      if (mx) f.facing = Math.sign(mx);
+      if (mx || my){ f.state = 'walk'; f.anim += Math.max(Math.abs(mx), Math.abs(my)) * sp * 0.9; } else f.state = 'idle';
+      break; }
+    case 'attack': {
+      const mv = f.mv; f.t++;
+      const ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2;
+      if (mv.lunge && ph < 2) f.vx = f.facing * mv.lunge; else if (f.z <= 0) f.vx *= 0.8;
+      if (ph === 1){
+        if (f.t === mv.su + 1 && mv.onActive) mv.onActive(f);
+        if (mv.multi && (f.t - mv.su - 1) % mv.multi === 0) f.hitSet = new Set();
+        if (mv.dmg) checkHits(f, mv, f.mvKey === 'vex' && f.t > mv.su + mv.ac - mv.multi ? { down:1, launch:2.6, kb:2.2 } : null);
+      }
+      if (ph === 2 && mv.next && take(f, 'P')){ startMove(f, mv.next); break; }
+      if (ph === 2 && (f.mvKey === 'p1' || f.mvKey === 'p2') && take(f, 'K')){ startMove(f, 'k1'); break; }
+      if (f.t >= mv.su + mv.ac + mv.rc){ f.mv = null; f.state = f.z > 0 ? 'jump' : 'idle'; f.airAtk = f.z > 0 ? { done:1, t:99 } : null; }
+      break; }
+    case 'jump': {
+      if (!f.airAtk && (take(f, 'P') || take(f, 'K'))){ f.airAtk = { t:0, pose: f.buf.b === 'P' ? 'jpunch' : 'jkick', hits:new Set() }; f.hitSet = new Set(); FX.sfx('whiff'); }
+      if (f.airAtk && !f.airAtk.done){ f.airAtk.t++; if (f.airAtk.t > 3 && f.airAtk.t < 26) checkHits(f, MOVES.ja); }
+      if (onGround){ f.state = 'land'; f.t = 6; f.vx = 0; f.vy = 0; dust(f.x, f.y, 3); }
+      break; }
+    case 'land': if (--f.t <= 0) f.state = 'idle'; break;
+    case 'call': f.vx *= 0.7; if (--f.t <= 0){ f.state = 'idle'; spawnAssist(f); } break;
+    case 'dazed': f.vx *= 0.8; if (--f.t <= 0) f.state = 'idle'; break;
+    case 'grab': f.vx *= 0.6; if (--f.t <= 0) f.state = 'carry'; break;
+    case 'carry': {
+      if (take(f, 'P') || take(f, 'K') || take(f, 'S')){ if (mx) f.facing = Math.sign(mx); f.state = 'toss'; f.t = 0; f.vx = f.vy = 0; FX.sfx('whiff'); break; }
+      if (take(f, 'J')){ /* too heavy to jump */ }
+      const sp = moveSpeed(f) * 0.75; f.vx = mx * sp; f.vy = my * sp * 0.62; if (mx) f.facing = Math.sign(mx);
+      if (mx || my) f.anim += Math.max(Math.abs(mx), Math.abs(my)) * sp * 0.9;
+      f.carryMove = !!(mx || my); break; }
+    case 'toss': f.t++; if (f.t === 6) throwItem(f); if (f.t >= 18) f.state = 'idle'; break;
+    case 'splat': f.vx *= 0.85; if (gt % 6 === 0) particles.push({ x:f.x + rand(-4, 4), y:f.y, z:f.z + f.def.h * 0.85, vx:rand(-0.3, 0.3), vy:0, vz:rand(0, 0.6), life:24, col: Math.random() < 0.6 ? '#c8281e' : '#ffe08a', s:1 }); if (--f.t <= 0) f.state = 'idle'; break;
+    case 'hurt': f.vx *= 0.85; if (--f.t <= 0) f.state = 'idle'; break;
+    case 'fall':
+      if (onGround){ dust(f.x, f.y, 6); shake = Math.max(shake, 3); f.vx *= 0.4;
+        if (f.hp <= 0){ f.state = 'dead'; f.t = 0; } else { f.state = 'down'; f.t = 34; } }
+      break;
+    case 'down': f.vx *= 0.8; if (--f.t <= 0){ f.state = 'getup'; f.t = 16; f.invuln = 16; } break;
+    case 'getup': if (--f.t <= 0){ f.state = 'idle'; f.invuln = 36; } break;
+    case 'dead': f.vx *= 0.8; f.t++; break;
+  }
+  // physics
+  f.x += f.vx; f.y += f.vy;
+  if (f.z > 0 || f.vz > 0){ f.z += f.vz; f.vz -= G; if (f.z <= 0){ f.z = 0; f.vz = 0; } }
+  if (f.state === 'jump' || f.state === 'fall') { /* keep momentum */ } else if (f.state !== 'walk' && f.state !== 'attack') { f.vx *= 0.85; f.vy *= 0.7; }
+  f.x = clamp(f.x, 12, STAGE_W - 12); f.y = clamp(f.y, YMIN, YMAX);
+}
+function checkHits(att, mv, override){
+  for (const t of fighters){
+    if (t.team === att.team || !hittable(t) || att.hitSet.has(t)) continue;
+    const k = (att.def.geo || 1) * (att.hulk > 0 ? HULK : 1);
+    const a = att.x + att.facing * mv.r0 * k, b = att.x + att.facing * (mv.r1 + att.def.reachBonus) * k;
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    if (t.x + t.def.hw < lo || t.x - t.def.hw > hi) continue;
+    if (Math.abs(t.y - att.y) > (mv.depth || 10)) continue;
+    const z0 = att.z + mv.z0 * k, z1 = att.z + mv.z1 * k;
+    if (t.z + t.def.h < z0 || t.z > z1) continue;
+    att.hitSet.add(t); applyHit(att, t, override ? Object.assign({}, mv, override) : mv, att.facing);
+  }
+}
+function applyHit(att, t, mv, dirx){
+  const scale = att.isPlayer ? 1 : 0.7 + (att.ai.level || 0) * 0.12;
+  const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (t.hulk > 0 ? 0.6 : 1)));
+  t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx;
+  att.meter = Math.min(100, att.meter + 8); t.meter = Math.min(100, t.meter + 6);
+  hitStop = mv.heavy ? 7 : 4; shake = Math.max(shake, mv.heavy ? 4 : 2);
+  spark(t.x - dirx * 3, t.y, t.z + t.def.h * 0.6, mv.heavy ? '#ffd447' : '#ffffff', mv.heavy ? 12 : 7);
+  floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 4, txt:String(dmg), t:0, col: att.isPlayer ? '#ffd447' : t.isPlayer ? '#ff6a6a' : '#ffffff' });
+  FX.sfx(mv.sfx || 'hit'); if (t.isPlayer || att.isPlayer) FX.buzz(mv.heavy ? 30 : 12);
+  if (att.isPlayer){ combo = comboT > 0 ? combo + 1 : 1; comboT = 70; }
+  // Hulk Brian and Big Tony shrug off light hits and keep swinging, so only cancel their move when they actually flinch.
+  // (Clearing it while they stayed in 'attack' used to freeze the whole game.)
+  const shrug = (t.hulk > 0 || t.def.boss) && t.hp > 0 && !mv.heavy;
+  if (!shrug){ t.mv = null; t.airAtk = null; }
+  if (t.held) dropHeld(t);
+  if (t.ai && Math.random() < 0.7){ t.ai.target = att; t.ai.retarget = irand(120, 220); }
+  if (shrug) return; // hulk shrugs off light hits
+  if (att.hulk > 0 && t.hp > 0){ mv = Object.assign({}, mv, { down:1, kb:(mv.kb || 1) * 1.6, launch:2.8 }); }
+  if (t.hp <= 0 || mv.down || t.state === 'jump' || t.z > 0){
+    t.state = 'fall'; t.vz = (mv.launch || 2.2) + (t.hp <= 0 ? 1 : 0); t.vx = dirx * (mv.kb || 1.6) * (t.hp <= 0 ? 1.4 : 1); t.vy = 0;
+    if (t.hp <= 0){ FX.sfx('ko'); const alive = fighters.filter(o => o.hp > 0).length; t.place = alive + 1;
+      floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:t.def.name + ' IS OUT!', t:-30, col:'#ff6a6a' });
+      if (rush && !t.isPlayer){ if (!fighters.some(o => !o.isPlayer && o.hp > 0)) slowmo = 40; } else if (alive <= 1 || t.isPlayer){ slowmo = 70; flashT = 6; } else slowmo = 30; }
+  } else { t.state = 'hurt'; t.t = mv.stun || 14; t.vx = dirx * (mv.kb || 1); t.vy = 0; }
+}
+function spawnDisc(f){ const k = f.def.geo || 1; projectiles.push({ owner:f, x:f.x + f.facing * 14 * k, y:f.y, z:f.z + 22 * k, vx:f.facing * 3.4, t:0, team:f.team }); }
+function quake(f){ shake = 8; FX.buzz(40); for (let k = 0; k < 18; k++) particles.push({ x:f.x + rand(-40, 40), y:f.y + rand(-6, 6), z:0, vx:rand(-0.5, 0.5), vy:0, vz:rand(1, 3), life:30, col: k % 2 ? '#c8a06a' : '#ffd447', s:2 }); checkHits(f, MOVES.brick); }
+function updateProjectiles(){
+  for (const p of projectiles){
+    p.x += p.vx; p.t++;
+    if (p.kind === 'wine'){ p.z += p.vz; p.vz -= 0.03; if (p.z < 4){ shatter(p); p.dead = 1; continue; } }
+    // drifts toward the target's lane
+    let tgt = p.aim && p.aim.hp > 0 ? p.aim : null; if (!tgt) for (const o of fighters) if (o.team !== p.team && o.hp > 0 && (!tgt || Math.abs(o.x - p.x) < Math.abs(tgt.x - p.x))) tgt = o;
+    if (tgt) p.y += clamp(tgt.y - p.y, -0.35, 0.35);
+    if (p.t % 3 === 0) particles.push({ x:p.x - Math.sign(p.vx) * 4, y:p.y, z:p.z, vx:0, vy:0, vz:0, life:10, col: p.owner.def.id === 'brian' ? '#ffffff' : '#7ff7ff', s:1 });
+    for (const t of fighters){
+      if (t.team === p.team || !hittable(t)) continue;
+      if (Math.abs(t.x - p.x) < t.def.hw + 4 && Math.abs(t.y - p.y) < 9 && p.z > t.z && p.z < t.z + t.def.h + 4){
+        const dir = Math.sign(p.vx);
+        if (p.kind === 'pill'){ applyHit(p.owner, t, MOVES.pill, dir); if (t.state === 'hurt'){ t.state = 'dazed'; t.t = 130; } floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 12, txt:'STUNNED!', t:-10, col:'#5fd6c8' }); }
+        else if (p.kind === 'wine'){ shatter(p); applyHit(p.owner, t, MOVES.wine, dir); }
+        else applyHit(p.owner, t, MOVES.disc, dir);
+        p.dead = 1; break; }
+    }
+    if (p.t > 110 || p.x < -20 || p.x > STAGE_W + 20) p.dead = 1;
+  }
+  projectiles = projectiles.filter(p => !p.dead);
+}
+function shatter(p){ FX.sfx('hit'); for (let k = 0; k < 14; k++){ const a = rand(0, Math.PI * 2), s = rand(0.6, 2); particles.push({ x:p.x, y:p.y, z:Math.max(2, p.z), vx:Math.cos(a) * s, vy:0, vz:Math.abs(Math.sin(a)) * s + 0.4, life:irand(14, 26), col: k % 3 ? '#8a1028' : '#bfe8c8', s: k % 3 ? 2 : 1 }); } }
+function spark(x, y, z, col, n){ for (let k = 0; k < n; k++){ const a = rand(0, Math.PI * 2), s = rand(1, 3); particles.push({ x, y, z, vx:Math.cos(a) * s, vy:0, vz:Math.sin(a) * s, life:irand(8, 16), col, s:1, nog:1 }); }
+  particles.push({ x, y, z, vx:0, vy:0, vz:0, life:6, col, star:1 }); }
+function dust(x, y, n){ for (let k = 0; k < n; k++) particles.push({ x:x + rand(-6, 6), y, z:1, vx:rand(-0.8, 0.8), vy:0, vz:rand(0.2, 0.8), life:irand(12, 20), col:'#b8a8a0', s:2 }); }
+
+// ---------- CPU brain ----------
+function updateAI(f){
+  const ai = f.ai; f.mx = 0; f.my = 0;
+  if (ai.queue.length && --ai.qt <= 0){ press(f, ai.queue.shift()); ai.qt = 7; }
+  if (--ai.retarget <= 0 || !ai.target || ai.target.hp <= 0){
+    ai.retarget = irand(90, 200);
+    const others = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0);
+    if (player.hp > 0 && Math.random() < 0.55) ai.target = player;
+    else ai.target = others.sort((a, b) => Math.abs(a.x - f.x) + Math.abs(a.y - f.y) - Math.abs(b.x - f.x) - Math.abs(b.y - f.y))[0] || null;
+  }
+  const t = ai.target;
+  if (!t || t.hp <= 0) return;
+  if (f.state === 'carry'){ // line up in the target's lane, then let it fly
+    const ddx = t.x - f.x; f.facing = Math.sign(ddx) || 1;
+    f.my = Math.abs(t.y - f.y) > 3 ? Math.sign(t.y - f.y) * 0.9 : 0;
+    f.mx = Math.abs(ddx) < 40 ? -Math.sign(ddx) : Math.abs(ddx) > 150 ? Math.sign(ddx) : 0;
+    if (Math.abs(t.y - f.y) < 6 && Math.abs(ddx) >= 30 && Math.abs(ddx) < 170 && hittable(t) && Math.random() < 0.08) press(f, 'P');
+    return;
+  }
+  if (!canAct(f)) return;
+  if (!ai.goItem && items.length && Math.random() < 0.01){ const it = items.find(i => !i.held && !i.flying && i.z <= 0 && Math.abs(i.x - f.x) < 90); if (it) ai.goItem = it; }
+  if (ai.goItem){ const it = ai.goItem;
+    if (it.held || it.dead || it.flying){ ai.goItem = null; }
+    else { const ex = it.x - f.facing * 6 - f.x, ey = it.y - f.y; f.mx = Math.abs(ex) > 4 ? Math.sign(ex) : 0; f.my = Math.abs(ey) > 3 ? Math.sign(ey) * 0.9 : 0; if (f.mx) f.facing = f.mx;
+      if (nearItem(f) === it){ press(f, 'P'); ai.goItem = null; } return; } }
+  const dx = t.x - f.x, dy = t.y - f.y, adx = Math.abs(dx), sx = Math.sign(dx) || 1;
+  f.facing = sx;
+  const range = (18 + f.def.reachBonus) * (f.def.geo || 1);
+  let wx, wy = t.y;
+  if (ai.engaged) wx = t.x - sx * range;
+  else { wx = t.x - sx * (62 + ai.slot * 10); wy = clamp(t.y + (ai.slot % 2 ? -16 : 16), YMIN, YMAX); }
+  if (ai.retreat > 0){ ai.retreat--; wx = f.x - sx * 30; }
+  const tDown = !hittable(t);
+  if (tDown){ wx = t.x - sx * 40; }
+  const ex = wx - f.x, ey = wy - f.y;
+  f.mx = Math.abs(ex) > 3 ? Math.sign(ex) : 0; f.my = Math.abs(ey) > 2 ? Math.sign(ey) * 0.9 : 0;
+  if (f.mx && Math.sign(f.mx) !== sx){ /* walking backward still faces player */ }
+  if (--ai.cool > 0) return;
+  const lvl = ai.level || 0, aggro = 0.5 + lvl * 0.15;
+  ai.cool = irand(18, 40) - lvl * 5;
+  if (tDown) return;
+  if (ai.engaged && Math.abs(dy) < 7 && adx < range + 10){
+    if (Math.random() > aggro){ if (Math.random() < 0.4) ai.retreat = 16; return; }
+    const r = Math.random();
+    if (f.meter >= 100 && WIVES[f.def.id] && r < 0.35) press(f, 'S');
+    else if (r < 0.62){ press(f, 'P'); const n = Math.random() < 0.35 + lvl * 0.2 ? 2 : 1; for (let k = 0; k < n; k++) ai.queue.push('P'); ai.qt = 9; }
+    else press(f, 'K');
+  } else if (ai.engaged && Math.abs(dy) < 8 && adx > 36 && adx < 64 && Math.random() < 0.18 + lvl * 0.05){ press(f, 'J'); f.mx = sx; ai.queue.push('K'); ai.qt = 12; }
+}
+// keep CPUs from walking through each other / the player
+function separate(){
+  for (let i = 0; i < fighters.length; i++) for (let j = i + 1; j < fighters.length; j++){
+    const a = fighters[i], b = fighters[j];
+    if (a.hp <= 0 || b.hp <= 0 || a.z > 0 || b.z > 0) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, min = (a.def.hw + b.def.hw) * 0.8;
+    if (Math.abs(dx) < min && Math.abs(dy) < 6){ const push = (min - Math.abs(dx)) / 2 * 0.5 * (Math.sign(dx) || 1); a.x -= push; b.x += push; }
+  }
+}
+function assignEngagement(){
+  // at most two computer fighters press the player at once; the rest circle or fight each other
+  const onPlayer = fighters.filter(f => !f.isPlayer && f.hp > 0 && f.ai.target === player).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x));
+  onPlayer.forEach((f, k) => { f.ai.engaged = k < 2; f.ai.slot = k; });
+  fighters.forEach(f => { if (!f.isPlayer && f.ai.target !== player) f.ai.engaged = true; });
+}
+
+// ============================================================
+//  ONE TICK (1/60 s) OF THE WHOLE FIGHT
+// ============================================================
+function step(){
+  gt++; modeT++;
+  if (paused) return;
+  if (mode === 'intro'){ fighters.forEach(f => { f.mx = f.my = 0; }); if (modeT === 100) FX.sfx('ready'); if (modeT >= 130){ mode = 'fight'; modeT = 0; } updateParticles(); return; }
+  if (mode !== 'fight' && mode !== 'over' && mode !== 'champ') { return; }
+  if (hitStop > 0){ hitStop--; return; }
+  if (slowmo > 0){ slowmo--; if (slowmo % 3) { updateParticles(); return; } }
+  if (comboT > 0) comboT--;
+  if (mode === 'fight') assignEngagement();
+  for (const f of fighters){ if (!f.isPlayer && mode === 'fight') updateAI(f); else if (!f.isPlayer) { f.mx = f.my = 0; } updateFighter(f); }
+  separate(); updateProjectiles(); updateItems(); updateAssists(); updateParticles();
+  for (const f of fighters) if (f.hulk > 0 && --f.hulk === 0){ floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 8, txt:'BACK TO NORMAL', t:0, col:'#c8c8c8' }); }
+  if (shake > 0) shake *= 0.85; if (shake < 0.3) shake = 0;
+  // camera
+  const foes = fighters.filter(f => !f.isPlayer && f.hp > 0);
+  let focus = player.x;
+  if (foes.length){ const n = foes.reduce((a, b) => Math.abs(a.x - player.x) < Math.abs(b.x - player.x) ? a : b); focus = (player.x * 2 + n.x) / 3; }
+  cam += (clamp(focus - W / 2, 0, STAGE_W - W) - cam) * 0.08;
+  // win / lose: last one standing takes it all
+  if (mode === 'fight'){
+    if (player.hp <= 0){ if (++endT > 110){ mode = 'over'; modeT = 0; } }
+    else if (!foes.length && rush && wave < WAVES.length){ if (++endT > 60){ endT = 0; spawnWave(); } }
+    else if (!foes.length){ if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;
+      FX.champion((rush ? 'cb_rush_' : 'cb_champ_') + FIGHTERS[pick].id); FX.song(MENU_SONG); } }
+    if (rush) fighters = fighters.filter(f => f.isPlayer || f.state !== 'dead' || f.t < 110);
+  }
+}
+function updateParticles(){
+  for (const p of particles){ p.x += p.vx; p.y += p.vy; p.z += p.vz; if (p.snow){ p.x += Math.sin((gt + p.life) / 20) * 0.2; if (p.z <= 0){ p.z = 0; p.vz = 0; p.vx = 0; p.life = Math.min(p.life, 40); } } else if (!p.nog) p.vz -= 0.12; else { p.vx *= 0.85; p.vz *= 0.85; } if (p.z < 0){ p.z = 0; p.vz = 0; } p.life--; }
+  particles = particles.filter(p => p.life > 0);
+  for (const fl of floaters) fl.t++; floaters = floaters.filter(f => f.t < 40);
+  // falling snow on the lakefront
+  if (STAGES[stageIdx].snow && mode !== 'title' && mode !== 'select' && Math.random() < 0.5) particles.push({ x:cam + rand(-20, W + 20), y:rand(YMIN, YMAX), z:rand(120, 190), vx:rand(-0.3, 0.1), vy:0, vz:-rand(0.25, 0.5), life:400, col: Math.random() < 0.7 ? '#ffffff' : '#cfe6ff', s:1, nog:1, snow:1 });
+  // ambient embers on the temple stage
+  if (stageIdx === 3 && mode !== 'title' && mode !== 'select' && Math.random() < 0.3) particles.push({ x:cam + rand(0, W), y:YMAX + 6, z:rand(60, 150), vx:rand(-0.2, 0.3), vy:0, vz:-rand(0.2, 0.6), life:120, col: Math.random() < 0.5 ? '#ff7a1a' : '#ffd447', s:1, nog:0, ember:1 });
+}
+
+// Fighter size comes from the art's standing frame (art/frames.js), so hit boxes match the sprites.
+function applyArtGeometry(){
+  for (const id of Object.keys(ARTDATA)){
+    const d = FIGHTERS.concat(GOONS).find(f => f.id === id), st = ARTDATA[id].stance;
+    if (d && st){ d.geo = st[3] / d.h; d.h = st[3]; d.hw = Math.round(st[2] * 0.3); }
+  }
+}
+applyArtGeometry();

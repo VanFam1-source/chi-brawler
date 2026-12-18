@@ -1,0 +1,93 @@
+"use strict";
+// ============================================================
+//  CHI BRAWLERS — game data: who fights, what moves do, where.
+//  Tune numbers here. No DOM in this file.
+//  NEW STAGE? add one line to STAGES below (img = painted backdrop
+//  in art/, pre-cut to 480x180). Code-drawn fallbacks live in js/art.js.
+// ============================================================
+// ============================================================
+//  FIGHTERS
+// ============================================================
+// Rough code-drawn stand-ins for the real friends. Hand-drawn sprites replace these later.
+// moveset picks which special a fighter uses (see MOVES). shorts: lower legs show skin.
+const FIGHTERS = [
+  { id:'brandon', moveset:'rook', name:'BRANDON', tag:'BAREFOOT BRAWLER', desc:'BALANCED. FAST HANDS, HEAVY FINISHER.',
+    special:'CALL TIFFANY: HEALS YOU', pow:1.0, spd:1.0, hp:100, hw:7, h:36, reachBonus:0, shorts:1,
+    skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
+    headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,3,3] },
+  { id:'julio', moveset:'vex', name:'JULIO', tag:'LOW AND QUICK', desc:'SHORT, STOCKY AND FAST. COMBO MACHINE.',
+    special:'CALL ERIKA: STUN PILL', pow:0.9, spd:1.25, hp:95, hw:7, h:30, reachBonus:-1, shorts:1,
+    skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
+    headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[3,4,3] },
+  { id:'drew', moveset:'brick', name:'DREW', tag:'THE BIG GUY', desc:'SLOW TANK. EVERY HIT HURTS.',
+    special:'CALL RACHEL: WINE BOTTLES', pow:1.35, spd:0.75, hp:130, hw:10, h:40, reachBonus:3, shorts:1,
+    skin:'#e0a982', hair:'#2a1c14', top:'#1e1e22', pants:'#151518', shoes:'#1e1e22', glove:'#e0a982', accent:'#c8323a', style:'beard',
+    headR:5, torso:13, torsoW:11, armU:7, armL:7, armW:5, legU:7, legL:7, legW:5, stats:[5,1,5] },
+  { id:'brian', moveset:'juno', name:'BRIAN', tag:'BEARS FAN', desc:'BIG ARM. LONG KICKS. BEARS TILL HE DIES.',
+    special:'CALL ANDY: HULK BRIAN', pow:1.1, spd:0.95, hp:110, hw:8, h:38, reachBonus:3,
+    skin:'#f0c8a8', hair:'#7a4a2a', top:'#d06a2a', pants:'#263040', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#ffd447', style:'pony',
+    headR:4, torso:11, torsoW:6, armU:6, armL:6, armW:3, legU:8, legL:7, legW:3, stats:[3,3,3] },
+];
+
+// Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
+const GOONS = [
+  Object.assign({}, FIGHTERS[1], { id:'goonpunk', goon:1, name:'PUNK', pow:0.7, spd:1.15, hp:36, hw:7, h:36, reachBonus:0, top:'#8a2a9a', accent:'#ff5ad0' }),
+  Object.assign({}, FIGHTERS[0], { id:'goonparka', goon:1, name:'PARKA', pow:0.9, spd:0.9, hp:54, hw:8, h:37, reachBonus:1, top:'#5a6a3a', accent:'#c8c8a0' }),
+  Object.assign({}, FIGHTERS[0], { id:'goonbiker', goon:1, name:'BIKER', pow:0.8, spd:1.3, hp:44, hw:7, h:36, reachBonus:2, top:'#2a2a2a', accent:'#ff3b3b' }),
+  Object.assign({}, FIGHTERS[2], { id:'goonbruiser', goon:1, name:'BRUISER', pow:1.25, spd:0.72, hp:88, hw:10, h:39, reachBonus:3, top:'#8a8a8a', accent:'#c8323a' }),
+  Object.assign({}, FIGHTERS[2], { id:'goonboss', goon:1, boss:1, name:'BIG TONY', pow:1.5, spd:0.7, hp:230, hw:12, h:42, reachBonus:5, top:'#c8a06a', accent:'#ffd447' }),
+];
+const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['goonbruiser','goonpunk','goonparka'],
+  ['goonbiker','goonparka','goonbruiser','goonbiker'], ['goonbruiser','goonbruiser','goonparka','goonbiker','goonpunk']];
+
+// ============================================================
+//  MOVES
+// ============================================================
+// su = startup frames, ac = active, rc = recovery, r0..r1 = reach in front, z0..z1 = hit height
+const MOVES = {
+  p1:{su:4, ac:3, rc:9, dmg:4, r0:4, r1:20, z0:16, z1:32, kb:0.9, stun:15, poses:['jab0','jab1','jab0'], next:'p2', sfx:'hit'},
+  p2:{su:4, ac:3, rc:10, dmg:5, r0:4, r1:20, z0:16, z1:32, kb:1.1, stun:16, poses:['jab0','cross1','jab0'], next:'p3', sfx:'hit'},
+  p3:{su:7, ac:4, rc:18, dmg:9, r0:4, r1:22, z0:12, z1:36, kb:2.4, launch:2.6, down:1, poses:['hook0','hook1','hook1'], heavy:1, sfx:'heavy', lunge:0.8},
+  k1:{su:8, ac:4, rc:14, dmg:8, r0:6, r1:27, z0:6, z1:26, kb:2.0, stun:20, poses:['kick0','kick1','kick0'], sfx:'heavy', lunge:0.4},
+  ja:{dmg:7, r0:2, r1:20, z0:-4, z1:22, kb:1.5, stun:18, sfx:'hit'},
+  pizza:{dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'},
+  // specials
+  rook:{su:6, ac:16, rc:16, dmg:16, r0:0, r1:20, z0:8, z1:48, kb:1.6, launch:3.6, down:1, heavy:1, sfx:'heavy',
+    poses:['upper0','upper1','upper1'], onActive:f => { f.vz = 3.3; f.vx = f.facing * 1.4; }, armor:1},
+  vex:{su:5, ac:40, rc:12, dmg:5, r0:-14, r1:20, z0:4, z1:30, kb:0.8, stun:14, multi:10, lunge:2.3, finalDown:1, sfx:'hit', armor:1,
+    poseFn:(f, ph) => ph === 1 ? ['spin' + (Math.floor(f.t / 5) % 2), (Math.floor(f.t / 10) % 2) ? -1 : 1] : ['kick0', 1]},
+  brick:{su:24, ac:6, rc:22, dmg:15, r0:-44, r1:44, z0:-2, z1:22, kb:2.6, launch:3.0, down:1, heavy:1, depth:24, sfx:'heavy', armor:1,
+    poses:['slam0','slam1','slam1'], onStart:f => { f.vz = 2.6; }, onActive:f => { f.z = 0; f.vz = 0; quake(f); }},
+  juno:{su:10, ac:2, rc:16, dmg:0, r0:0, r1:0, z0:0, z1:0, poses:['throw0','throw1','throw1'], onActive:f => spawnDisc(f), armor:1},
+  pill:{dmg:4, kb:0.4, stun:20, sfx:'hit'},
+  wine:{dmg:11, kb:1.8, launch:2.2, down:1, heavy:1, sfx:'heavy'},
+  disc:{dmg:12, kb:2.0, launch:2.4, down:1, sfx:'heavy', heavy:1},
+};
+
+// ============================================================
+//  STAGES
+// ============================================================
+const STAGES = [
+  { name:"LOU MALNATI'S LOT", tint:'#ff4f4f', pizza:1, img:'art/stage_lous.png', music:{base:45, tempo:128, prog:[0,-4,-2,-5], minor:[1,0,0,1]} },
+  { name:'ROOFTOP', tint:'#ff9a3c', img:'art/stage_rooftop.png', music:{base:48, tempo:136, prog:[0,-2,-4,-5], minor:[1,0,0,1]} },
+  { name:'LAKEFRONT DOCKS', tint:'#4fd6ff', img:'art/stage_lakefront.png', snow:1, music:{base:43, tempo:122, prog:[0,3,-2,-4], minor:[1,0,0,0]} },
+  { name:'SECRET SPOT', tint:'#ff5a2a', music:{base:40, tempo:150, prog:[0,1,0,-2], minor:[1,0,1,0]} },
+  { name:'THE L - LOOP STATION', tint:'#7fd06a', img:'art/stage_lplatform.png', music:{base:47, tempo:140, prog:[0,-5,-3,-2], minor:[1,1,0,0]} },
+  { name:'LOWER WACKER', tint:'#9ae06a', img:'art/stage_wacker.png', music:{base:41, tempo:132, prog:[0,-1,-5,-3], minor:[1,1,0,1]} },
+  { name:'RIVERWALK', tint:'#ffb04f', img:'art/stage_riverwalk.png', music:{base:46, tempo:126, prog:[0,-3,-5,-2], minor:[1,0,1,0]} },
+  { name:'BALLPARK STREET', tint:'#ff6a4f', img:'art/stage_ballpark.png', music:{base:50, tempo:138, prog:[0,-2,-5,-7], minor:[0,0,1,0]} },
+  { name:'CHINATOWN', tint:'#ff3b5a', img:'art/stage_chinatown.png', music:{base:44, tempo:134, prog:[0,2,-3,-1], minor:[1,0,1,1]} },
+];
+
+// ---------- wife assists: a full meter + SPECIAL makes the call ----------
+const WIVES = {
+  brandon:{ id:'tiffany', name:'TIFFANY', kind:'heal', col:'#ff8ac8' },
+  julio:  { id:'erika',   name:'ERIKA',   kind:'pill', col:'#5fd6c8' },
+  drew:   { id:'rachel',  name:'RACHEL',  kind:'wine', col:'#b0203a' },
+  brian:  { id:'andy',    name:'ANDY',    kind:'hulk', col:'#6ab04a' },
+};
+
+// Brawl mode spawn points: [player, cpu1, cpu2, cpu3]
+const SPAWNS = [[100, 150], [380, 132], [380, 168], [250, 126]];
+const HULK = 1.4; // Hulk Brian size multiplier
+const MENU_SONG = { base:45, tempo:100, prog:[0,-4,3,-2], minor:[1,0,0,0], calm:1 };
