@@ -38,7 +38,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   if (f.hulk > 0 && f.hulk <= 520 && f.hulk >= 20 && ARTIMG[f.def.id + 'hulk']){ art = ARTIMG[f.def.id + 'hulk']; hulkArt = true; }
   if (art){
     if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
-    if (f.state === 'dead' && f.t > 60 && Math.floor(gt / 4) % 2) return;
+    if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
     let ent = POSE_HI2[pose] && art.frames[POSE_HI2[pose]] ? [POSE_HI2[pose]] : ARTPOSE_HI[pose];
     if (!ent || !art.frames[ent[0]]) ent = ARTPOSE[pose] || ['stance'];
     if (hulkArt && !art.frames[ent[0]]){ art = ARTIMG[f.def.id]; hulkArt = false; }
@@ -53,6 +53,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
     const tl = leftArt ? -tilt : tilt; // unflipped left-facing frames lean the other way
     if (Math.abs(tl) > 1.5){ ctx.translate(leftArt ? -h / 2 : h / 2, -ax); ctx.rotate(tl); } // lying flat, head behind
     else if (tl) ctx.rotate(tl);                                          // lean back from the feet
+    if (f.healGlow > 0 && gt % 4 < 2){ ctx.globalAlpha = f.healGlow / 50; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(art.white, sx, sy, w, h, -ax + ox, -ay + oy, w, h); ctx.globalAlpha = 1; }
     ctx.drawImage(white ? art.white : art.img, sx, sy, w, h, -ax, -ay, w, h);
     ctx.restore();
     if (f.hulk > 0 && gt % 10 < 5){ ctx.fillStyle = 'rgba(140,255,90,.8)'; ctx.fillRect(Math.round(sx_) + rand(-14, 14), Math.round(sy_) - rand(10, h * HULK), 2, 2); }
@@ -63,13 +64,13 @@ function drawFighter(f, sx_, sy_, opts = {}){
   const dirx = f.facing * flip;
   const x = Math.round(sx), y = Math.round(sy);
   if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
-  if (f.state === 'dead' && f.t > 60 && Math.floor(gt / 4) % 2) return;
+  if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
   ctx.save(); ctx.translate(x, y);
   if (dirx < 0) ctx.scale(-1, 1);
   ctx.drawImage(spr, -OX, -OY);
   ctx.restore();
 }
-const WIFEPOSE = { run:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), leave:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), act:a => a.t < 14 ? 'act1' : 'act2', cheer:() => 'cheer' };
+const WIFEPOSE = { run:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), leave:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), act:a => a.t < 14 ? 'act1' : 'act2', cheer:() => 'cheer', aim:a => a.t < AIM_T - 14 ? 'idle' : 'act1' };
 function drawAssist(a, c){
   const x = Math.round(a.x - c), y = Math.round(a.y), art = ARTIMG[a.w.id];
   drawShadow(a.x - c, a.y, 7);
@@ -86,6 +87,19 @@ function drawAssist(a, c){
     ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 5, y - 52, 10, 4); ctx.fillRect(x - 5 - a.facing, y - 50, 3, 10);
     if (a.state === 'act'){ ctx.fillStyle = '#f0c8a0'; ctx.fillRect(x + a.facing * (a.t < 14 ? -8 : 6), y - (a.t < 14 ? 46 : 36), 4, 3); } }
   if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : ''), x, y - 74, a.w.col, 1, 'center');
+}
+// Erika / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
+function drawCrosshair(a){
+  const t = a.tgt, x = Math.round(t.x - cam), y = Math.round(t.y - t.z - t.def.h * 0.5), k = Math.min(1, a.t / (AIM_T - 10));
+  const locked = a.t >= AIM_T - 10, r = Math.round(28 - 16 * k), col = locked ? (gt % 4 < 2 ? '#ffffff' : a.w.col) : a.w.col, L = 6;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(locked ? 0 : (1 - k) * 1.6);
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ ctx.fillRect(sx * r - (sx > 0 ? L : 0), sy * r - (sy > 0 ? 2 : 0) + 1, L + 1, 3); }
+  ctx.fillStyle = col;
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ ctx.fillRect(sx * r - (sx > 0 ? L : 0), sy * r - (sy > 0 ? 2 : 0), L, 2); ctx.fillRect(sx * r - (sx > 0 ? 2 : 0), sy * r - (sy > 0 ? L : 0), 2, L); }
+  if (a.w.kind === 'heal'){ ctx.fillRect(-1, -4, 3, 9); ctx.fillRect(-4, -1, 9, 3); } else { ctx.fillRect(-1, -1, 3, 3); }
+  ctx.restore();
+  if (locked) text(a.w.kind === 'heal' ? 'HEAL!' : 'LOCKED!', x, y - r - 10, col, 1, 'center');
 }
 // Andy's growth: a green beam shoots from her hand into Brian (he grows when it lands, at act t = 14)
 function drawGrowBeam(a, x, y, h){
@@ -158,7 +172,7 @@ function render(){
     else if (o.it) drawPizza(o.it, c);
     else if (o.f) drawFighter(o.f, o.f.x - c, o.f.y - o.f.z);
     else { const p = o.p, x = Math.round(p.x - c), y = Math.round(p.y - p.z); drawShadow(p.x - c, p.y, 4);
-      if (p.kind === 'pill'){ const s = p.t % 8 < 4; ctx.fillStyle = '#fff'; ctx.fillRect(x - (s ? 3 : 1), y - (s ? 1 : 3), s ? 3 : 3, s ? 3 : 3); ctx.fillStyle = '#3aa0ff'; ctx.fillRect(x + (s ? 0 : -1), y + (s ? -1 : 0), 3, 3); }
+      if (p.kind === 'pill'){ ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); ctx.translate(-x, -y); const s = p.t % 8 < 4; ctx.fillStyle = '#fff'; ctx.fillRect(x - (s ? 3 : 1), y - (s ? 1 : 3), s ? 3 : 3, s ? 3 : 3); ctx.fillStyle = '#3aa0ff'; ctx.fillRect(x + (s ? 0 : -1), y + (s ? -1 : 0), 3, 3); ctx.restore(); if (p.t % 2) { ctx.fillStyle = '#5fd6c8'; ctx.fillRect(x - Math.sign(p.vx) * 6, y, 2, 1); } }
       else if (p.kind === 'wine'){ const r = Math.floor(p.t / 3) % 4; ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); ctx.fillStyle = '#1a3a22';
         if (r % 2 === 0){ ctx.fillRect(x - 5, y - 2, 8, 4); ctx.fillRect(x + (r ? -7 : 3), y - 1, 4, 2); ctx.fillStyle = '#8a1028'; ctx.fillRect(x - 4, y - 1, 6, 2); }
         else { ctx.fillRect(x - 2, y - 5, 4, 8); ctx.fillRect(x - 1, y + (r === 1 ? -7 : 3), 2, 4); ctx.fillStyle = '#8a1028'; ctx.fillRect(x - 1, y - 4, 2, 6); } ctx.fillStyle = '#f0e0c0'; ctx.fillRect(x - 1, y - 1, 2, 1); ctx.restore(); }
@@ -170,9 +184,12 @@ function render(){
   for (const p of particles){
     const x = Math.round(p.x - c), y = Math.round(p.y - p.z);
     ctx.fillStyle = p.col;
+    if (p.ring){ const rr = Math.round((26 - p.life) * 2.2 + 4); ctx.strokeStyle = p.col; ctx.lineWidth = 2; ctx.globalAlpha = Math.min(1, p.life / 10); ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; continue; }
+    if (p.heart){ ctx.fillRect(x - 2, y - 1, 2, 2); ctx.fillRect(x + 1, y - 1, 2, 2); ctx.fillRect(x - 2, y, 5, 2); ctx.fillRect(x - 1, y + 2, 3, 1); ctx.fillRect(x, y + 3, 1, 1); continue; }
     if (p.star){ const s = p.life + 2; ctx.fillRect(x - s, y, s * 2 + 1, 1); ctx.fillRect(x, y - s, 1, s * 2 + 1); ctx.fillRect(x - 1, y - 1, 3, 3); }
     else ctx.fillRect(x, y, p.s, p.s);
   }
+  for (const a of assists) if (a.state === 'aim' && a.tgt) drawCrosshair(a); // on top of everyone
   for (const fl of floaters) text(fl.txt, fl.x - c, fl.y - fl.z - fl.t * 0.5, fl.col, 1, 'center');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (flashT > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (flashT / 8) + ')'; ctx.fillRect(0, 0, W, H); flashT--; }
