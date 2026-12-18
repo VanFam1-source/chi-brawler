@@ -343,9 +343,21 @@ function renderTitle(){
   text('CHI', W / 2, 18, '#ff3b3b', 5, 'center', '#3a0a0a');
   text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
   for (let k = 0; k < 4; k++){ const sx = W / 2 - 17 + k * 10; ctx.fillStyle = '#ff3b3b'; ctx.fillRect(sx, 74, 2, 2); ctx.fillRect(sx - 1, 75, 4, 1); ctx.fillRect(sx + 1, 73, 1, 4); } }
-  if (gt % 60 < 40) text('TAP TO START', W / 2, logoReady ? 80 : 88, '#ffd447', 2, 'center');
-  text('PHONE: HOLD SIDEWAYS   KEYS: WASD + J K L SPACE', W / 2, 173, '#9a8aa8', 1, 'center');
+  // the hub (Brandon's pick, 12-18): SOLO / COUCH / BETS. The middle one fits the device:
+  // a phone gets JOIN A GAME (be a controller), a laptop or TV gets HOST ON TV. The other one stays one tap away below it.
+  const items = titleItems(), bw = 84, gap = 8, bx0 = Math.round(W / 2 - (bw * 3 + gap * 2) / 2), by = logoReady ? 78 : 86;
+  items.slice(0, 3).forEach((it, k) => {
+    const x = bx0 + k * (bw + gap); button(x, by, bw, 20, it.label, it.col, it.go);
+    if (titleSel === k && !IS_PHONE) titleFrame(x, by, bw, 20);
+  });
+  const alt = items[3], ax = bx0 + bw + gap, aw = bw;
+  ctx.fillStyle = 'rgba(11,7,20,.7)'; ctx.fillRect(ax, by + 23, aw, 10);
+  text(alt.label, ax + aw / 2, by + 25, '#bfe0ff', 1, 'center'); uiButtons.push({ x:ax, y:by + 22, w:aw, h:12, fn:alt.go });
+  if (titleSel === 3 && !IS_PHONE) titleFrame(ax, by + 23, aw, 10);
+  text(IS_PHONE ? 'HOLD YOUR PHONE SIDEWAYS' : 'ARROWS PICK   Z OR ENTER GOES', W / 2, 173, '#9a8aa8', 1, 'center');
 }
+function titleFrame(x, y, w, h){ ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
+  ctx.fillRect(x - 2, y - 2, w + 4, 1); ctx.fillRect(x - 2, y + h + 1, w + 4, 1); ctx.fillRect(x - 2, y - 2, 1, h + 4); ctx.fillRect(x + w + 1, y - 2, 1, h + 4); }
 const CARD_W = 66, CARD_H = 92;
 function renderSelect(){
   band(ctx, 0, H, ['#120a22','#160c2a','#1a0e32','#1e1038'], W);

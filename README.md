@@ -10,6 +10,9 @@ The six-fighter test roster (Mike and Ish added, on code-drawn stand-in art unti
 
 Play it: open the GitHub Pages link for this repo on your phone, turn it sideways.
 
+The title screen is the hub: SOLO (pick a friend, fight), COUCH and BETS. COUCH reads the device: a phone shows JOIN A GAME
+(become a controller), a laptop or TV shows HOST ON TV (`/couch/`). The other way is always right under it. Keyboard: arrows + Z/Enter.
+
 ## Betting mode (`/bet/`), play money only
 
 Single player: start with $100 in play money, bet on five computer-only brawls, see what you end with. Bets: WINNER,
