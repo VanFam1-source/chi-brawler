@@ -6,7 +6,7 @@ parts = defaultdict(list)
 for p in sorted(glob.glob('art/parts/*__*.json')):
     nm, st = os.path.basename(p)[:-5].split('__')
     parts[nm].append((st, json.load(open(p)), Image.open(p[:-5] + '.png')))
-ORDER = ['goon', 'item', 'base', 'move', 'act', 'wife', 'baseL', 'moveL', 'actL']
+ORDER = ['goon', 'goon2', 'item', 'base', 'move', 'act', 'wife', 'baseL', 'moveL', 'actL']
 art = {}
 for nm, lst in parts.items():
     lst.sort(key=lambda t: ORDER.index(t[0]) if t[0] in ORDER else 9)

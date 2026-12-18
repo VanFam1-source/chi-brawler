@@ -17,6 +17,7 @@ SETS = {
     'act':  ['air', 'flykick', 'victory', 'phone', 'grab', 'carry', 'throw', 'splat'],
     'item': ['box', 'boxopen', 'pieside', 'pietop', 'slice', 'splat1', 'splat2', 'crumbs'],
     'goon': ['stance', 'walk1', 'pwind', 'punch', 'hit', 'fallb', 'lie', 'kick'],
+    'goon2': ['walk2', 'walk3', 'walk4', 'air', 'flykick', 'kneel', 'carry', 'throw'],
 }
 for _k in ['base', 'move', 'act']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
@@ -43,6 +44,17 @@ def main(path, name, target_h, set_name='base', ref=0):
         r, c = divmod(i, 4)
         a = key_green(np.array(im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))))
         mask = a[..., 3] > 0
+        # drop small blobs that touch the cell's side edges (a neighbour's pizza poking in)
+        try:
+            from scipy import ndimage
+            lab, n = ndimage.label(mask)
+            if n > 1:
+                sizes = ndimage.sum(mask, lab, range(1, n + 1)); big = sizes.max()
+                edge = set(np.unique(lab[:, :3])) | set(np.unique(lab[:, -3:]))
+                for k in range(1, n + 1):
+                    if k in edge and sizes[k - 1] < big * 0.25: a[lab == k] = 0
+                mask = a[..., 3] > 0
+        except ImportError: pass
         # drop near-empty rows/cols so stray specks don't inflate the box
         rows = np.where(mask.sum(1) > 3)[0]; cols = np.where(mask.sum(0) > 3)[0]
         y0, y1, x0, x1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
