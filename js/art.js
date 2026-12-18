@@ -215,6 +215,8 @@ const ARTPOSE = {
   kick0:['kwind'], kick1:['kick'], jump:['kwind'], jkick:['kick'], jpunch:['punch'],
   hurt:['stance', -0.22], hurt2:['stance', -0.3], fall:['stance', -0.7], fallup:['stance', -0.7], down:['stance', -Math.PI / 2], dead:['stance', -Math.PI / 2], intro:['stance'], getup:['kland', -0.25, 2], land:['kland'],
   victory:['pback'], upper0:['pwind'], upper1:['punch', -0.9], spin0:['kick'], spin1:['kick'],
+  dash:['kland', 0.22], dkick:['flykick'], dgrab:['punch'], cross0:['pwind'],
+  lowk:['kick', 0.2, 2], kick2:['kick', -0.25], elbow:['punch'], haymw:['pwind', -0.2], haym:['punch', 0.12], headbutt:['punch', 0.3], hugw:['pwind'], hug:['carry'], suplex:['throw', -0.5], dlunge:['punch', 0.2],
   slam0:['kwind'], slam1:['punch', 0.3], throw0:['pwind'], throw1:['punch'],
   dazed:['stance', -0.15], grab:['kland', 0, 3], carry:['stance2'], carrywalk:['stance2'], toss:['punch'], tossed:['punch'], splat:['stance', -0.3], call:['stance2'],
 };
@@ -224,6 +226,9 @@ const ARTPOSE_HI = {
   hurt:['hit'], dazed:['hit'], fall:['fallb'], down:['lie'], getup:['kneel'], hurt2:['hit'], fallup:['fallb'], dead:['lie'],
   // final-quality frames (Julio first, 2026-12-18); a fighter without them falls back to the line above or ARTPOSE
   jab1:['jab'], cross1:['cross'], hook0:['hookw'], hook1:['hook'], upper0:['upperw'], upper1:['upper'], spin0:['spin1'], spin1:['spin2'],
+  // TRIAL combo + dash frames (asked of the art thread 2026-12-18; until they exist the lines above are used)
+  kick0:['kwind2'], lowk:['lowk'], kick2:['kick2'], elbow:['elbow'], haymw:['haymw'], haym:['haym'], headbutt:['headbutt'], hugw:['hookw'], hug:['hug'], suplex:['suplex'], dlunge:['dashatk'],
+  dash:['dash'], dkick:['dashatk'], dgrab:['dashatk'], cross0:['crossw'], kick1:['round'],
   jpunch:['jpunch'], land:['land'], idle1:['idle3'], intro:['intro'],
   jump:['air'], jkick:['flykick'], victory:['victory'], call:['phone'],
   grab:['grab'], carry:['carry'], carrywalk:['carry'], toss:['throw'], splat:['splat'],
@@ -233,6 +238,7 @@ const ARTPOSE_HI = {
 const GOONPOSE = {
   idle0:['stance'], idle1:['stance'], walk0:['walk1'], walk1:['stance'], walk2:['walk1'], walk3:['stance'],
   jab0:['pwind'], jab1:['punch'], cross1:['punch'], hook0:['pwind'], hook1:['punch'], kick0:['pwind'], kick1:['kick'],
+  dash:['walk1', 0.22], dkick:['kick'], dgrab:['punch'], cross0:['pwind'], lowk:['kick'], kick2:['kick'], elbow:['punch'], haymw:['pwind'], haym:['punch'], headbutt:['punch'], hugw:['pwind'], hug:['stance'], suplex:['punch'], dlunge:['punch'],
   jump:['walk1'], jkick:['kick'], jpunch:['punch'], hurt:['hit'], dazed:['hit'], fall:['fallb'], down:['lie'], getup:['hit', 0, 3], land:['stance'],
   victory:['stance'], grab:['pwind', 0, 3], carry:['stance'], carrywalk:['walk1'], toss:['punch'], tossed:['punch'], splat:['hit'], call:['stance'],
 };

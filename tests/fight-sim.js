@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-// CB_JS=trial/js runs the trial build (one-button combos + dash) instead of the main game
+// CB_JS=classic/js runs the old punch + kick build instead of the main game
 const JS = process.env.CB_JS || 'js';
 const FILES = ['art/frames.js', JS + '/core.js', JS + '/data.js', JS + '/sim.js'];
 const SRC = FILES.map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]);

@@ -10,46 +10,36 @@
 // ============================================================
 // Rough code-drawn stand-ins for the real friends. Hand-drawn sprites replace these later.
 // moveset picks which special a fighter uses (see MOVES). shorts: lower legs show skin.
-// STYLES — TRIAL (Brandon 2026-12-18): one ATTACK button runs each fighter's combo chain, a DASH button replaces KICK.
-//   Brandon + Julio = kick and agility fighters: longer chains of quick hits that end in a kick, a long quick dash.
-//   Drew + Brian = brawlers: short chains of big steady swings and higher damage, a slower dash.
-//   chain = the moves ATTACK steps through (the chain only moves on if the last swing landed; the last move is the
-//   "ender" that sends the victim flying). dashAtk = the move ATTACK does mid-dash. dash = [speed, ticks, cooldown].
-//   grapple: his dash attack grabs whoever it touches and throws him (the grapple proposal, Drew and Brian only).
-//   Every number here is Claude's guess, tuned with tests/fight-sim.js.
+// STYLES (Brandon approved the archetypes 2026-12-18; the exact numbers are Claude's guesses, tuned with tests/fight-sim.js):
 //   pow = damage, spd = walk speed, hp = health, reachBonus = extra reach (art px / 2),
 //   poise = shrugs off one knockdown every few seconds, kbTaken = how far hits push him,
 //   throwPow = how hard his throws land (damage and distance). stats = POW, SPD, HP, REACH bars on the select screen.
 const FIGHTERS = [
-  { id:'brandon', moveset:'rook', name:'BRANDON', tag:'THE ALL-ROUNDER', desc:'QUICK HANDS, A KICK TO FINISH. FAST DASH.',
-    special:'CALL TIFFANY: HEALS YOU', pow:1.0, spd:1.12, hp:103, hw:7, h:36, reachBonus:0, shorts:1,
-    chain:['a1','a2','bKick'], dashAtk:'dKick', dash:[4.6, 11, 34],
+  { id:'brandon', moveset:'rook', name:'BRANDON', tag:'THE ALL-ROUNDER', desc:'QUICK FEET, SOLID HANDS. NO WEAK SPOT.',
+    special:'CALL TIFFANY: HEALS YOU', pow:1.0, spd:1.12, hp:100, hw:7, h:36, reachBonus:0, shorts:1,
     skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
     headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,4,3,3] },
-  { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'FAST FEET, FOUR-HIT KICK COMBO. HARD TO PIN DOWN.',
-    special:'CALL ERIKA: STUN PILL', pow:1.06, spd:1.18, hp:108, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
-    chain:['a1','a2','jKick','jSpin'], dashAtk:'dKick', dash:[5.0, 11, 30],
+  { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'SHORT REACH, HEAVY HANDS. HARD TO DROP.',
+    special:'CALL ERIKA: STUN PILL', pow:1.27, spd:1.0, hp:105, hw:7, h:30, reachBonus:-4, poise:1, kbTaken:0.6, shorts:1, poseAlias:{ hook0:'upper0', hook1:'upper1' },
     skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
-    headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[3,5,3,2] },
-  { id:'drew', moveset:'brick', name:'DREW', tag:'THE LONG ARM', desc:'LONG REACH, BIG SWINGS. DASH-GRABS AND THROWS.',
-    special:'CALL RACHEL: WINE BOTTLES', pow:1.0, spd:0.92, hp:115, hw:10, h:40, reachBonus:7, throwPow:1.5, shorts:1,
-    chain:['h1','hEnd'], dashAtk:'dGrab', grapple:1, dash:[3.8, 11, 50],
+    headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[5,3,3,1] },
+  { id:'drew', moveset:'brick', name:'DREW', tag:'THE LONG ARM', desc:'LONG REACH, BIG THROWS. SLOW FEET.',
+    special:'CALL RACHEL: WINE BOTTLES', pow:1.32, spd:0.9, hp:115, hw:10, h:40, reachBonus:7, throwPow:1.6, shorts:1,
     skin:'#e0a982', hair:'#2a1c14', top:'#1e1e22', pants:'#151518', shoes:'#1e1e22', glove:'#e0a982', accent:'#c8323a', style:'beard',
-    headR:5, torso:13, torsoW:11, armU:7, armL:7, armW:5, legU:7, legL:7, legW:5, stats:[5,2,4,5] },
-  { id:'brian', moveset:'juno', name:'BRIAN', tag:'THE TANK', desc:'HEAVY HANDS, HARD TO DROP. DASH-GRABS AND THROWS. BEARS FAN.',
-    special:'CALL ANDY: HULK BRIAN', pow:1.0, spd:0.85, hp:118, hw:8, h:38, reachBonus:2, poise:1, throwPow:1.3,
-    chain:['h1','h2','hEnd'], dashAtk:'dGrab', grapple:1, dash:[3.8, 11, 46],
+    headR:5, torso:13, torsoW:11, armU:7, armL:7, armW:5, legU:7, legL:7, legW:5, stats:[4,2,4,5] },
+  { id:'brian', moveset:'juno', name:'BRIAN', tag:'THE TANK', desc:'SLOW, BUT TAKES A BEATING. BEARS FAN.',
+    special:'CALL ANDY: HULK BRIAN', pow:0.92, spd:0.8, hp:120, hw:8, h:38, reachBonus:2,
     skin:'#f0c8a8', hair:'#7a4a2a', top:'#d06a2a', pants:'#263040', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#ffd447', style:'pony',
-    headR:4, torso:11, torsoW:6, armU:6, armL:6, armW:3, legU:8, legL:7, legW:3, stats:[4,1,5,3] },
+    headR:4, torso:11, torsoW:6, armU:6, armL:6, armW:3, legU:8, legL:7, legW:3, stats:[3,1,5,3] },
 ];
 
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
 const GOONS = [
-  Object.assign({}, FIGHTERS[1], { id:'goonpunk', goon:1, chain:['a1','a2','gEnd'], grapple:0, dashAtk:'dKick', dash:[4.0, 10, 90], poise:0, kbTaken:1, throwPow:1, name:'PUNK', pow:0.7, spd:1.15, hp:36, hw:7, h:36, reachBonus:0, top:'#8a2a9a', accent:'#ff5ad0' }),
-  Object.assign({}, FIGHTERS[0], { id:'goonparka', goon:1, chain:['a1','a2','gEnd'], dash:[3.6, 10, 120], poise:0, kbTaken:1, throwPow:1, name:'PARKA', pow:0.9, spd:0.9, hp:54, hw:8, h:37, reachBonus:1, top:'#5a6a3a', accent:'#c8c8a0' }),
-  Object.assign({}, FIGHTERS[0], { id:'goonbiker', goon:1, chain:['a1','a2','gEnd'], dash:[4.4, 10, 80], poise:0, kbTaken:1, throwPow:1, name:'BIKER', pow:0.8, spd:1.3, hp:44, hw:7, h:36, reachBonus:2, top:'#2a2a2a', accent:'#ff3b3b' }),
-  Object.assign({}, FIGHTERS[2], { id:'goonbruiser', goon:1, chain:['h1','hEnd'], grapple:0, dashAtk:'dKick', dash:[3.4, 10, 140], poise:0, kbTaken:1, throwPow:1, name:'BRUISER', pow:1.25, spd:0.72, hp:88, hw:10, h:39, reachBonus:3, top:'#8a8a8a', accent:'#c8323a' }),
-  Object.assign({}, FIGHTERS[2], { id:'goonboss', goon:1, chain:['h1','h2','hEnd'], grapple:0, dashAtk:'dKick', dash:[3.4, 10, 120], poise:0, kbTaken:1, throwPow:1, boss:1, name:'BIG TONY', pow:1.5, spd:0.7, hp:230, hw:12, h:42, reachBonus:5, top:'#c8a06a', accent:'#ffd447' }),
+  Object.assign({}, FIGHTERS[1], { id:'goonpunk', goon:1, poise:0, kbTaken:1, throwPow:1, name:'PUNK', pow:0.7, spd:1.15, hp:36, hw:7, h:36, reachBonus:0, top:'#8a2a9a', accent:'#ff5ad0' }),
+  Object.assign({}, FIGHTERS[0], { id:'goonparka', goon:1, poise:0, kbTaken:1, throwPow:1, name:'PARKA', pow:0.9, spd:0.9, hp:54, hw:8, h:37, reachBonus:1, top:'#5a6a3a', accent:'#c8c8a0' }),
+  Object.assign({}, FIGHTERS[0], { id:'goonbiker', goon:1, poise:0, kbTaken:1, throwPow:1, name:'BIKER', pow:0.8, spd:1.3, hp:44, hw:7, h:36, reachBonus:2, top:'#2a2a2a', accent:'#ff3b3b' }),
+  Object.assign({}, FIGHTERS[2], { id:'goonbruiser', goon:1, poise:0, kbTaken:1, throwPow:1, name:'BRUISER', pow:1.25, spd:0.72, hp:88, hw:10, h:39, reachBonus:3, top:'#8a8a8a', accent:'#c8323a' }),
+  Object.assign({}, FIGHTERS[2], { id:'goonboss', goon:1, poise:0, kbTaken:1, throwPow:1, boss:1, name:'BIG TONY', pow:1.5, spd:0.7, hp:230, hw:12, h:42, reachBonus:5, top:'#c8a06a', accent:'#ffd447' }),
 ];
 const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['goonbruiser','goonpunk','goonparka'],
   ['goonbiker','goonparka','goonbruiser','goonbiker'], ['goonbruiser','goonbruiser','goonparka','goonbiker','goonpunk']];
@@ -63,21 +53,6 @@ const MOVES = {
   p2:{su:4, ac:3, rc:10, dmg:5, r0:4, r1:20, z0:16, z1:32, kb:1.1, stun:16, poses:['jab0','cross1','jab0'], next:'p3', sfx:'hit'},
   p3:{su:7, ac:4, rc:18, dmg:9, r0:4, r1:22, z0:12, z1:36, kb:2.4, launch:2.6, down:1, poses:['hook0','hook1','hook1'], heavy:1, sfx:'heavy', lunge:0.8},
   k1:{su:8, ac:4, rc:14, dmg:8, r0:6, r1:27, z0:6, z1:26, kb:2.0, stun:20, poses:['kick0','kick1','kick0'], sfx:'heavy', lunge:0.4},
-  // ---- TRIAL combo chains (ATTACK button). ender:1 = the last hit, it sends the victim flying ----
-  // agile (Brandon, Julio): quick jabs that end in a kick
-  a1:{su:3, ac:3, rc:9, dmg:4, r0:4, r1:20, z0:16, z1:32, kb:0.6, stun:18, poses:['jab0','jab1','jab0'], sfx:'hit'},
-  a2:{su:3, ac:3, rc:10, dmg:4, r0:4, r1:21, z0:16, z1:32, kb:0.6, stun:18, poses:['jab0','cross1','jab0'], sfx:'hit'},
-  jKick:{su:4, ac:3, rc:11, dmg:5, r0:6, r1:25, z0:6, z1:28, kb:0.7, stun:20, poses:['kick0','kick1','kick0'], sfx:'hit', lunge:0.4},
-  bKick:{su:6, ac:4, rc:17, dmg:10, r0:6, r1:28, z0:6, z1:30, kb:3.4, launch:2.8, down:1, heavy:1, ender:1, poses:['kick0','kick1','kick1'], sfx:'heavy', lunge:0.9},
-  jSpin:{su:5, ac:5, rc:18, dmg:9, r0:-6, r1:27, z0:6, z1:30, kb:3.6, launch:3.0, down:1, heavy:1, ender:1, poses:['spin0','spin1','kick0'], sfx:'heavy', lunge:1.0},
-  // brawlers (Drew, Brian): fewer, bigger, slower swings
-  h1:{su:6, ac:4, rc:12, dmg:8, r0:4, r1:22, z0:14, z1:34, kb:0.8, stun:24, poses:['hook0','hook1','hook0'], sfx:'hit'},
-  h2:{su:6, ac:4, rc:13, dmg:8, r0:4, r1:22, z0:14, z1:34, kb:0.8, stun:24, poses:['cross0','cross1','jab0'], sfx:'hit'},
-  hEnd:{su:10, ac:5, rc:20, dmg:14, r0:4, r1:25, z0:10, z1:38, kb:3.8, launch:3.2, down:1, heavy:1, ender:1, poses:['upper0','upper1','upper1'], sfx:'heavy', lunge:0.7},
-  gEnd:{su:6, ac:4, rc:16, dmg:7, r0:4, r1:22, z0:12, z1:34, kb:2.8, launch:2.6, down:1, heavy:1, ender:1, poses:['hook0','hook1','hook1'], sfx:'heavy', lunge:0.6},
-  // dash attacks: ATTACK during a dash
-  dKick:{su:2, ac:7, rc:14, dmg:7, r0:2, r1:26, z0:6, z1:30, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','kick0'], sfx:'heavy', keepDash:1},
-  dGrab:{su:2, ac:7, rc:16, dmg:0, r0:0, r1:22, z0:4, z1:34, poses:['dgrab','dgrab','jab0'], sfx:'hit', keepDash:1, grab:1},
   ja:{dmg:7, r0:2, r1:20, z0:-4, z1:22, kb:1.5, stun:18, sfx:'hit'},
   pizza:{dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'},
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on

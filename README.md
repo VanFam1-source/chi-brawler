@@ -2,6 +2,11 @@
 
 A pixel-art brawler for landscape phones. Pick a friend, then beat the other three.
 
+Controls: one ATTACK button runs your fighter's combo (the last hit sends them flying), DASH goes where you push
+(up and down too), JUMP, SPEC calls your wife when the bar is full. Keyboard: arrows move, Z/J attack, X/K/Shift dash,
+Space jump, L/V special. Difficulty (EASY/NORMAL/HARD) is on the fighter screen.
+The original punch + kick version is kept at `/classic/` (its own `classic/js/`, shares `art/`).
+
 Play it: open the GitHub Pages link for this repo on your phone, turn it sideways.
 
 ## How the code is laid out
@@ -24,6 +29,10 @@ No build step: GitHub Pages serves these files as they are. `index.html` loads t
 A future couch mode (TV runs the game, phones are controllers) replaces only what `controls.js` does for each player.
 
 ## Checks
+
+- `node tests/fight-sim.js 1000` plays computer-only four-way brawls; target 20-30% wins each.
+- `node tests/vs-bot.js 60` pits a scripted stand-in player against the CPUs at each difficulty (how often the CPUs hit you, fight length, win rate).
+- Add `CB_JS=classic/js` in front of a test to run it on the classic build.
 
 - `node tests/sim-headless.js` plays full fights for every fighter with no browser and checks the rules hold
   (nobody leaves the stage, health and meter stay in range, the same dice give the same fight).
