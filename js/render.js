@@ -45,6 +45,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
     if (!ent || !art.frames[ent[0]]) ent = ARTPOSE[pose] || ['stance'];
     if (hulkArt && !art.frames[ent[0]]){ art = ARTIMG[f.def.id]; hulkArt = false; }
     if (!art.frames[ent[0]]) ent = GOONPOSE[pose] || ['stance'];
+    if (f.guitar > 0 && hulkArt && ent[0] === 'walk4') ent = ['walk2']; // ishguitar's walk4 holds the guitar differently; skip it
     const [fname, tilt = 0, drop = 0] = ent;
     const leftArt = f.facing * flip < 0 && art.frames[fname + '_L'];
     const [sx, sy, w, h, ax, ay] = leftArt || art.frames[fname];
