@@ -9,16 +9,19 @@ const input = { mx:0, my:0, stick:null };
 const keys = {};
 const uiEl = document.getElementById('ui'), zone = document.getElementById('stickZone'), base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob'), hint = document.getElementById('stickHint');
 const STICK_R = 44;
+const fingerAt = e => typeof ZOOMLOCK === 'undefined' ? { x:e.clientX, y:e.clientY } : ZOOMLOCK.point(e); // pages without a stick skip zoomlock.js
 zone.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); zone.setPointerCapture(e.pointerId);
-  input.stick = { id:e.pointerId, x:e.clientX, y:e.clientY }; base.style.display = 'block'; base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px'; hint.style.display = 'none'; moveStick(e); });
+  const p = fingerAt(e); input.stick = { id:e.pointerId, x:p.x, y:p.y }; base.style.display = 'block'; placeBase(); hint.style.display = 'none'; moveStick(e); });
 zone.addEventListener('pointermove', e => { if (input.stick && e.pointerId === input.stick.id) moveStick(e); });
 const endStick = e => { if (input.stick && e.pointerId === input.stick.id){ input.stick = null; input.mx = input.my = 0; base.style.display = 'none'; knob.style.transform = ''; } };
 zone.addEventListener('pointerup', endStick); zone.addEventListener('pointercancel', endStick);
+// the ring sits inside the stick zone, which starts partway down the screen
+function placeBase(){ base.style.left = input.stick.x - zone.offsetLeft + 'px'; base.style.top = input.stick.y - zone.offsetTop + 'px'; }
 function moveStick(e){
-  let dx = e.clientX - input.stick.x, dy = e.clientY - input.stick.y; const d = Math.hypot(dx, dy);
+  const p = fingerAt(e); let dx = p.x - input.stick.x, dy = p.y - input.stick.y; const d = Math.hypot(dx, dy);
   if (d > STICK_R){ // the base follows your thumb so the stick never "runs out"
-    const k = (d - STICK_R) / d; input.stick.x += dx * k; input.stick.y += dy * k; dx = e.clientX - input.stick.x; dy = e.clientY - input.stick.y;
-    base.style.left = input.stick.x + 'px'; base.style.top = input.stick.y + 'px'; }
+    const k = (d - STICK_R) / d; input.stick.x += dx * k; input.stick.y += dy * k; dx = p.x - input.stick.x; dy = p.y - input.stick.y;
+    placeBase(); }
   knob.style.transform = `translate(${dx}px,${dy}px)`;
   const nx = dx / STICK_R, ny = dy / STICK_R;
   input.mx = Math.abs(nx) > 0.28 ? clamp(nx * 1.25, -1, 1) : 0;
@@ -39,6 +42,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 function keyAxis(){ return [(keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0)]; }
 document.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
+addEventListener('touchend', () => initAudio()); // iPhones only allow sound to start as a finger lifts
 document.addEventListener('gesturestart', e => e.preventDefault());
 function buzz(ms){ try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 

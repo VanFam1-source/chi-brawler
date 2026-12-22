@@ -91,14 +91,16 @@ $('lobbyBtn').addEventListener('click', () => send({ t:'lobby' }));
 // ---------- the pad ----------
 const STICK_R = 46; let stick = null, sent = { mx:0, my:0 };
 const zone = $('stickZone'), base = $('stickBase'), knob = $('stickKnob');
-zone.addEventListener('pointerdown', e => { e.preventDefault(); zone.setPointerCapture(e.pointerId); stick = { id:e.pointerId, x:e.clientX, y:e.clientY };
-  base.style.display = 'block'; base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px'; $('stickHint').style.display = 'none'; moveStick(e); });
+zone.addEventListener('pointerdown', e => { e.preventDefault(); zone.setPointerCapture(e.pointerId); const p = ZOOMLOCK.point(e); stick = { id:e.pointerId, x:p.x, y:p.y };
+  base.style.display = 'block'; placeBase(); $('stickHint').style.display = 'none'; moveStick(e); });
 zone.addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) moveStick(e); });
 const endStick = e => { if (stick && e.pointerId === stick.id){ stick = null; base.style.display = 'none'; knob.style.transform = ''; sendPad(0, 0); } };
 zone.addEventListener('pointerup', endStick); zone.addEventListener('pointercancel', endStick);
+// the ring sits inside the stick zone, which starts partway down the screen
+function placeBase(){ base.style.left = stick.x - zone.offsetLeft + 'px'; base.style.top = stick.y - zone.offsetTop + 'px'; }
 function moveStick(e){
-  let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const d = Math.hypot(dx, dy);
-  if (d > STICK_R){ const k = (d - STICK_R) / d; stick.x += dx * k; stick.y += dy * k; dx = e.clientX - stick.x; dy = e.clientY - stick.y; base.style.left = stick.x + 'px'; base.style.top = stick.y + 'px'; }
+  const p = ZOOMLOCK.point(e); let dx = p.x - stick.x, dy = p.y - stick.y; const d = Math.hypot(dx, dy);
+  if (d > STICK_R){ const k = (d - STICK_R) / d; stick.x += dx * k; stick.y += dy * k; dx = p.x - stick.x; dy = p.y - stick.y; placeBase(); }
   knob.style.transform = `translate(${dx}px,${dy}px)`;
   const nx = dx / STICK_R, ny = dy / STICK_R;
   sendPad(Math.abs(nx) > 0.28 ? clamp(nx * 1.25, -1, 1) : 0, Math.abs(ny) > 0.28 ? clamp(ny * 1.25, -1, 1) : 0);
@@ -110,7 +112,6 @@ document.querySelectorAll('.btn').forEach(b => {
   const up = () => b.classList.remove('down'); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
 });
 document.addEventListener('touchmove', e => { if (!$('joinv').classList.contains('on')) e.preventDefault(); }, { passive:false });
-document.addEventListener('gesturestart', e => e.preventDefault());
 function buzz(ms){ try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 function fullscreen(){ const el = document.documentElement;
   try { const p = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el, { navigationUI:'hide' }); if (p && p.then) p.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {} }
