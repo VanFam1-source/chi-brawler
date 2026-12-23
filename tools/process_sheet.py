@@ -35,6 +35,8 @@ SETS = {
     'kiss': ['kissrun', 'kisshold', 'kisslean', 'kiss', 'kiss2', 'kisshug', 'kissburst', 'kisswin'],  # Brandon and Tiffany
     'lift': ['liftscoop', 'liftup', 'lift0', 'lift1', 'lift2', 'lift3', 'lifthit', 'liftwin'],  # Hulk Brian with Andy overhead
     'ecarry': ['carryscoop', 'carry0', 'carry1', 'carry2', 'carry3', 'carry4', 'carryhit', 'carrywin'],  # lumberjack Julio carrying Erika
+    'piano': ['hold1', 'hold2', 'hold3', 'pianowind', 'pianothrow', 'cheer', 'pianofly', 'pianowreck'],  # Mike and his piano (Tina's special)
+    'solo': ['run1', 'run2', 'run3', 'run4', 'strum1', 'strum2', 'shred', 'horns'],  # Ish's encore (Robyn's special)
     'ball': ['ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'ballopen', 'balldizzy', 'ballup'],  # Julio curled up and thrown
 }
 # Trent (five punches) and Lacey (kicks and flips): signature sheets
@@ -46,9 +48,9 @@ SETS['lflip'] = ['lowkw', 'roundw', 'axew', 'flashw', 'flash2', 'cart1', 'cart2'
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
-CENTER_ANCHOR = {'ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'balldizzy', 'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
+CENTER_ANCHOR = {'pianofly', 'pianowreck', 'ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'balldizzy', 'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
 # frames where the top of the figure is arms/pizza, so anchor on the torso band instead
-BAND_ANCHOR = {'cheer': (0.3, 0.6), 'act1': (0.3, 0.6), 'act2': (0.3, 0.6), 'carry': (0.45, 0.7), 'throw': (0.35, 0.65), 'victory': (0.3, 0.6), 'grab': (0.2, 0.5)}
+BAND_ANCHOR = {'hold1': (0.45, 0.65), 'hold2': (0.45, 0.65), 'hold3': (0.45, 0.65), 'pianowind': (0.5, 0.7), 'pianothrow': (0.5, 0.75), 'strum1': (0.3, 0.6), 'horns': (0.3, 0.6), 'cheer': (0.3, 0.6), 'act1': (0.3, 0.6), 'act2': (0.3, 0.6), 'carry': (0.45, 0.7), 'throw': (0.35, 0.65), 'victory': (0.3, 0.6), 'grab': (0.2, 0.5)}
 
 def key_bg(a, magenta):
     r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
