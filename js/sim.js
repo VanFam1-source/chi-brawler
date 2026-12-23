@@ -660,7 +660,7 @@ function checkHits(att, mv, override){
 // used to refill it before the special was even over
 const helped = f => assists.some(a => a.caller === f && (a.w.kind === 'song' || a.w.kind === 'cards') && a.state !== 'leave' && a.state !== 'cheer');
 const charge = (f, n) => { if (!helped(f)) f.meter = Math.min(100, f.meter + n * (f.def.charge || 1)); }; // Tina's fills slower
-// Julio is stunned and Erika slips out of his arms: the hit then lands on her as usual, and she's dazed afterwards
+// Julio is stunned and Erica slips out of his arms: the hit then lands on her as usual, and she's dazed afterwards
 function dropCarry(f){
   const a = f.duo, n = a.w.dropped; endDuo(f, a); f.invuln = 0; f.dazeNext = n; a.state = 'leave'; a.t = 0; shake = Math.max(shake, 6);
   floaters.push({ x:f.x, y:f.y, z:f.def.h * 1.6 + 14, txt:'DROPPED!', t:-20, col:'#ffd447' });

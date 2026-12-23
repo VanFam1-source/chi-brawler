@@ -29,7 +29,7 @@ const FIGHTERS = [
     skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
     headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,4,3,3] },
   { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'FASTEST FEET. 5-HIT COMBO ENDS IN A SPIN KICK.',
-    special:'CALL ERIKA: STUN PILL', pow:1.2, spd:1.18, hp:204, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
+    special:'CALL ERICA: STUN PILL', pow:1.2, spd:1.18, hp:204, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
     chain:['a1','a2','jKick','jKick2','jSpin'], dashAtk:'dKick', dash:[5.0, 11, 30],
     skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
     headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[3,5,3,2] },
@@ -74,7 +74,7 @@ if (ROSTER6) NEW_FIGHTERS.forEach(d => FIGHTERS.push(d));
 // They share one art file per wife with the assist sprites (art/tiffany.png holds her run-in frames AND her fight frames).
 // Each fights with the thing she's known for as an assist: the last hit of her combo (sigw/sig frames) is hers alone.
 //   TIFFANY = left, right, low kick, high kick (Brandon's combo); a foe sneaking up behind her gets the hair whip.
-//   ERIKA = fastest, axe kick into a spinning backfist.
+//   ERICA = fastest, axe kick into a spinning backfist.
 //   RACHEL = long reach, wine in the face, then the bottle.   ANDY = the bruiser, ends in a glowing palm blast.
 //   TINA = keeps people away, ends in a high note that hits a wide area.  ROBYN = heavy hitter, ends in a guitar swing that bowls people over.
 // Styles, names and every number are Claude's guesses, tuned with tests/fight-sim.js. herOwn:1 marks them as the wives.
@@ -84,7 +84,7 @@ const WIFE_FIGHTERS = [
     chain:['a1','a2','bLow','tHigh'], backAtk:'wWhip', dashAtk:'dKick', dash:[4.7, 11, 34],
     skin:'#f0c4a0', hair:'#e0b04a', top:'#b0486a', pants:'#2a3040', shoes:'#e8e8e8', glove:'#f0c4a0', accent:'#ff8ac8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,4,3,3] },
-  { id:'erika', herOwn:1, moveset:'vex', name:'ERIKA', tag:'THE QUICK FIX', desc:'FASTEST OF ALL. 5-HIT COMBO, SPINNING BACKFIST.',
+  { id:'erika', herOwn:1, moveset:'vex', name:'ERICA', tag:'THE QUICK FIX', desc:'FASTEST OF ALL. 5-HIT COMBO, SPINNING BACKFIST.',
     special:'JULIO: THE LUMBERJACK', pow:1.16, spd:1.22, hp:187, hw:7, h:30, reachBonus:0,
     chain:['a1','a2','a1','eAxe','wBack'], dashAtk:'eSlide', dash:[5.0, 11, 28],
     skin:'#f0c4a0', hair:'#9a6a3a', top:'#4a4a34', pants:'#3a6a9a', shoes:'#6a3a20', glove:'#f0c4a0', accent:'#c8643a', style:'pony',
@@ -290,7 +290,7 @@ const MOVES = {
   jMic:{su:7, ac:14, dmg:9, r0:0, r1:23, z0:-14, z1:28, kb:2.2, launch:2.2, down:1, heavy:1, land:14, poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jGuitar:{su:9, ac:22, dmg:12, r0:0, r1:27, z0:-12, z1:32, kb:2.4, launch:2.4, down:1, heavy:1, land:18, dive:[1.0, -1.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jBeast:{su:8, ac:30, dmg:9, r0:0, r1:24, z0:-8, z1:20, kb:2.2, launch:2.0, down:1, heavy:1, land:13, dive:[3.6, -2.2], poses:['ja1','ja2','ja3'], sfx:'heavy'},
-  // breaks:1 = stuns lumberjack Julio into dropping Erika (Brandon: a pizza, or a special that stuns)
+  // breaks:1 = stuns lumberjack Julio into dropping Erica (Brandon: a pizza, or a special that stuns)
   pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'}, // every stage's throwable hits like this (THROWABLES below)
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on
   throw:{dmg:9, kb:2.4, launch:3.4, down:1, heavy:1, sfx:'heavy'},
@@ -341,7 +341,7 @@ const STAGES = [
 // ---------- wife assists: a full meter + SPECIAL makes the call ----------
 const WIVES = {
   brandon:{ id:'tiffany', name:'TIFFANY', kind:'heal', heal:0.12, col:'#ff8ac8' },
-  julio:  { id:'erika',   name:'ERIKA',   kind:'pill', col:'#5fd6c8' },
+  julio:  { id:'erika',   name:'ERICA',   kind:'pill', col:'#5fd6c8' },
   drew:   { id:'rachel',  name:'RACHEL',  kind:'wine', col:'#b0203a' },
   brian:  { id:'andy',    name:'ANDY',    kind:'hulk', col:'#6ab04a' },
   // dur = ticks (60 = 1 s). Brandon said "5 seconds or something in that ballpark"; 300 is that, untuned.
@@ -355,7 +355,7 @@ const WIVES = {
   juniper:{ id:'juniper', name:'JUNIPER', kind:'fetch', self:1, call:'GO FETCH!', ready:'DROP THE BALL!', col:'#ff7a3a', dur:200, radius:130, bonus:1.6 },
   // The couples' specials, as Brandon described them on 2026-12-22 (seconds are his where he gave them; 60 ticks = 1 s):
   //   kiss = spotlight, they lock hands and kiss, a big heart blasts out: she heals a little, everyone else is floored for 1.5 s.
-  //   carry = lumberjack Julio picks Erika up: safe for 4 s, and whoever punches him bounces off and gets hurt.
+  //   carry = lumberjack Julio picks Erica up: safe for 4 s, and whoever punches him bounces off and gets hurt.
   //     Kept beatable one on one: a pizza or a stunning special (breaks:1 in MOVES) makes him drop her and leaves her seeing stars
   //     (dropped = ticks), and after the first bounce he walks slower (walk -> tired).
   //     (It replaced 'ball', where she threw Julio curled up: nobody uses that kind now, its rules and art/julioball.png stay.)

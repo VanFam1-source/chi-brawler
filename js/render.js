@@ -101,7 +101,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   if (f.guitar > 0) drawGuitar(pose, f.def);
   ctx.restore();
 }
-// a couple mid-special, drawn from their own sheet (art/tifkiss.png, rachelride.png, andylift.png); Erika keeps her own
+// a couple mid-special, drawn from their own sheet (art/tifkiss.png, rachelride.png, andylift.png); Erica keeps her own
 // art with rolled-up Julio (art/julioball.png) over her head. Falls back to her normal pose if the sheet is missing.
 function duoFrame(f){
   const T = f.t, k = f.duo.w.kind, step4 = Math.floor(f.anim / 9) % 4;
@@ -316,7 +316,7 @@ function drawBlast(a, c){
   ctx.globalAlpha = 1; for (let n = 0; n < 7; n++){ const f = (gt * 0.09 + n / 7) % 1 * reach; ctx.fillStyle = n % 2 ? '#ffffff' : '#ffb0a0'; ctx.fillRect(Math.round(x0 + (far - x0) * f), Math.round(y0 + 26 * f + ((gt * 7 + n * 13) % 15) - 7), 3, 1); }
   ctx.restore();
 }
-// Erika / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
+// Erica / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
 function drawCrosshair(a){
   const t = a.tgt, x = Math.round(t.x - cam), y = Math.round(t.y - t.z - t.def.h * 0.5), k = Math.min(1, a.t / (AIM_T - 10));
   const locked = a.t >= AIM_T - 10, r = Math.round(28 - 16 * k), col = locked ? (gt % 4 < 2 ? '#ffffff' : a.w.col) : a.w.col, L = 6;
