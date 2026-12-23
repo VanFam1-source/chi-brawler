@@ -273,6 +273,11 @@ const STAGES = [
   { name:'RIVERWALK', tint:'#ffb04f', img:'art/stage_riverwalk.png', music:{base:46, tempo:126, prog:[0,-3,-5,-2], minor:[1,0,1,0]} },
   { name:'BALLPARK STREET', tint:'#ff6a4f', img:'art/stage_ballpark.png', music:{base:50, tempo:138, prog:[0,-2,-5,-7], minor:[0,0,1,0]} },
   { name:'CHINATOWN', tint:'#ff3b5a', img:'art/stage_chinatown.png', music:{base:44, tempo:134, prog:[0,2,-3,-1], minor:[1,0,1,1]} },
+  { name:'THE BEAN', tint:'#6ab8ff', img:'art/stage_bean.png', music:{base:49, tempo:130, prog:[0,-5,-3,-7], minor:[0,0,1,0]} },
+  { name:'WRIGLEY FIELD', tint:'#5fbf4f', img:'art/stage_wrigley.png', music:{base:48, tempo:134, prog:[0,5,-2,-5], minor:[0,0,0,0]} },
+  { name:'NAVY PIER', tint:'#6a8aff', img:'art/stage_navypier.png', music:{base:45, tempo:138, prog:[0,-4,3,-2], minor:[1,0,0,0]} },
+  { name:'WILLIS TOWER SKYDECK', tint:'#d07aff', img:'art/stage_skydeck.png', music:{base:42, tempo:128, prog:[0,3,-4,-2], minor:[1,0,0,1]} },
+  { name:'DIBS STREET', tint:'#ff9a4a', snow:1, img:'art/stage_dibs.png', music:{base:43, tempo:136, prog:[0,-2,-4,-7], minor:[1,0,0,1]} },
 ];
 
 // ---------- wife assists: a full meter + SPECIAL makes the call ----------
