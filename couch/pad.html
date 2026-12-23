@@ -53,6 +53,11 @@
   .bar{height:10px;background:#3a2a40;border:2px solid #16101e;margin-bottom:5px}
   .bar i{display:block;height:100%;background:#4fe07a}
   #meter i{background:#8a6ad0}
+  #names{display:grid;gap:5px;width:min(94vw,640px);touch-action:manipulation}
+  #names:empty{display:none}
+  #names button{font:bold 12px monospace;padding:9px 0;border:2px solid #3a2a50;border-radius:6px;background:#241838;color:#ccc}
+  #names button.on{background:#ffd447;border-color:#ffd447;color:#16101e}
+  #names button.gone{opacity:.35;text-decoration:line-through}
   #msg{position:absolute;left:0;right:0;top:40%;font:bold 26px monospace;color:#ffd447;text-shadow:0 2px 0 #000;pointer-events:none}
   #lat{position:fixed;right:6px;top:6px;font:11px monospace;color:#6a5a80;z-index:5}
   #rotate{position:fixed;inset:0;background:#0b0714;display:none;align-items:center;justify-content:center;flex-direction:column;font:bold 18px monospace;z-index:9;text-align:center}
@@ -77,6 +82,7 @@
 <div class="view" id="pickv">
   <div class="dim">PICK YOUR FIGHTER</div>
   <div id="picker"><button class="arrow" id="prev">&lt;</button><div id="card"><div id="fname"></div><div id="ftag"></div><div id="fspec"></div></div><button class="arrow" id="next">&gt;</button></div>
+  <div id="names"></div>
   <div id="taken"></div>
   <div style="display:flex;gap:12px"><button class="go" id="lockBtn">LOCK IN</button><button class="go alt" id="startBtn" disabled>START</button></div>
   <div class="dim" id="pickMsg"></div>

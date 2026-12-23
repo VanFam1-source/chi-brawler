@@ -18,11 +18,22 @@ SETS = {
     'item': ['box', 'boxopen', 'pieside', 'pietop', 'slice', 'splat1', 'splat2', 'crumbs'],
     'goon': ['stance', 'walk1', 'pwind', 'punch', 'hit', 'fallb', 'lie', 'kick'],
     'goon2': ['walk2', 'walk3', 'walk4', 'air', 'flykick', 'kneel', 'carry', 'throw'],
+    'combo': ['jab', 'cross', 'hookw', 'hook', 'upperw', 'upper', 'spin1', 'spin2'],
+    'kcombo': ['jab', 'cross', 'lowk', 'kwind2', 'round', 'dash', 'dashatk', 'upper'],
+    'dcombo': ['hookw', 'hook', 'cross', 'elbow', 'haymw', 'haym', 'dash', 'dashatk'],
+    'bcombo': ['hookw', 'hook', 'cross', 'headbutt', 'hug', 'suplex', 'dash', 'dashatk'],
+    'dash': ['dash', 'dashatk', 'kick2', 'x4', 'dash_L', 'dashatk_L', 'kick2_L', 'x8'],
+    'mcombo': ['jab', 'cross', 'longw', 'long', 'sweepw', 'sweep', 'dash', 'dashatk'],
+    'icombo': ['jab', 'cross', 'hookw', 'hook', 'upperw', 'upper', 'dash', 'dashatk'],
+    # the wives' signature sheet: sigw/sig = her own finisher (hair whip, wine bottle, guitar...)
+    'wcombo': ['jab', 'cross', 'sigw', 'sig', 'kwind2', 'round', 'dash', 'dashatk'],
+    'note': ['note1', 'note2', 'note3', 'note4', 'n5', 'n6', 'n7', 'n8'],
+    'react': ['hit2', 'dazed', 'jpunch', 'land', 'idle3', 'intro', 'knock', 'ko'],
 }
-for _k in ['base', 'move', 'act']:  # left-facing redraws (shirt text reads right): NAME_L frames
+for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
-CENTER_ANCHOR = {'lie', 'fallb'}
+CENTER_ANCHOR = {'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
 # frames where the top of the figure is arms/pizza, so anchor on the torso band instead
 BAND_ANCHOR = {'cheer': (0.3, 0.6), 'act1': (0.3, 0.6), 'act2': (0.3, 0.6), 'carry': (0.45, 0.7), 'throw': (0.35, 0.65), 'victory': (0.3, 0.6), 'grab': (0.2, 0.5)}
 
