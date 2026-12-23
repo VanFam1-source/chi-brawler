@@ -407,7 +407,7 @@ function drawDog(st, c){
   if (down > dogDown) dogUp = 100; dogDown = down; if (dogUp > 0) dogUp--;
   const wag = mode === 'champ' || (n.since >= 0 && n.since < 60) || (n.left > 0 && n.left <= 10), t = gt % 1500;
   const k = wag ? (gt % 20 < 10 ? 3 : 2) : dogUp ? 2 : t > 1000 || gt % 240 < 8 ? 1 : 0;
-  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - c + 4, y - 2, 54, 3); ctx.drawImage(juniper, k * 62, 0, 62, 30, x - c, y - 29, 62, 30);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - c + 8, y - 2, 56, 3); ctx.drawImage(juniper, k * 68, 0, 68, 34, x - c, y - 33, 68, 34);
 }
 function render(){
   uiButtons = [];
