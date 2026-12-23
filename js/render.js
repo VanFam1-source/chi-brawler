@@ -29,6 +29,7 @@ function poseOf(f){
 // frames a fighter may have in two strengths: try the richer one first
 const POSE_HI2 = { hurt2:'hit2', fallup:'knock', dead:'ko', dazed:'dazed' };
 function drawFighter(f, sx_, sy_, opts = {}){
+  if (f.state === 'duo' && f.duo && !opts.pose && drawDuo(f, sx_, sy_)) return;
   // hit feel: the fighter who just got hit shudders while the impact freeze holds the frame
   if (hitStop > 0 && f.flash > 0 && f.hp >= 0) sx_ += (gt % 2 ? 1 : -1);
   const sx = sx_, sy = sy_;
@@ -78,6 +79,44 @@ function drawFighter(f, sx_, sy_, opts = {}){
   if (f.guitar > 0) drawGuitar(pose, f.def);
   ctx.restore();
 }
+// a couple mid-special, drawn from their own sheet (art/tifkiss.png, rachelride.png, andylift.png); Erika keeps her own
+// art with rolled-up Julio (art/julioball.png) over her head. Falls back to her normal pose if the sheet is missing.
+function duoFrame(f){
+  const T = f.t, k = f.duo.w.kind, step4 = Math.floor(f.anim / 9) % 4;
+  if (k === 'kiss') return T < 18 ? 'kissrun' : T < 40 ? 'kisshold' : T < 54 ? 'kisslean' : T < 68 ? 'kiss' : T < KISS_AT ? 'kiss2' : T < KISS_AT + 30 ? 'kissburst' : 'kisswin';
+  if (k === 'ride') return T < 16 ? 'ridehop' : T > f.duo.w.dur - 18 ? 'ridewin' : f.bumpT > 0 ? 'rideram' : f.running ? 'ride' + (step4 + 1) : 'ride0';
+  if (k === 'lift') return T < 12 ? 'liftscoop' : T < 24 ? 'liftup' : T >= f.duo.w.dur ? 'liftwin' : f.bumpT > 0 ? 'lifthit' : f.running ? 'lift' + (step4 % 2 + 2) : 'lift' + (Math.floor(T / 20) % 2);
+  return null;
+}
+function drawFrame(art, name, x, y, dir, glow){
+  const fr = art && art.frames[name]; if (!fr) return false; const [sx, sy, w, h, ax, ay] = fr;
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (dir < 0) ctx.scale(-1, 1);
+  if (glow){ ctx.globalAlpha = 0.5 + 0.3 * Math.sin(gt / 4); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(art.white, sx, sy, w, h, -ax + ox, -ay + oy, w, h); ctx.globalAlpha = 1; }
+  ctx.drawImage(art.img, sx, sy, w, h, -ax, -ay, w, h); ctx.restore(); return true;
+}
+function drawDuo(f, x, y){
+  const w = f.duo.w, name = duoFrame(f);
+  if (w.kind === 'ball'){ const art = ARTIMG[f.def.id], T = f.t, held = T < BALL_HOLD;
+    if (!drawFrame(art, held ? (T < 12 ? 'grab' : 'lift') : 'throw', x, y, f.facing) && !drawFrame(art, held ? 'carry' : 'punch', x, y, f.facing)) drawFrame(art, 'stance', x, y, f.facing);
+    if (held) drawFrame(ARTIMG[w.art], 'ball0', x + (T < 12 ? f.facing * 14 : 0), y - (T < 12 ? 0 : 54 + Math.round(Math.sin(T / 4))), f.facing, 1);
+    return true; }
+  if (w.kind === 'kiss' && f.t < KISS_AT + 24) drawSpotlight(x, y, Math.min(1, f.t / 14, (KISS_AT + 24 - f.t) / 20));
+  return drawFrame(ARTIMG[w.art], name, x, y, f.facing, w.kind === 'ride' || (w.kind === 'lift' && f.healGlow > 0));
+}
+// the stage light that finds Tiffany and Brandon
+function drawSpotlight(x, y, k){
+  ctx.save(); x = Math.round(x); y = Math.round(y);
+  ctx.globalAlpha = 0.45 * k; ctx.fillStyle = '#0a0618'; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 0.3 * k; ctx.fillStyle = '#fff2b8'; ctx.beginPath(); ctx.moveTo(x - 10, 0); ctx.lineTo(x + 10, 0); ctx.lineTo(x + 46, y); ctx.lineTo(x - 46, y); ctx.fill();
+  ctx.globalAlpha = 0.45 * k; ctx.beginPath(); ctx.ellipse(x, y, 46, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+// the big heart that knocks everybody down: grows out of the kiss and fades
+function drawBlast(f, x, y){
+  const k = 1 - f.blast / 40, s = 6 + k * 120; ctx.save(); ctx.translate(Math.round(x), Math.round(y - 44)); ctx.globalAlpha = Math.min(1, (1 - k) * 1.6);
+  for (const [m, col, fill] of [[1, '#ff5a9a', 0], [0.82, '#ff8ac8', 0], [0.6, '#ffd0e6', 1]]){ const r = s * m; ctx.beginPath(); ctx.moveTo(0, r * 0.8); ctx.bezierCurveTo(-r * 1.4, -r * 0.1, -r * 0.7, -r, 0, -r * 0.35); ctx.bezierCurveTo(r * 0.7, -r, r * 1.4, -r * 0.1, 0, r * 0.8); ctx.closePath();
+    if (fill){ ctx.globalAlpha *= 0.35; ctx.fillStyle = col; ctx.fill(); } else { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 5 * (1 - k)); ctx.stroke(); } }
+  ctx.restore();
+}
 // Mike's dash shield: a flickering bubble while it lasts
 function drawShield(f, x, y){
   const h = f.def.h, k = f.shieldT < 8 && gt % 2 ? 0.4 : 1;
@@ -102,6 +141,11 @@ function drawSigFx(f, x, y){
   if (mv.fx === 'glow'){ // Andy: a burst of green light off her palms
     const cx = x + d * 26, r = 5 + k * 14; ctx.fillStyle = 'rgba(154,255,106,.45)'; ctx.beginPath(); ctx.arc(cx, hy + 6, r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f4ffd8'; ctx.beginPath(); ctx.arc(cx, hy + 6, r * 0.45, 0, Math.PI * 2); ctx.fill();
+  } else if (mv.fx === 'rise'){ // Andy's uppercut: the glow climbs with her fist
+    const cx = x + d * 14, cy = hy + 14 - k * 34; ctx.fillStyle = 'rgba(154,255,106,.4)'; ctx.beginPath(); ctx.ellipse(cx, cy + 10, 7, 18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f4ffd8'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+  } else if (mv.fx === 'splash'){ // Rachel's glass: drops of red fan out
+    for (let n = 0; n < 12; n++){ const q = n / 11, r = 14 + k * (22 + n % 4 * 5); ctx.fillStyle = n % 3 ? '#b0203a' : '#e0506a'; const an = -0.7 + q * 1.1; ctx.fillRect(Math.round(x + d * (12 + Math.cos(an) * r)), Math.round(hy + Math.sin(an) * r + k * k * 10), 3, 2); }
   } else if (mv.fx === 'note'){ // Tina: rings of sound roll out in front of her
     ctx.lineWidth = 2; for (let n = 0; n < 3; n++){ const r = 10 + k * 34 - n * 9; if (r < 4) continue; ctx.strokeStyle = n % 2 ? '#ffffff' : '#ff9ad8';
       ctx.beginPath(); ctx.arc(x + d * 8, hy, r, d > 0 ? -0.8 : Math.PI - 0.8, d > 0 ? 0.8 : Math.PI + 0.8); ctx.stroke(); }
@@ -134,11 +178,15 @@ const FIGHTERPOSE = {
 };
 function assistFrame(a, art){
   const own = WIFEPOSE[a.state](a);
-  if (a.w.kind !== 'tag' && art.frames[own]) return art.frames[own];
+  if (!a.caller.def.herOwn && art.frames[own]) return art.frames[own];
   const n = (art.frames.stance ? FIGHTERPOSE[a.state](a) : []).find(k => art.frames[k]);
   return (n && art.frames[n]) || art.frames[own] || art.frames.idle || Object.values(art.frames)[0];
 }
 function drawAssist(a, c){
+  if (a.hide) return; // he's in the couple's own drawing (drawDuo)
+  if (a.fly || a.dizzy){ const art = ARTIMG[a.w.art], x = a.x - c; drawShadow(x, a.y, 9);
+    const hit = a.fly && a.bounced && Math.abs(a.vx) < 4.1 && a.z < 3, n = a.fly ? (hit ? 'ballhit' : 'ball' + Math.floor(a.anim / 4) % 4) : a.state === 'cheer' ? (a.t < 8 ? 'ballopen' : a.t < 26 ? 'balldizzy' : 'ballup') : null;
+    if (n && drawFrame(art, n, x, a.y - (a.z || 0), a.facing, a.fly)) return; }
   const x = Math.round(a.x - c), y = Math.round(a.y), art = ARTIMG[a.w.id];
   drawShadow(a.x - c, a.y, 7);
   if (art){ const fr = assistFrame(a, art);
@@ -156,7 +204,7 @@ function drawAssist(a, c){
   // Robyn carries Ish's guitar in, until she hands it over
   if (a.w.kind === 'guitar' && !art && (a.state === 'run' || (a.state === 'act' && a.t < 14))){ ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1); ctx.translate(2, 0); drawGuitar('carry', { legU:11, legL:11, torso:19 }); ctx.restore(); }
   if (a.w.kind === 'song') drawSong(a, c);
-  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - (a.w.kind === 'tag' ? 92 : 74), a.w.col, 1, 'center');
+  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - (a.caller.def.herOwn ? 92 : 74), a.w.col, 1, 'center');
 }
 // Erika / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
 function drawCrosshair(a){
@@ -248,6 +296,7 @@ function render(){
       ctx.globalAlpha = 1;
       drawFighter(o.f, o.f.x - c, o.f.y - o.f.z);
       if (o.f.state === 'attack' && o.f.mv && o.f.mv.fx) drawSigFx(o.f, Math.round(o.f.x - c), Math.round(o.f.y - o.f.z));
+      if (o.f.blast > 0) drawBlast(o.f, o.f.x - c, o.f.y);
       if (o.f.shieldT > 0) drawShield(o.f, o.f.x - c, o.f.y - o.f.z); }
     else { const p = o.p, x = Math.round(p.x - c), y = Math.round(p.y - p.z); drawShadow(p.x - c, p.y, 4);
       if (p.kind === 'pill'){ ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); ctx.translate(-x, -y); const s = p.t % 8 < 4; ctx.fillStyle = '#fff'; ctx.fillRect(x - (s ? 3 : 1), y - (s ? 1 : 3), s ? 3 : 3, s ? 3 : 3); ctx.fillStyle = '#3aa0ff'; ctx.fillRect(x + (s ? 0 : -1), y + (s ? -1 : 0), 3, 3); ctx.restore(); if (p.t % 2) { ctx.fillStyle = '#5fd6c8'; ctx.fillRect(x - Math.sign(p.vx) * 6, y, 2, 1); } }
@@ -267,7 +316,7 @@ function render(){
     if (p.star){ const s = p.life + 2; ctx.fillRect(x - s, y, s * 2 + 1, 1); ctx.fillRect(x, y - s, 1, s * 2 + 1); ctx.fillRect(x - 1, y - 1, 3, 3); }
     else ctx.fillRect(x, y, p.s, p.s);
   }
-  for (const a of assists) if (a.state === 'aim' && a.tgt) drawCrosshair(a); // on top of everyone
+  for (const a of assists) if (a.tgt && (a.state === 'aim' || (a.w.kind === 'ball' && a.hide))) drawCrosshair(a); // on top of everyone
   for (const fl of floaters) text(fl.txt, fl.x - c, fl.y - fl.z - fl.t * 0.5, fl.col, 1, 'center');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (flashT > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (flashT / 8) + ')'; ctx.fillRect(0, 0, W, H); flashT--; }

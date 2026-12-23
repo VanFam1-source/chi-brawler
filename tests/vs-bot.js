@@ -14,7 +14,7 @@ const scripts = FILES.map(f => new vm.Script(fs.readFileSync(path.join(ROOT, f),
 function mulberry(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 function fight(seed, pick, diff, stage){
-  const ctx = vm.createContext({ console, CB_ROSTER4: !SIX }); ctx.window = ctx;
+  const ctx = vm.createContext({ console, CB_ROSTER4: !SIX, CB_WIVES: WIVES_ON }); ctx.window = ctx;
   ctx.Math = Object.create(Math); ctx.Math.random = mulberry(seed); vm.runInContext('Math = globalThis.Math;', ctx);
   for (const s of scripts) s.runInContext(ctx);
   const S = c => vm.runInContext(c, ctx);
@@ -55,8 +55,8 @@ function fight(seed, pick, diff, stage){
 
 const N = +(process.argv[2] || 60);
 // --four: the old four-friend roster; --only NAME: just that fighter
-const SIX = !process.argv.includes('--four'), ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
-const names = SIX ? ['brandon', 'julio', 'drew', 'brian', 'mike', 'ish'] : ['brandon', 'julio', 'drew', 'brian'];
+const SIX = !process.argv.includes('--four'), WIVES_ON = process.argv.includes('--wives'), ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+const names = [...(() => { const ctx = vm.createContext({ console, CB_ROSTER4: !SIX, CB_WIVES: WIVES_ON }); ctx.window = ctx; for (const s of scripts) s.runInContext(ctx); return vm.runInContext('FIGHTERS.map(f => f.id)', ctx).slice(); })()];
 const hasDiff = (() => { try { const ctx = vm.createContext({ console }); ctx.window = ctx; for (const s of scripts) s.runInContext(ctx); return vm.runInContext('typeof DIFFS', ctx) !== 'undefined'; } catch (e){ return false; } })();
 for (const diff of hasDiff ? [0, 1, 2] : [-1]){
   const row = []; let all = { w:0, s:0, h:0, dt:0, n:0 };

@@ -12,7 +12,7 @@ const FILES = ['art/frames.js', JS + '/core.js', JS + '/data.js', JS + '/sim.js'
 function mulberry(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 function boot(seed){
-  const ctx = vm.createContext({ console });
+  const ctx = vm.createContext({ console, CB_WIVES: 1 }); // the wives fight here too, so their specials get checked
   ctx.window = ctx; // art/frames.js writes window.ART
   vm.runInContext('Math.random = (' + mulberry.toString() + ')(' + seed + ');', ctx);
   for (const f of FILES) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
@@ -54,8 +54,8 @@ function playFight(seed, pick, rush, stage){
 
 let fails = 0;
 const ok = (c, msg) => { if (!c){ fails++; console.log('  FAIL', msg); } };
-const names = ['brandon', 'julio', 'drew', 'brian'];
-for (let pick = 0; pick < 4; pick++) for (const [rush, stage] of [[false, 0], [false, 2], [true, 5]]){
+const names = [...vm.runInContext('FIGHTERS.map(f => f.id)', boot(1))];
+for (let pick = 0; pick < names.length; pick++) for (const [rush, stage] of [[false, 0], [false, 2], [true, 5]]){
   const seed = 100 + pick * 10 + stage;
   let a, b;
   try { a = playFight(seed, pick, rush, stage); b = playFight(seed, pick, rush, stage); }
