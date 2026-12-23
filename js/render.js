@@ -17,12 +17,12 @@ function poseOf(f){
     case 'dead': return ['dead', 1];
     case 'getup': return ['getup', 1];
     case 'victory': return [f.def.win2 && gt % 110 > 60 ? 'win2' : 'victory', 1];
-    case 'grab': return ['grab', 1];
+    case 'grab': return [f.held && f.held.kind !== 'pizza' ? 'scoop' : 'grab', 1];
     case 'call': return ['call', 1];
     case 'dazed': return ['dazed', 1];
-    case 'carry': return [f.carryMove ? 'carrywalk' : 'carry', 1];
-    case 'toss': return f.suplex > 0 ? [f.suplex > 14 ? 'hug' : 'suplex', 1] : [f.t <= 6 ? 'toss' : 'tossed', 1];
-    case 'splat': return ['splat', 1];
+    case 'carry': return [f.held && f.held.kind !== 'pizza' ? 'hold' : f.carryMove ? 'carrywalk' : 'carry', 1]; // the pizza is painted into its own frames; anything else is drawn in empty hands
+    case 'toss': return f.suplex > 0 ? [f.suplex > 14 ? 'hug' : 'suplex', 1] : [f.tossed && f.tossed !== 'pizza' ? 'hurl' : f.t <= 6 ? 'toss' : 'tossed', 1];
+    case 'splat': return [f.splat && f.splat !== 'pizza' ? f.splat + (f.splatT < 16 ? '1' : '2') : 'splat', 1];
   }
   return ['idle0', 1];
 }
@@ -80,6 +80,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
     if (f.healGlow > 0 && gt % 4 < 2){ ctx.globalAlpha = f.healGlow / 50; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(art.white, sx, sy, w, h, -ax + ox, -ay + oy, w, h); ctx.globalAlpha = 1; }
     ctx.drawImage(white ? art.white : art.img, sx, sy, w, h, -ax, -ay, w, h);
     ctx.restore();
+    if (f.state === 'splat' && !fname.startsWith(f.splat)) drawWorn(f, sx_, sy_, h);
     // Ish's guitar before art/ishguitar.png exists: the code-drawn guitar at art size
     if (f.guitar > 0 && !ARTIMG[f.def.id + 'guitar']){ const g = f.def.geo || 2; ctx.save(); ctx.translate(Math.round(sx_), Math.round(sy_)); ctx.scale(f.facing * flip < 0 ? -g : g, g); drawGuitar(pose, f.def); ctx.restore(); }
     if (f.hulk > 0 && gt % 10 < 5){ ctx.fillStyle = 'rgba(140,255,90,.8)'; ctx.fillRect(Math.round(sx_) + rand(-14, 14), Math.round(sy_) - rand(10, h * HULK), 2, 2); }
@@ -343,7 +344,27 @@ function drawGrowBeam(a, x, y, h){
   for (let k = 0; k < 4; k++){ const f = ((gt * 0.07 + k / 4) % 1) * reach; ctx.fillStyle = k % 2 ? '#ffffff' : '#9aff6a'; ctx.fillRect(Math.round(hx + (tx - hx) * f) + ((gt + k) % 3) - 1, Math.round(hy + (ty - hy) * f) - 1, 2, 2); }
   if (a.t >= 14 && a.t < 22){ ctx.fillStyle = 'rgba(200,255,106,.7)'; const r = (a.t - 13) * 3; ctx.fillRect(tx - r, ty - 1, r * 2, 3); ctx.fillRect(tx - 1, ty - r, 3, r * 2); }
 }
+// goons, Hulk Brian and anyone else without frames of their own still wear the cone or the chair
+function drawWorn(f, x, y, h){
+  const T = THROWABLES[f.splat]; if (!T || !T.worn) return;
+  drawFrame(ARTIMG.items, f.splat, x + f.facing * (f.def.low ? 14 : 0), y - h * (f.splat === 'cone' ? 0.8 : 0.5) + (f.splatT % 20 < 10 ? 0 : 1), f.facing);
+}
+// where empty hands hold a thing up: on top of the fighter's own hold frame (Juniper: in her mouth)
+function handsOf(h){
+  const fr = ARTIMG[h.def.id] && ARTIMG[h.def.id].frames.hold;
+  if (h.def.low) return [h.facing * 22, 22];
+  return [0, (fr ? fr[3] : h.def.h) - 8];
+}
+function drawThrowable(it, c){
+  const T = THROWABLES[it.kind], h = it.held, IA = ARTIMG.items, dir = (h ? h.facing : it.vx) < 0 ? -1 : 1; if (!IA) return;
+  let x = it.x - c, y = it.y - it.z, name = T.wait;
+  if (h){ const [ox, oy] = h.state === 'grab' ? [h.facing * 13, 0] : handsOf(h); x = h.x + ox - c; y = h.y - h.z - oy; if (h.state !== 'grab') name = T.held; }
+  else { drawShadow(it.x - c, it.y, it.flying ? 7 : 9); if (it.flying) name = T.fly[Math.floor(it.t / 5) % T.fly.length]; }
+  drawFrame(IA, name, x, y, dir);
+  if (!h && !it.flying && it.z <= 0 && gt % 40 < 14){ const top = IA.frames[name][3]; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(Math.round(x) + 6, Math.round(y) - top + 1, 3, 1); ctx.fillRect(Math.round(x) + 7, Math.round(y) - top, 1, 3); } // glint: pick me up
+}
 function drawPizza(it, c){
+  if (it.kind !== 'pizza') return drawThrowable(it, c);
   const h = it.held;
   if (h){ const art = ARTIMG[h.def.id], fr = art && art.frames;
     if (h.state === 'grab'){ if (fr && fr.grab) return; }
@@ -461,6 +482,7 @@ function render(){
   for (const p of particles){
     const x = Math.round(p.x - c), y = Math.round(p.y - p.z);
     ctx.fillStyle = p.col;
+    if (p.junk){ if (p.life < 20 && gt % 4 < 2) continue; drawFrame(ARTIMG.items, p.spin && p.z > 0 && gt % 10 < 5 ? p.junk + 'b' : p.junk, x, y, p.vx < 0 ? -1 : 1); continue; }
     if (p.ring){ const rr = Math.round((26 - p.life) * 2.2 + 4); ctx.strokeStyle = p.col; ctx.lineWidth = 2; ctx.globalAlpha = Math.min(1, p.life / 10); ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; continue; }
     if (p.heart){ ctx.fillRect(x - 2, y - 1, 2, 2); ctx.fillRect(x + 1, y - 1, 2, 2); ctx.fillRect(x - 2, y, 5, 2); ctx.fillRect(x - 1, y + 2, 3, 1); ctx.fillRect(x, y + 3, 1, 1); continue; }
     if (p.star){ const s = p.life + 2; ctx.fillRect(x - s, y, s * 2 + 1, 1); ctx.fillRect(x, y - s, 1, s * 2 + 1); ctx.fillRect(x - 1, y - 1, 3, 3); }

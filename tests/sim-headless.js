@@ -93,5 +93,20 @@ if (names.includes('juniper')){
 }
 // Tina's and Rachel's meters fill slower than everyone else's (Brandon: a longer runway for the piano, a longer cycle for the ride)
 { const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'rachel,tina', 'only Rachel and Tina should have a slower meter'); }
+// Every stage's own throwable: it lands, can be picked up, thrown and hits like the pizza, and shows its own impact frames
+{ const boxed = vm.runInContext(`STAGES.map((s, i) => [i, s.item]).filter(q => q[1])`, boot(5));
+  ok(boxed.map(q => q[1]).join() === 'pizza,vball,cone,chair', `throwables per stage: ${JSON.stringify(boxed)}`);
+  for (const [stage, kind] of boxed){
+    const S = (g => n => vm.runInContext(n, g))(boot(21)); S('FX').sfx = () => {};
+    const r = S(`(() => { pick = 0; startSim(${stage}); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; }; const t = fighters.filter(f => f !== player).sort((a, b) => tallOf(a) - tallOf(b))[0]; // the shortest one: a throw must not sail over her
+      fighters.forEach((f, k) => { f.invuln = 0; f.x = 60; f.y = YMIN + k * 14; f.state = 'idle'; }); player.x = 150; player.y = t.y; player.facing = 1; t.x = 230;
+      for (let i = 0; i < 300 && !items.some(q => q.z <= 0); i++) step(); const it = items[0]; if (!it) return { none: 1 }; const spawned = it.kind; it.x = 156; it.y = player.y; it.t = 0;
+      const h = t.hp; press(player, 'P'); for (let i = 0; i < 20; i++) step(); const carried = player.state === 'carry' && player.held === it; press(player, 'P');
+      let shown = null, ticks = 0; for (let i = 0; i < 160; i++){ step(); if (t.state === 'splat'){ shown = t.splat; ticks++; } }
+      return { spawned, carried, shown, ticks, hurt: h - t.hp, after: t.state, left: items.includes(it) }; })()`);
+    ok(r.spawned === kind && r.carried && r.shown === kind && r.ticks >= 40 && r.hurt > 0 && r.after === 'idle' && !r.left, `${kind} on stage ${stage}: ${JSON.stringify(r)}`);
+  }
+  const art = boot(1), F = vm.runInContext('window.ART', art), need = ['hold', 'hurl', 'vball1', 'vball2', 'cone1', 'cone2', 'chair1', 'chair2'];
+  for (const n of names) ok(need.every(k => F[n] && F[n][k]), `${n} is missing throwable frames`); }
 console.log(fails ? `\n${fails} problem(s)` : '\nall headless checks passed');
 process.exit(fails ? 1 : 0);

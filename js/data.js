@@ -291,7 +291,7 @@ const MOVES = {
   jGuitar:{su:9, ac:22, dmg:12, r0:0, r1:27, z0:-12, z1:32, kb:2.4, launch:2.4, down:1, heavy:1, land:18, dive:[1.0, -1.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jBeast:{su:8, ac:30, dmg:9, r0:0, r1:24, z0:-8, z1:20, kb:2.2, launch:2.0, down:1, heavy:1, land:13, dive:[3.6, -2.2], poses:['ja1','ja2','ja3'], sfx:'heavy'},
   // breaks:1 = stuns lumberjack Julio into dropping Erica (Brandon: a pizza, or a special that stuns)
-  pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'},
+  pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'}, // every stage's throwable hits like this (THROWABLES below)
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on
   throw:{dmg:9, kb:2.4, launch:3.4, down:1, heavy:1, sfx:'heavy'},
   bowl:{dmg:5, kb:1.8, launch:2.4, down:1, heavy:1, sfx:'heavy'},
@@ -311,13 +311,22 @@ const MOVES = {
 // ============================================================
 //  STAGES
 // ============================================================
+// What lands on a stage to be thrown (item: in STAGES). They all play like the pizza; the looks differ:
+// txt = the shout on a hit, wait = its frame on the ground, fly = frames in the air, held = over the head, off = how it
+// comes off the victim afterwards. Fighters show <kind>1 on impact and <kind>2 after (tools/add_throw.py).
+const THROWABLES = {
+  pizza:{ txt:'DEEP DISH!', bits:['#c8281e', '#ffe08a', '#d89a4a'] },
+  vball:{ txt:'SPIKED!',    bits:['#ffffff', '#ffd447', '#4a8aff'], wait:'vball',   held:'vball', fly:['vball', 'vballb'], spin:1, sfx:'boing', off:'vball' },
+  cone: { txt:'CONED!',     bits:['#ff7a2a', '#ffffff', '#ff9a4a'], wait:'cone',    held:'cone',  fly:['conelie'], off:'conelie', worn:1 },
+  chair:{ txt:'DIBS!',      bits:['#d8dce4', '#ff5a5a', '#ffffff'], wait:'chair',   held:'chairfold', fly:['chairfold', 'chairup'], sfx:'clang', off:'chairfold', worn:1 },
+};
 const STAGES = [
-  { name:"LOU MALNATI'S LOT", tint:'#ff4f4f', pizza:1, img:'art/stage_lous.png', music:{base:45, tempo:128, prog:[0,-4,-2,-5], minor:[1,0,0,1]} },
+  { name:"LOU MALNATI'S LOT", tint:'#ff4f4f', item:'pizza', img:'art/stage_lous.png', music:{base:45, tempo:128, prog:[0,-4,-2,-5], minor:[1,0,0,1]} },
   { name:'ROOFTOP', tint:'#ff9a3c', img:'art/stage_rooftop.png', music:{base:48, tempo:136, prog:[0,-2,-4,-5], minor:[1,0,0,1]} },
-  { name:'LAKEFRONT DOCKS', tint:'#4fd6ff', img:'art/stage_lakefront.png', snow:1, music:{base:43, tempo:122, prog:[0,3,-2,-4], minor:[1,0,0,0]} },
+  { name:'LAKEFRONT DOCKS', tint:'#4fd6ff', item:'vball', img:'art/stage_lakefront.png', snow:1, music:{base:43, tempo:122, prog:[0,3,-2,-4], minor:[1,0,0,0]} },
   { name:'SECRET SPOT', tint:'#ff5a2a', music:{base:40, tempo:150, prog:[0,1,0,-2], minor:[1,0,1,0]} },
   { name:'THE L - LOOP STATION', tint:'#7fd06a', img:'art/stage_lplatform.png', music:{base:47, tempo:140, prog:[0,-5,-3,-2], minor:[1,1,0,0]} },
-  { name:'LOWER WACKER', tint:'#9ae06a', img:'art/stage_wacker.png', music:{base:41, tempo:132, prog:[0,-1,-5,-3], minor:[1,1,0,1]} },
+  { name:'LOWER WACKER', tint:'#9ae06a', item:'cone', img:'art/stage_wacker.png', music:{base:41, tempo:132, prog:[0,-1,-5,-3], minor:[1,1,0,1]} },
   { name:'RIVERWALK', tint:'#ffb04f', img:'art/stage_riverwalk.png', music:{base:46, tempo:126, prog:[0,-3,-5,-2], minor:[1,0,1,0]} },
   { name:'BALLPARK STREET', tint:'#ff6a4f', img:'art/stage_ballpark.png', music:{base:50, tempo:138, prog:[0,-2,-5,-7], minor:[0,0,1,0]} },
   { name:'CHINATOWN', tint:'#ff3b5a', img:'art/stage_chinatown.png', music:{base:44, tempo:134, prog:[0,2,-3,-1], minor:[1,0,1,1]} },
@@ -325,7 +334,7 @@ const STAGES = [
   { name:'WRIGLEY FIELD', tint:'#5fbf4f', img:'art/stage_wrigley.png', music:{base:48, tempo:134, prog:[0,5,-2,-5], minor:[0,0,0,0]} },
   { name:'NAVY PIER', tint:'#6a8aff', img:'art/stage_navypier.png', music:{base:45, tempo:138, prog:[0,-4,3,-2], minor:[1,0,0,0]} },
   { name:'WILLIS TOWER SKYDECK', tint:'#d07aff', img:'art/stage_skydeck.png', music:{base:42, tempo:128, prog:[0,3,-4,-2], minor:[1,0,0,1]} },
-  { name:'DIBS STREET', tint:'#ff9a4a', snow:1, img:'art/stage_dibs.png', music:{base:43, tempo:136, prog:[0,-2,-4,-7], minor:[1,0,0,1]} },
+  { name:'DIBS STREET', tint:'#ff9a4a', item:'chair', snow:1, img:'art/stage_dibs.png', music:{base:43, tempo:136, prog:[0,-2,-4,-7], minor:[1,0,0,1]} },
   { name:'NYE HOUSE PARTY', tint:'#ffd447', confetti:1, tv:[334,26,44,23], dog:[196,132], img:'art/stage_house.png', music:{base:47, tempo:142, prog:[0,5,-3,-5], minor:[0,0,1,0]} }, // tv = the screen over the fireplace, which counts down to midnight
 ];
 
