@@ -309,7 +309,7 @@ function render(){
       if (!o.f.def.flipDash) tr.forEach(([gx, gy], i) => { ctx.globalAlpha = 0.12 + i * 0.07; drawFighter(o.f, gx - c, gy); });
       ctx.globalAlpha = 1;
       // Lacey in stealth: a faint shimmer, so whoever plays her can still follow her
-      if (unseen(o.f)) ctx.globalAlpha = o.f.stealth < 14 ? 0.8 - o.f.stealth * 0.04 : 0.2 + 0.06 * Math.sin(gt / 5);
+      if (unseen(o.f)) ctx.globalAlpha = o.f.stealth < 14 ? 0.8 - o.f.stealth * 0.04 : (o.f.isPlayer ? 0.36 : 0.2) + 0.06 * Math.sin(gt / 5);
       drawFighter(o.f, o.f.x - c, o.f.y - o.f.z); ctx.globalAlpha = 1;
       if (o.f.state === 'attack' && o.f.mv && o.f.mv.fx) drawSigFx(o.f, Math.round(o.f.x - c), Math.round(o.f.y - o.f.z));
       if (o.f.shieldT > 0) drawShield(o.f, o.f.x - c, o.f.y - o.f.z); }
