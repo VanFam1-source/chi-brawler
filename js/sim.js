@@ -516,12 +516,13 @@ function grabTarget(f){
 // dmg = how hard CPUs hit you, spd = CPU walk speed, focus = chance a CPU picks YOU when it picks a target,
 // cool = ticks between CPU decisions, aggro = added chance to swing when in range, gang = CPUs allowed on you at once
 const DIFFS = [
-  { name:'EASY',   dmg:0.65, spd:0.95, focus:0.45, cool:[22, 44], aggro:-0.1, gang:2 },
-  { name:'NORMAL', dmg:0.85, spd:1.02, focus:0.65, cool:[12, 28], aggro:0.1,  gang:2 },
-  { name:'HARD',   dmg:1.0,  spd:1.1,  focus:0.8,  cool:[6, 18],  aggro:0.25, gang:3 },
+  // call = seconds of standing free (not swinging, reeling or down) a computer fighter waits, on average, before using a full meter
+  { name:'EASY',   call:1, dmg:0.65, spd:0.95, focus:0.45, cool:[22, 44], aggro:-0.1, gang:2 },
+  { name:'NORMAL', call:0.35, dmg:0.85, spd:1.02, focus:0.65, cool:[12, 28], aggro:0.1,  gang:2 },
+  { name:'HARD',   call:0.15, dmg:1.0,  spd:1.1,  focus:0.8,  cool:[6, 18],  aggro:0.25, gang:3 },
 ];
 let diff = 1;
-const D = () => allCpu ? { dmg:0.82, spd:1.0, focus:0.55, cool:[13, 35], aggro:0, gang:2 } : DIFFS[diff];
+const D = () => allCpu ? { call:0.35, dmg:0.82, spd:1.0, focus:0.55, cool:[13, 35], aggro:0, gang:2 } : DIFFS[diff];
 function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlayer ? 1.25 : (0.95 + (f.ai.level || 0) * 0.08) * D().spd); }
 function updateFighter(f){
   if (f.buf.t > 0) f.buf.t--;
@@ -533,7 +534,7 @@ function updateFighter(f){
   const onGround = f.z <= 0 && f.vz <= 0;
   switch (f.state){
     case 'idle': case 'walk': {
-      if (take(f, 'J')){ f.state = 'jump'; f.vz = 3.7 * Math.sqrt(f.def.geo || 1); f.vx = mx * moveSpeed(f) * 1.1; f.vy = my * moveSpeed(f) * 0.5; f.airAtk = null; FX.sfx('jump'); break; }
+      if (take(f, 'J')){ f.state = 'jump'; f.vz = 3.7 * Math.sqrt(f.def.geo || 1); f.vx = mx * moveSpeed(f) * 1.1; f.vy = my * moveSpeed(f) * 0.5; f.airAtk = null; f.landPose = null; FX.sfx('jump'); break; }
       if (f.buf.t > 0 && f.buf.b === 'S'){ if (f.meter >= 100 && !assists.some(a => a.caller === f)){ take(f, 'S'); f.meter = 0; callWife(f); break; } else f.buf.t = 0; }
       if (f.buf.t > 0 && f.buf.b === 'P'){ const it = nearItem(f); if (it){ take(f, 'P'); it.held = f; f.held = it; f.state = 'grab'; f.t = 12; f.vx = f.vy = 0; FX.sfx('whiff'); break; } }
       if (f.buf.t > 0 && f.buf.b === 'P'){ const v = throwable(f); if (v){ take(f, 'P'); throwFoe(f, v); break; } }
@@ -569,11 +570,13 @@ function updateFighter(f){
       if (f.t >= mv.su + mv.ac + mv.rc){ f.mv = null; f.state = f.z > 0 ? 'jump' : 'idle'; f.airAtk = f.z > 0 ? { done:1, t:99 } : null; }
       break; }
     case 'jump': {
-      if (!f.airAtk && take(f, 'P')){ f.airAtk = { t:0, pose: f.def.chain && f.def.chain.length > 2 ? 'jkick' : 'jpunch', hits:new Set() }; f.hitSet = new Set(); FX.sfx('whiff'); }
-      if (f.airAtk && !f.airAtk.done){ f.airAtk.t++; if (f.airAtk.t > 3 && f.airAtk.t < 26) checkHits(f, MOVES.ja); }
+      if (!f.airAtk && AIR_MOVES[f.def.id] && take(f, 'P')){ if (mx) f.facing = Math.sign(mx); f.airAtk = { t:0, mv:MOVES[AIR_MOVES[f.def.id]] }; f.hitSet = new Set(); FX.sfx('whiff'); }
+      if (f.airAtk && f.airAtk.mv){ airTick(f, onGround); if (onGround) break; }
+      else if (!f.airAtk && take(f, 'P')){ f.airAtk = { t:0, pose: f.def.chain && f.def.chain.length > 2 ? 'jkick' : 'jpunch', hits:new Set() }; f.hitSet = new Set(); FX.sfx('whiff'); }
+      if (f.airAtk && !f.airAtk.mv && !f.airAtk.done){ f.airAtk.t++; if (f.airAtk.t > 3 && f.airAtk.t < 26) checkHits(f, MOVES.ja); }
       if (onGround){ f.state = 'land'; f.t = 6; f.vx = 0; f.vy = 0; dust(f.x, f.y, 3); }
       break; }
-    case 'land': if (--f.t <= 0) f.state = 'idle'; break;
+    case 'land': if (--f.t <= 0){ f.state = 'idle'; f.landPose = null; } break;
     case 'dash': {
       f.t--; f.vx = f.dashVx; f.vy = f.dashVy;
       if (gt % 2 === 0) dust(f.x - Math.sign(f.dashVx || f.facing) * 4, f.y, 1);
@@ -613,6 +616,22 @@ function updateFighter(f){
   if (f.z > 0 || f.vz > 0){ f.z += f.vz; f.vz -= G; if (f.z <= 0){ f.z = 0; f.vz = 0; } }
   if (f.state === 'jump' || f.state === 'fall' || f.state === 'dash') { /* keep momentum */ } else if (f.state !== 'walk' && f.state !== 'attack') { f.vx *= 0.85; f.vy *= 0.7; }
   f.x = clamp(f.x, 12, STAGE_W - 12); f.y = clamp(f.y, YMIN, YMAX);
+}
+// one tick of a fighter's own jump attack (AIR_MOVES): wind-up, push, hits, then the landing pose
+function airTick(f, onGround){
+  const a = f.airAtk, mv = a.mv; a.t++;
+  const n = a.t - mv.su - 1, on = n >= 0 && n < mv.ac; // n = ticks into the hit
+  if (on){
+    if (n === 0 && mv.dive){ f.vx = f.facing * mv.dive[0]; f.vz = mv.dive[1] < 0 ? Math.min(f.vz, 0) + mv.dive[1] : Math.max(f.vz, mv.dive[1]); }
+    if (mv.float && f.vz < mv.float) f.vz = mv.float;
+    if (mv.multi && n % mv.multi === 0) f.hitSet = new Set();
+    checkHits(f, mv, mv.last && n >= mv.ac - mv.multi ? mv.last : null);
+  }
+  if (!onGround || f.state !== 'jump') return; // still up, or a bounce off lumberjack Julio took the jump away
+  const swung = n >= 0;
+  f.state = 'land'; f.t = swung ? mv.land : 6; f.landPose = swung ? mv.poses[mv.poses.length - 1] : null; f.vx = f.vy = 0; f.airAtk = null;
+  dust(f.x, f.y, mv.crash && on ? 14 : 3);
+  if (mv.crash && on){ shake = Math.max(shake, 4); FX.sfx('heavy', 6); if (f.isPlayer) FX.buzz(30); }
 }
 function checkHits(att, mv, override){
   for (const t of fighters){
@@ -734,6 +753,8 @@ function spark(x, y, z, col, n){ for (let k = 0; k < n; k++){ const a = rand(0, 
 function dust(x, y, n){ for (let k = 0; k < n; k++) particles.push({ x:x + rand(-6, 6), y, z:1, vx:rand(-0.8, 0.8), vy:0, vz:rand(0.2, 0.8), life:irand(12, 20), col:'#b8a8a0', s:2 }); }
 
 // ---------- CPU brain ----------
+// not worth a call: a heal with nothing to heal, or nobody he can reach right now
+const callWorth = f => !assists.some(a => a.caller === f) && (WIVES[f.def.id].kind !== 'heal' || f.hp < f.maxHp * 0.85) && foesOf(f).some(hittable);
 function updateAI(f){
   const ai = f.ai; f.mx = 0; f.my = 0;
   if (ai.queue.length && --ai.qt <= 0){ press(f, ai.queue.shift()); ai.qt = 7; }
@@ -775,6 +796,9 @@ function updateAI(f){
     }
   }
   if (!canAct(f)) return;
+  // A full meter gets used from wherever he stands. (Until 12-22 he only called while toe to toe with his target and
+  // then only one time in three, so on Normal he sat on it for 10 s on average and never used a third of them.)
+  if (f.meter >= 100 && WIVES[f.def.id] && callWorth(f) && Math.random() < 1 / (D().call * 60 * (assists.some(a => a.caller !== f && !a.caller.isPlayer) ? 2 : 1))){ ai.queue = []; press(f, 'S'); return; }
   if (!ai.goItem && items.length && Math.random() < 0.01){ const it = items.find(i => !i.held && !i.flying && i.z <= 0 && Math.abs(i.x - f.x) < 90); if (it) ai.goItem = it; }
   if (ai.goItem){ const it = ai.goItem;
     if (it.held || it.dead || it.flying){ ai.goItem = null; }
@@ -804,9 +828,7 @@ function updateAI(f){
   if (tDown) return;
   if (ai.engaged && Math.abs(dy) < 7 && adx < range + 10){
     if (Math.random() > aggro){ if (Math.random() < 0.4) ai.retreat = 16; return; }
-    const r = Math.random();
-    if (f.meter >= 100 && WIVES[f.def.id] && r < 0.35) press(f, 'S');
-    else { press(f, 'P'); const cl = chainOf(f).length, n = Math.random() < 0.4 + lvl * 0.2 ? cl - 1 : irand(0, cl - 2); for (let k = 0; k < n; k++) ai.queue.push('P'); ai.qt = 9; }
+    press(f, 'P'); const cl = chainOf(f).length, n = Math.random() < 0.4 + lvl * 0.2 ? cl - 1 : irand(0, cl - 2); for (let k = 0; k < n; k++) ai.queue.push('P'); ai.qt = 9;
   } else if (ai.engaged && Math.abs(dy) < 8 && adx > 56 && adx < 120 && f.dashCd <= 0 && Math.random() < 0.12 + lvl * 0.04){ f.mx = sx; f.my = 0; press(f, 'D'); ai.queue.push('P'); ai.qt = 6; } // dash in with a dash attack
   else if (ai.engaged && Math.abs(dy) < 8 && adx > 36 && adx < 64 && Math.random() < 0.12 + lvl * 0.05){ press(f, 'J'); f.mx = sx; ai.queue.push('P'); ai.qt = 12; }
 }

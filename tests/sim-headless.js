@@ -91,7 +91,7 @@ if (names.includes('juniper')){
   const miss = S(`Object.keys(MOVES).filter(k => MOVES[k].dmg && MOVES[k].r1 > 0 && MOVES[k].z1 > 0).filter(k => { const t = fighters.find(f => f !== player), d = player; t.hitSet = new Set(); d.hp = d.maxHp; d.state = 'idle'; d.invuln = 0; d.z = 0; t.z = 0; t.hulk = 99; d.x = t.x + t.facing * 20; d.y = t.y; checkHits(t, MOVES[k]); t.hulk = 0; return !t.hitSet.has(d); })`);
   ok(!miss.length, `these moves sail over Juniper: ${miss}`);
 }
-// Tina's meter fills slower than everyone else's (Brandon: a longer runway for the piano)
-{ const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'tina', 'only Tina should have a slower meter'); }
+// Tina's and Rachel's meters fill slower than everyone else's (Brandon: a longer runway for the piano, a longer cycle for the ride)
+{ const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'rachel,tina', 'only Rachel and Tina should have a slower meter'); }
 console.log(fails ? `\n${fails} problem(s)` : '\nall headless checks passed');
 process.exit(fails ? 1 : 0);

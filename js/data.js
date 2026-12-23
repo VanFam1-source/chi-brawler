@@ -24,22 +24,22 @@
 //   throwPow = how hard his throws land (damage and distance). stats = POW, SPD, HP, REACH bars on the select screen.
 const FIGHTERS = [
   { id:'brandon', moveset:'rook', name:'BRANDON', tag:'THE ALL-ROUNDER', desc:'5-HIT COMBO: HANDS, THEN KICKS. FAST DASH.',
-    special:'CALL TIFFANY: HEALS YOU', pow:1.0, spd:1.12, hp:185, hw:7, h:36, reachBonus:0, shorts:1,
+    special:'CALL TIFFANY: HEALS YOU', pow:1.0, spd:1.12, hp:171, hw:7, h:36, reachBonus:0, shorts:1,
     chain:['a1','a2','bLow','bMid','bKick'], dashAtk:'dKick', dash:[4.6, 11, 34],
     skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
     headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,4,3,3] },
   { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'FASTEST FEET. 5-HIT COMBO ENDS IN A SPIN KICK.',
-    special:'CALL ERIKA: STUN PILL', pow:1.2, spd:1.18, hp:192, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
+    special:'CALL ERIKA: STUN PILL', pow:1.2, spd:1.18, hp:204, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
     chain:['a1','a2','jKick','jKick2','jSpin'], dashAtk:'dKick', dash:[5.0, 11, 30],
     skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
     headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[3,5,3,2] },
   { id:'drew', moveset:'brick', name:'DREW', tag:'THE LONG ARM', desc:'LONGEST REACH. HIS HAYMAKER BOWLS PEOPLE OVER.',
-    special:'CALL RACHEL: WINE BOTTLES', pow:1.1, spd:0.92, hp:194, hw:10, h:40, reachBonus:7, throwPow:1.5, shorts:1,
+    special:'CALL RACHEL: WINE BOTTLES', pow:1.1, spd:0.92, hp:202, hw:10, h:40, reachBonus:7, throwPow:1.5, shorts:1,
     chain:['h1','h2','dElbow','dHay'], dashAtk:'dLunge', dash:[3.8, 11, 50],
     skin:'#e0a982', hair:'#2a1c14', top:'#1e1e22', pants:'#151518', shoes:'#1e1e22', glove:'#e0a982', accent:'#c8323a', style:'beard',
     headR:5, torso:13, torsoW:11, armU:7, armL:7, armW:5, legU:7, legL:7, legW:5, stats:[5,2,4,5] },
   { id:'brian', moveset:'juno', name:'BRIAN', tag:'THE GRAPPLER', desc:'HARD TO DROP. BEAR HUG SUPLEX. DASH-GRABS. BEARS FAN.',
-    special:'CALL ANDY: HULK BRIAN', pow:1.0, spd:0.85, hp:222, hw:8, h:38, reachBonus:2, poise:1, throwPow:1.3,
+    special:'CALL ANDY: HULK BRIAN', pow:1.0, spd:0.85, hp:208, hw:8, h:38, reachBonus:2, poise:1, throwPow:1.3,
     chain:['h1','h2','rHead','rHug'], dashAtk:'dGrab', grapple:1, dash:[3.8, 11, 46],
     skin:'#f0c8a8', hair:'#7a4a2a', top:'#d06a2a', pants:'#263040', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#ffd447', style:'pony',
     headR:4, torso:11, torsoW:6, armU:6, armL:6, armW:3, legU:8, legL:7, legW:3, stats:[4,1,5,3] },
@@ -55,12 +55,12 @@ const FIGHTERS = [
 //     is a guitar swing with more reach and power for about 5 s (gChain, GUITAR below).
 const NEW_FIGHTERS = [
   { id:'mike', moveset:'rook', name:'MIKE', tag:'THE OLD GLASS CANNON', desc:'LONG REACH, WIDE SWEEPS. FRAGILE, BUT DOUBLE-DASHES BEHIND A SHIELD.',
-    special:'CALL TINA: A SONG THAT HURTS', pow:1.2, spd:1.04, hp:160, hw:7, h:42, reachBonus:4, standin:1,
+    special:'CALL TINA: A SONG THAT HURTS', pow:1.2, spd:1.04, hp:164, hw:7, h:42, reachBonus:4, standin:1,
     chain:['mJab','mLong','mSweep','mWhirl'], dashAtk:'mDashAtk', dash:[4.4, 11, 38], dashCharges:2, dashShield:32,
     skin:'#f0c4a4', hair:'#c8c0b4', top:'#8a2e1c', pants:'#c8b48a', shoes:'#4a3e34', glove:'#f0c4a4', accent:'#141414', style:'short',
     headR:4, torso:13, torsoW:6, armU:8, armL:8, armW:3, legU:9, legL:9, legW:3, stats:[4,4,1,5] },
   { id:'ish', moveset:'brick', name:'ISH', tag:'THE ROCKER', desc:'BALANCED BRAWLER. ROBYN BRINGS HIS GUITAR.',
-    special:'CALL ROBYN: GUITAR SMASH', pow:1.12, spd:0.98, hp:200, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
+    special:'CALL ROBYN: GUITAR SMASH', pow:1.12, spd:0.98, hp:205, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
     chain:['h1','h2','iHook','iUpper'], gChain:['gSwing','gSwing2','gSmash'], dashAtk:'iCharge', dash:[4.0, 11, 44],
     skin:'#c08a64', hair:'#16110e', top:'#33407e', pants:'#2c2c3a', shoes:'#101010', glove:'#c08a64', accent:'#3a4a8a', style:'beard',
     headR:5, torso:12, torsoW:11, armU:7, armL:6, armW:5, legU:7, legL:6, legW:5, stats:[4,3,4,3] },
@@ -80,7 +80,7 @@ if (ROSTER6) NEW_FIGHTERS.forEach(d => FIGHTERS.push(d));
 // Styles, names and every number are Claude's guesses, tuned with tests/fight-sim.js. herOwn:1 marks them as the wives.
 const WIFE_FIGHTERS = [
   { id:'tiffany', herOwn:1, moveset:'rook', name:'TIFFANY', tag:'THE HURRICANE', desc:'LEFT, RIGHT, LOW KICK, HIGH KICK. HAIR WHIP BEHIND HER.',
-    special:'BRANDON: THE KISS', pow:1.02, spd:1.14, hp:186, hw:7, h:30, reachBonus:0,
+    special:'BRANDON: THE KISS', pow:1.02, spd:1.14, hp:170, hw:7, h:30, reachBonus:0,
     chain:['a1','a2','bLow','tHigh'], backAtk:'wWhip', dashAtk:'dKick', dash:[4.7, 11, 34],
     skin:'#f0c4a0', hair:'#e0b04a', top:'#b0486a', pants:'#2a3040', shoes:'#e8e8e8', glove:'#f0c4a0', accent:'#ff8ac8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,4,3,3] },
@@ -90,12 +90,12 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#9a6a3a', top:'#4a4a34', pants:'#3a6a9a', shoes:'#6a3a20', glove:'#f0c4a0', accent:'#c8643a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,5,2,3] },
   { id:'rachel', herOwn:1, moveset:'brick', name:'RACHEL', tag:'THE LAST CALL', desc:'KEEPS HER DISTANCE. THE WINE BOTTLE HAS REACH.',
-    special:'DREW: THE SHOULDER RIDE', pow:1.05, spd:1.0, hp:186, hw:7, h:30, reachBonus:3, throwPow:1.3,
+    special:'DREW: THE SHOULDER RIDE', charge:0.8, pow:1.05, spd:1.0, hp:200, hw:7, h:30, reachBonus:3, throwPow:1.3,
     chain:['a1','h2','rSplash','wBottle'], dashAtk:'rRam', dash:[4.3, 11, 40],
     skin:'#f0c4a0', hair:'#9a6a3a', top:'#7a1c34', pants:'#5a8ac0', shoes:'#1e1e22', glove:'#f0c4a0', accent:'#b0203a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[4,3,3,5] },
   { id:'andy', herOwn:1, moveset:'juno', name:'ANDY', tag:'THE POWER SOURCE', desc:'HARD TO DROP. GLOWING PALM BLAST SENDS THEM FLYING.',
-    special:'BRIAN: THE POWER LIFT', pow:0.98, spd:0.94, hp:184, hw:7, h:30, reachBonus:1, poise:1,
+    special:'BRIAN: THE POWER LIFT', pow:0.98, spd:0.94, hp:166, hw:7, h:30, reachBonus:1, poise:1,
     chain:['h1','h2','aUpper','wGlow'], dashAtk:'aPalms', dash:[4.0, 11, 44],
     skin:'#f0c4a0', hair:'#a03a1c', top:'#5f7a34', pants:'#5a8ac0', shoes:'#c89a6a', glove:'#f0c4a0', accent:'#9aff6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,2,5,3] },
@@ -106,7 +106,7 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#a8824a', top:'#3a5a8a', pants:'#7a2440', shoes:'#1e1e22', glove:'#f0c4a0', accent:'#ff9ad8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,3,3,4] },
   { id:'robyn', herOwn:1, moveset:'brick', name:'ROBYN', tag:'THE HEADLINER', desc:'KEEPS HER OWN GUITAR. IT BOWLS PEOPLE OVER.',
-    special:'ISH: THE ENCORE', pow:1.06, spd:0.98, hp:184, hw:7, h:30, reachBonus:1, throwPow:1.2,
+    special:'ISH: THE ENCORE', pow:1.06, spd:0.98, hp:194, hw:7, h:30, reachBonus:1, throwPow:1.2,
     chain:['h1','h2','yChop','wGuitar'], dashAtk:'yKnees', dash:[4.1, 11, 42],
     skin:'#f0c4a0', hair:'#c0301c', top:'#8a2a1c', pants:'#24405e', shoes:'#101010', glove:'#f0c4a0', accent:'#ff7a3a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,3,3,4] },
@@ -122,12 +122,12 @@ const ROSTER14 = ROSTER6 && !(typeof CB_NOWIVES !== 'undefined' && CB_NOWIVES);
 //     Her special: Trent in his visor blasts the whole lane (WIVES kind 'blast'). The stealth rules are Claude's guess.
 const DUO_FIGHTERS = [
   { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A LIGHTNING STRAIGHT RIGHT.',
-    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:195, hw:7, h:40, reachBonus:1, standin:1,
+    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:189, hw:7, h:40, reachBonus:1, standin:1,
     chain:['t1','t2','tBody','tHook','tBurst'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
     skin:'#f0c8a8', hair:'#8a5e3a', top:'#1f5a3c', pants:'#7aa6d0', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#4a6ad8', style:'short',
     headR:4, torso:12, torsoW:7, armU:7, armL:6, armW:3, legU:8, legL:8, legW:4, stats:[3,4,3,3] },
   { id:'lacey', herOwn:1, moveset:'vex', name:'LACEY', tag:'NOW YOU SEE HER', desc:'KICKS AND FLIPS. DASH TO VANISH, THEN AMBUSH.',
-    special:'CALL TRENT: OPTIC BLAST', pow:1.0, spd:1.2, hp:140, hw:7, h:32, reachBonus:0, standin:1,
+    special:'CALL TRENT: OPTIC BLAST', pow:1.0, spd:1.2, hp:152, hw:7, h:32, reachBonus:0, standin:1,
     chain:['lSweep','lSide','lHigh','lAxe','lFlash'], dashAtk:'lDive', dash:[4.9, 14, 34], flipDash:1, stealth:100,
     skin:'#f4d0b8', hair:'#6a4028', top:'#7a1c2c', pants:'#15151c', shoes:'#101014', glove:'#15151c', accent:'#ff5a6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,2,3] },
@@ -163,6 +163,8 @@ const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['
 // ============================================================
 //  MOVES
 // ============================================================
+// whose jump attack is whose (by id, so goons built from a friend's stats don't inherit it); the art is frames ja0..ja3
+const AIR_MOVES = { brandon:'jTornado', drew:'jSledge', brian:'jSplash', mike:'jJavelin', ish:'jStage', trent:'jFlurry', lacey:'jButterfly' };
 // su = startup frames, ac = active, rc = recovery, r0..r1 = reach in front, z0..z1 = hit height
 const MOVES = {
   p1:{su:4, ac:3, rc:9, dmg:4, r0:4, r1:20, z0:16, z1:32, kb:0.9, stun:15, poses:['jab0','jab1','jab0'], next:'p2', sfx:'hit'},
@@ -225,7 +227,7 @@ const MOVES = {
   yKnees:{su:2, ac:9, rc:16, dmg:7, r0:0, r1:25, z0:0, z1:22, depth:13, kb:2.2, launch:2.6, down:1, heavy:1, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
   // the couples' specials (sim.js duoTick). sure:1 = gets past dash shields and Julio's poise
   kiss:{breaks:1, dmg:7, kb:2.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
-  ride:{dmg:16, kb:4.4, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
+  ride:{free:1, dmg:16, kb:4.4, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
   bounce:{dmg:12, kb:4.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1}, // what you get for punching lumberjack Julio
   ball:{dmg:18, kb:3.6, launch:3.4, down:1, heavy:1, sfx:'heavy', sure:1},
   piano:{breaks:1, dmg:24, kb:2.4, launch:3.6, down:1, heavy:1, sfx:'ko', sure:1, daze:170}, // one target; daze = ticks he stays stunned once he's back up
@@ -267,7 +269,18 @@ const MOVES = {
   // dash attacks: ATTACK during a dash
   dKick:{su:2, ac:7, rc:14, dmg:7, r0:2, r1:26, z0:6, z1:30, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','kick0'], sfx:'heavy', keepDash:1},
   dGrab:{su:2, ac:7, rc:16, dmg:0, r0:0, r1:22, z0:4, z1:34, poses:['dgrab','dgrab','jab0'], sfx:'hit', keepDash:1, grab:1},
-  ja:{dmg:7, r0:2, r1:20, z0:-4, z1:22, kb:1.5, stun:18, sfx:'hit'},
+  ja:{dmg:7, r0:2, r1:20, z0:-4, z1:22, kb:1.5, stun:18, sfx:'hit'}, // jump attack for anyone without his own below
+  // ---- jumping attacks (Brandon picked each from two drawn options, 2026-12-22). ATTACK in the air. ----
+  // su/ac count from the button press; the hit stays out until ac runs out or he lands. poses = wind-up, hit(s), landing.
+  // dive:[forward, up] = the push he gets as the hit starts. float = slowest he falls while hitting. multi = ticks between hits,
+  // last = what the final hit adds. land = ticks he needs to recover on the ground. crash = shakes the street if he lands mid-hit.
+  jTornado:{su:4, ac:12, dmg:8, r0:-14, r1:25, z0:-4, z1:32, depth:13, kb:2.4, launch:2.2, down:1, heavy:1, land:9, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jSledge:{su:8, ac:22, dmg:12, r0:0, r1:22, z0:-10, z1:32, kb:2.2, launch:2.6, down:1, heavy:1, land:17, dive:[1.0, -1.6], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jSplash:{su:7, ac:46, dmg:13, r0:-12, r1:17, z0:-8, z1:18, depth:15, kb:1.6, launch:2.0, down:1, heavy:1, land:26, dive:[1.7, 0.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jJavelin:{su:5, ac:30, dmg:8, r0:0, r1:27, z0:-4, z1:20, kb:2.8, launch:2.2, down:1, heavy:1, land:13, dive:[4.4, -2.2], poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jStage:{su:6, ac:40, dmg:9, r0:-10, r1:22, z0:0, z1:26, kb:3.0, launch:2.4, down:1, heavy:1, land:15, dive:[3.6, 1.0], poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jFlurry:{su:2, ac:15, dmg:3, r0:2, r1:23, z0:-10, z1:30, kb:0.5, stun:20, multi:5, last:{ dmg:4, kb:2.4, launch:2.0, down:1, heavy:1 }, float:-0.5, land:4, poses:['ja1','ja1','ja2','ja3','land'], sfx:'hit'},
+  jButterfly:{su:4, ac:14, dmg:4, r0:-12, r1:26, z0:-6, z1:26, depth:13, kb:0.5, stun:20, multi:7, last:{ kb:2.6, launch:2.2, down:1, heavy:1 }, float:-0.8, land:7, poses:['ja1','ja2','ja2','ja3'], sfx:'hit'},
   // breaks:1 = stuns lumberjack Julio into dropping Erika (Brandon: a pizza, or a special that stuns)
   pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'},
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on

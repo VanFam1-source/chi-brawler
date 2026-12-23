@@ -241,6 +241,7 @@ const ARTPOSE = {
   lowkw:['kwind'], roundw:['kwind'], axew:['kwind'], flashw:['kwind', -0.3], flash2:['kick', -1.2], cart1:['kneel'], cart2:['kneel'], sneak:['stance2'],
   body:['punch', 0.22, 3], tuck:['kneel'], axe:['kick', 0.25], flash:['kick', -0.7], // Trent's body shot, Lacey's flips, until their signature sheets are in
   shake0:['shake0'], shake1:['shake1'], snarl0:['snarl'], snarl1:['snarl2'], rwalk0:['rwalk1'], rwalk1:['rwalk2'], rwalk2:['rwalk3'], rwalk3:['rwalk4'], // Juniper, bristling
+  ja1:['kwind'], ja2:['flykick'], ja3:['kneel'], // jump attacks: only where the ja frames are missing (Hulk Brian, Ish with the guitar)
   sigw:['pwind', -0.1], sig:['punch', 0.12], // the wives' own finishers, until a wife's signature sheet is in
   // Ish with the guitar: art/ishguitar.png uses its base frames this way (agreed with the art thread)
   gwind:['pwind'], gswing:['punch'], gback:['pback'], graise:['kwind'], gsmash:['kick'],
@@ -262,6 +263,7 @@ const ARTPOSE_HI = {
   lowkw:['lowkw'], roundw:['roundw'], axew:['axew'], flashw:['flashw'], flash2:['flash2'], cart1:['cart1'], cart2:['cart2'], sneak:['sneak'],
   longw:['longw'], long:['long'], sweepw:['sweepw'], sweep:['sweep'],
   jump:['air'], jkick:['flykick'], victory:['victory'], call:['phone'],
+  ja1:['ja1'], ja2:['ja2'], ja3:['ja3'], // tools/add_jump.py
   grab:['grab'], carry:['carry'], carrywalk:['carry'], toss:['throw'], splat:['splat'],
 };
 
