@@ -29,6 +29,13 @@ SETS = {
     'wcombo': ['jab', 'cross', 'sigw', 'sig', 'kwind2', 'round', 'dash', 'dashatk'],
     'note': ['note1', 'note2', 'note3', 'note4', 'n5', 'n6', 'n7', 'n8'],
     'react': ['hit2', 'dazed', 'jpunch', 'land', 'idle3', 'intro', 'knock', 'ko'],
+    'reactk': ['hit2', 'dazed', 'jpunch', 'lowk', 'idle3', 'intro', 'knock', 'ko'],  # Tiffany: low kick in place of the landing
+    'reacte': ['hit2', 'dazed', 'jpunch', 'land', 'idle3', 'lift', 'knock', 'ko'],  # Erika: arms overhead, holding rolled-up Julio
+    'ride': ['ridehop', 'ride0', 'ride1', 'ride2', 'ride3', 'ride4', 'rideram', 'ridewin'],  # Rachel on Drew's shoulders
+    'kiss': ['kissrun', 'kisshold', 'kisslean', 'kiss', 'kiss2', 'kisshug', 'kissburst', 'kisswin'],  # Brandon and Tiffany
+    'lift': ['liftscoop', 'liftup', 'lift0', 'lift1', 'lift2', 'lift3', 'lifthit', 'liftwin'],  # Hulk Brian with Andy overhead
+    'ecarry': ['carryscoop', 'carry0', 'carry1', 'carry2', 'carry3', 'carry4', 'carryhit', 'carrywin'],  # lumberjack Julio carrying Erika
+    'ball': ['ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'ballopen', 'balldizzy', 'ballup'],  # Julio curled up and thrown
 }
 # Trent (five punches) and Lacey (kicks and flips): signature sheets
 SETS['tcombo'] = ['jab', 'cross', 'body', 'hook', 'upperw', 'upper', 'dash', 'dashatk']
@@ -38,7 +45,7 @@ SETS['lflip'] = ['lowkw', 'roundw', 'axew', 'flashw', 'flash2', 'cart1', 'cart2'
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
-CENTER_ANCHOR = {'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
+CENTER_ANCHOR = {'ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'balldizzy', 'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
 # frames where the top of the figure is arms/pizza, so anchor on the torso band instead
 BAND_ANCHOR = {'cheer': (0.3, 0.6), 'act1': (0.3, 0.6), 'act2': (0.3, 0.6), 'carry': (0.45, 0.7), 'throw': (0.35, 0.65), 'victory': (0.3, 0.6), 'grab': (0.2, 0.5)}
 

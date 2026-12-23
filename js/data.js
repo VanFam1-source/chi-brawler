@@ -29,7 +29,7 @@ const FIGHTERS = [
     skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
     headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,4,3,3] },
   { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'FASTEST FEET. 5-HIT COMBO ENDS IN A SPIN KICK.',
-    special:'CALL ERIKA: STUN PILL', pow:1.15, spd:1.18, hp:177, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
+    special:'CALL ERIKA: STUN PILL', pow:1.2, spd:1.18, hp:192, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
     chain:['a1','a2','jKick','jKick2','jSpin'], dashAtk:'dKick', dash:[5.0, 11, 30],
     skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
     headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[3,5,3,2] },
@@ -73,45 +73,45 @@ if (ROSTER6) NEW_FIGHTERS.forEach(d => FIGHTERS.push(d));
 // ---------- the wives as fighters (Brandon 2026-12-22, for the New Year's Eve party) ----------
 // They share one art file per wife with the assist sprites (art/tiffany.png holds her run-in frames AND her fight frames).
 // Each fights with the thing she's known for as an assist: the last hit of her combo (sigw/sig frames) is hers alone.
-//   TIFFANY = quick and even, ends in a hair whip that hits both sides.   ERIKA = fastest, ends in a spinning backfist.
-//   RACHEL = long reach, ends in a wine bottle swing.                     ANDY = the bruiser, ends in a glowing palm blast.
+//   TIFFANY = left, right, low kick, high kick (Brandon's combo); a foe sneaking up behind her gets the hair whip.
+//   ERIKA = fastest, axe kick into a spinning backfist.
+//   RACHEL = long reach, wine in the face, then the bottle.   ANDY = the bruiser, ends in a glowing palm blast.
 //   TINA = keeps people away, ends in a high note that hits a wide area.  ROBYN = heavy hitter, ends in a guitar swing that bowls people over.
 // Styles, names and every number are Claude's guesses, tuned with tests/fight-sim.js. herOwn:1 marks them as the wives.
 const WIFE_FIGHTERS = [
-  { id:'tiffany', herOwn:1, moveset:'rook', name:'TIFFANY', tag:'THE HURRICANE', desc:'QUICK HANDS AND KICKS. HER HAIR WHIP HITS BOTH SIDES.',
-    special:'CALL BRANDON', pow:1.0, spd:1.14, hp:178, hw:7, h:30, reachBonus:0,
-    chain:['a1','a2','bMid','wWhip'], dashAtk:'dKick', dash:[4.7, 11, 34],
+  { id:'tiffany', herOwn:1, moveset:'rook', name:'TIFFANY', tag:'THE HURRICANE', desc:'LEFT, RIGHT, LOW KICK, HIGH KICK. HAIR WHIP BEHIND HER.',
+    special:'BRANDON: THE KISS', pow:1.02, spd:1.14, hp:186, hw:7, h:30, reachBonus:0,
+    chain:['a1','a2','bLow','tHigh'], backAtk:'wWhip', dashAtk:'dKick', dash:[4.7, 11, 34],
     skin:'#f0c4a0', hair:'#e0b04a', top:'#b0486a', pants:'#2a3040', shoes:'#e8e8e8', glove:'#f0c4a0', accent:'#ff8ac8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,4,3,3] },
   { id:'erika', herOwn:1, moveset:'vex', name:'ERIKA', tag:'THE QUICK FIX', desc:'FASTEST OF ALL. 5-HIT COMBO, SPINNING BACKFIST.',
-    special:'CALL JULIO', pow:1.0, spd:1.22, hp:166, hw:7, h:30, reachBonus:0,
-    chain:['a1','a2','a1','jKick','wBack'], dashAtk:'dKick', dash:[5.0, 11, 28],
+    special:'JULIO: THE CANNONBALL', pow:1.16, spd:1.22, hp:190, hw:7, h:30, reachBonus:0,
+    chain:['a1','a2','a1','eAxe','wBack'], dashAtk:'eSlide', dash:[5.0, 11, 28],
     skin:'#f0c4a0', hair:'#5a3620', top:'#1f8a86', pants:'#2f4f86', shoes:'#c8c8c8', glove:'#f0c4a0', accent:'#5fd6c8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,5,2,3] },
   { id:'rachel', herOwn:1, moveset:'brick', name:'RACHEL', tag:'THE LAST CALL', desc:'KEEPS HER DISTANCE. THE WINE BOTTLE HAS REACH.',
-    special:'CALL DREW', pow:1.05, spd:1.0, hp:180, hw:7, h:30, reachBonus:3, throwPow:1.3,
-    chain:['a1','h2','bMid','wBottle'], dashAtk:'dKick', dash:[4.3, 11, 40],
+    special:'DREW: THE SHOULDER RIDE', pow:1.05, spd:1.0, hp:186, hw:7, h:30, reachBonus:3, throwPow:1.3,
+    chain:['a1','h2','rSplash','wBottle'], dashAtk:'rRam', dash:[4.3, 11, 40],
     skin:'#f0c4a0', hair:'#9a6a3a', top:'#7a1c34', pants:'#5a8ac0', shoes:'#1e1e22', glove:'#f0c4a0', accent:'#b0203a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[4,3,3,5] },
   { id:'andy', herOwn:1, moveset:'juno', name:'ANDY', tag:'THE POWER SOURCE', desc:'HARD TO DROP. GLOWING PALM BLAST SENDS THEM FLYING.',
-    special:'CALL BRIAN', pow:1.05, spd:0.94, hp:204, hw:7, h:30, reachBonus:1, poise:1,
-    chain:['h1','h2','wGlow'], dashAtk:'iCharge', dash:[4.0, 11, 44],
+    special:'BRIAN: THE POWER LIFT', pow:0.98, spd:0.94, hp:184, hw:7, h:30, reachBonus:1, poise:1,
+    chain:['h1','h2','aUpper','wGlow'], dashAtk:'aPalms', dash:[4.0, 11, 44],
     skin:'#f0c4a0', hair:'#a03a1c', top:'#5f7a34', pants:'#5a8ac0', shoes:'#c89a6a', glove:'#f0c4a0', accent:'#9aff6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,2,5,3] },
   { id:'tina', herOwn:1, moveset:'rook', name:'TINA', tag:'THE HIGH NOTE', desc:'HER VOICE CLEARS THE ROOM. WIDE HITS, GENTLE HANDS.',
-    special:'CALL MIKE', pow:1.05, spd:1.02, hp:182, hw:7, h:30, reachBonus:1,
-    chain:['a1','a2','wNote'], dashAtk:'dKick', dash:[4.4, 11, 38],
+    special:'CALL MIKE', pow:1.2, spd:1.02, hp:206, hw:7, h:30, reachBonus:1,
+    chain:['a1','a2','tWhip','wNote'], dashAtk:'tTwirl', dash:[4.4, 11, 38],
     skin:'#f0c4a0', hair:'#a8824a', top:'#3a5a8a', pants:'#7a2440', shoes:'#1e1e22', glove:'#f0c4a0', accent:'#ff9ad8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,3,3,4] },
   { id:'robyn', herOwn:1, moveset:'brick', name:'ROBYN', tag:'THE HEADLINER', desc:'KEEPS HER OWN GUITAR. IT BOWLS PEOPLE OVER.',
-    special:'CALL ISH', pow:1.1, spd:0.98, hp:188, hw:7, h:30, reachBonus:1, throwPow:1.2,
-    chain:['h1','h2','bMid','wGuitar'], dashAtk:'dKick', dash:[4.1, 11, 42],
+    special:'CALL ISH', pow:1.12, spd:0.98, hp:194, hw:7, h:30, reachBonus:1, throwPow:1.2,
+    chain:['h1','h2','yChop','wGuitar'], dashAtk:'yKnees', dash:[4.1, 11, 42],
     skin:'#f0c4a0', hair:'#c0301c', top:'#8a2a1c', pants:'#24405e', shoes:'#101010', glove:'#f0c4a0', accent:'#ff7a3a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,3,3,4] },
 ];
-// The wives stay hidden until their art is in: only CB_WIVES (?wives in the link, or a test) adds them.
-const ROSTER12 = ROSTER6 && typeof CB_WIVES !== 'undefined' && !!CB_WIVES;
-if (ROSTER12) WIFE_FIGHTERS.forEach(d => FIGHTERS.push(d));
+// Joined the roster 2026-12-22. CB_NOWIVES (tests only) leaves them out.
+const ROSTER14 = ROSTER6 && !(typeof CB_NOWIVES !== 'undefined' && CB_NOWIVES);
 
 // ---------- TRENT and LACEY (Brandon 2026-12-22, for the New Year's Eve party): each is the other's summon ----------
 //   TRENT = Brandon's kind of all-rounder, but all hands: a five-punch combo (jab, cross, body shot, hook, uppercut).
@@ -121,7 +121,7 @@ if (ROSTER12) WIFE_FIGHTERS.forEach(d => FIGHTERS.push(d));
 //     Her special: Trent in his visor blasts the whole lane (WIVES kind 'blast'). The stealth rules are Claude's guess.
 const DUO_FIGHTERS = [
   { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A BIG UPPERCUT.',
-    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:191, hw:7, h:40, reachBonus:1, standin:1,
+    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:195, hw:7, h:40, reachBonus:1, standin:1,
     chain:['t1','t2','tBody','tHook','tUpper'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
     skin:'#f0c8a8', hair:'#8a5e3a', top:'#1f5a3c', pants:'#7aa6d0', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#4a6ad8', style:'short',
     headR:4, torso:12, torsoW:7, armU:7, armL:6, armW:3, legU:8, legL:8, legW:4, stats:[3,4,3,3] },
@@ -131,7 +131,8 @@ const DUO_FIGHTERS = [
     skin:'#f4d0b8', hair:'#6a4028', top:'#7a1c2c', pants:'#15151c', shoes:'#101014', glove:'#15151c', accent:'#ff5a6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,2,3] },
 ];
-if (ROSTER6) DUO_FIGHTERS.forEach(d => FIGHTERS.push(d));
+// select-screen order: the husbands and Trent on the top row, each wife right under hers, Lacey last
+if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1]);
 
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
 const GOONS = [
@@ -195,6 +196,23 @@ const MOVES = {
   wGlow:{su:10, ac:5, rc:20, dmg:15, r0:4, r1:30, z0:8, z1:40, kb:5.0, launch:3.0, down:1, heavy:1, ender:1, fx:'glow', poses:['sigw','sig','sig'], sfx:'heavy', lunge:0.6},
   wNote:{su:10, ac:8, rc:20, dmg:10, r0:-6, r1:46, z0:0, z1:46, depth:22, kb:3.4, launch:2.4, down:1, heavy:1, ender:1, fx:'note', poses:['sigw','sig','sig'], sfx:'heavy'},
   wGuitar:{su:9, ac:5, rc:22, dmg:14, r0:2, r1:32, z0:6, z1:42, kb:4.4, launch:2.4, down:1, heavy:1, ender:1, bowl:1, poses:['sigw','sig','sig'], sfx:'heavy', lunge:0.6},
+  // their other signature hits: the one before the finisher (kwind2/round frames) and the dash attack (dashatk)
+  tHigh:{su:6, ac:4, rc:17, dmg:11, r0:4, r1:28, z0:10, z1:44, kb:3.4, launch:3.2, down:1, heavy:1, ender:1, poses:['kick0','kick1','kick1'], sfx:'heavy', lunge:0.8},
+  eAxe:{su:5, ac:3, rc:11, dmg:5, r0:4, r1:25, z0:0, z1:38, kb:0.6, stun:21, poses:['kick0','kick1','kick0'], sfx:'hit', lunge:0.5},
+  eSlide:{su:2, ac:9, rc:14, dmg:7, r0:2, r1:29, z0:0, z1:16, kb:2.0, launch:2.8, down:1, heavy:1, poses:['dkick','dkick','kick0'], sfx:'heavy', keepDash:1},
+  rSplash:{su:6, ac:4, rc:12, dmg:5, r0:4, r1:33, z0:8, z1:40, depth:14, kb:0.6, stun:26, fx:'splash', poses:['kick0','kick1','kick0'], sfx:'hit'},
+  rRam:{su:2, ac:7, rc:16, dmg:8, r0:2, r1:31, z0:10, z1:34, kb:2.8, launch:2.2, down:1, heavy:1, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
+  aUpper:{su:7, ac:4, rc:13, dmg:8, r0:2, r1:22, z0:10, z1:46, kb:0.6, stun:26, fx:'rise', poses:['kick0','kick1','kick0'], sfx:'heavy'},
+  aPalms:{su:2, ac:7, rc:16, dmg:8, r0:2, r1:26, z0:10, z1:36, kb:3.4, launch:2.0, down:1, heavy:1, fx:'glow', poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
+  tWhip:{su:6, ac:4, rc:12, dmg:5, r0:4, r1:33, z0:8, z1:38, kb:0.6, stun:24, poses:['kick0','kick1','kick0'], sfx:'hit'},
+  tTwirl:{su:2, ac:8, rc:15, dmg:7, r0:-22, r1:24, z0:8, z1:38, depth:14, kb:2.6, launch:2.2, down:1, heavy:1, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
+  yChop:{su:8, ac:4, rc:13, dmg:8, r0:2, r1:28, z0:0, z1:46, kb:0.6, stun:26, poses:['kick0','kick1','kick0'], sfx:'heavy'},
+  yKnees:{su:2, ac:9, rc:16, dmg:7, r0:0, r1:25, z0:0, z1:22, depth:13, kb:2.2, launch:2.6, down:1, heavy:1, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
+  // the couples' specials (sim.js duoTick). sure:1 = gets past dash shields and Julio's poise
+  kiss:{dmg:7, kb:2.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
+  ride:{dmg:16, kb:4.4, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
+  bounce:{dmg:12, kb:4.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1}, // what you get for punching lumberjack Julio
+  ball:{dmg:18, kb:3.6, launch:3.4, down:1, heavy:1, sfx:'heavy', sure:1},
   // Trent: five punches, the last one a rising uppercut
   t1:{su:3, ac:3, rc:9, dmg:4, r0:4, r1:21, z0:16, z1:34, kb:0.6, stun:18, poses:['jabw','jab1','jabw'], sfx:'hit'},
   t2:{su:3, ac:3, rc:10, dmg:4, r0:4, r1:22, z0:16, z1:34, kb:0.6, stun:18, poses:['cross0','cross1','jabw'], sfx:'hit', lunge:0.3},
@@ -267,11 +285,18 @@ const WIVES = {
   // Trent and Lacey call each other. id = the summon art (visor on / card in hand); alt = their fighter art until it's in.
   trent:  { id:'laceyace',   alt:'lacey', name:'LACEY', kind:'cards', col:'#ff5a6a', cards:5, most:3 },
   lacey:  { id:'trentvisor', alt:'trent', name:'TRENT', kind:'blast', col:'#ffd83a', dur:44 },
-  // STAND-IN until Brandon picks how the husbands help: he runs in, a crosshair locks on, he lands one big punch and leaves.
-  tiffany:{ id:'brandon', name:'BRANDON', kind:'tag', col:'#7fb0ff' },
-  erika:  { id:'julio',   name:'JULIO',   kind:'tag', col:'#5fc0f0' },
-  rachel: { id:'drew',    name:'DREW',    kind:'tag', col:'#ff6a6a' },
-  andy:   { id:'brian',   name:'BRIAN',   kind:'tag', col:'#ff9a4a' },
+  // The couples' specials, as Brandon described them on 2026-12-22 (seconds are his where he gave them; 60 ticks = 1 s):
+  //   kiss = spotlight, they lock hands and kiss, a big heart blasts out: she heals a little, everyone else is floored for 1.5 s.
+  //   ball = Erika picks up Julio, curled into a ball, and throws him.
+  //   carry = lumberjack Julio picks Erika up: safe for 4 s, and whoever punches him bounces off and gets hurt.
+  //     (It replaces 'ball' the same night; Erika switches over when art/ericarry.png lands. The ball art and rules stay.)
+  //   ride = she hops on Drew's shoulders: untouchable for 5 s, whoever they bump flies; the first bump hurts most.
+  //   lift = Hulk Brian holds Andy over his head for 3 s: every hit he takes heals her instead.
+  // Tina and Robyn still have the STAND-IN ('tag'): he runs in, a crosshair locks on, he lands one big punch and leaves.
+  tiffany:{ id:'brandon', name:'BRANDON', kind:'kiss', art:'tifkiss', heal:0.1, floor:90, col:'#7fb0ff' },
+  erika:  { id:'julio',   name:'JULIO',   kind:'ball', art:'julioball', col:'#5fc0f0' },
+  rachel: { id:'drew',    name:'DREW',    kind:'ride', art:'rachelride', dur:300, taper:[1, 0.6, 0.42, 0.3, 0.25], col:'#ff6a6a' },
+  andy:   { id:'brian',   name:'BRIAN',   kind:'lift', art:'andylift', dur:180, col:'#ff9a4a' },
   tina:   { id:'mike',    name:'MIKE',    kind:'tag', col:'#ff8a6a' },
   robyn:  { id:'ish',     name:'ISH',     kind:'tag', col:'#8a9aff' },
 };

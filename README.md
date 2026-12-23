@@ -6,7 +6,7 @@ Controls: one ATTACK button runs your fighter's combo (the last hit sends them f
 (up and down too), JUMP, SPEC calls your wife when the bar is full. Keyboard: arrows move, Z/J attack, X/K/Shift dash,
 Space jump, L/V special. Difficulty (EASY/NORMAL/HARD) is on the fighter screen.
 The original punch + kick version is kept at `/classic/` (its own `classic/js/`, shares `art/`).
-The six-fighter test roster (Mike and Ish added, on code-drawn stand-in art until their sprites land) is at `/six/`. Fights stay four at a time: you plus three drawn at random from the other five.
+The roster is fourteen: the six friends, their wives, and Trent and Lacey. Fights stay four at a time: you plus three drawn at random from the rest.
 
 Play it: open the GitHub Pages link for this repo on your phone, turn it sideways.
 
@@ -72,7 +72,7 @@ the empty spots. The whole arena shows at once on the big screen.
 
 ## Checks
 
-- `node tests/fight-sim.js 1000` plays computer-only four-way brawls; target 20-30% wins each. Add `--six` for the six-fighter roster, `--size 6` for six at once.
+- `node tests/fight-sim.js 1000` plays computer-only four-way brawls; target 20-30% wins each. Add `--nowives` to leave the wives out, `--size 6` for six at once.
 - `node tests/vs-bot.js 60` pits a scripted stand-in player against the CPUs at each difficulty (how often the CPUs hit you, fight length, win rate).
 - Add `CB_JS=classic/js` in front of a test to run it on the classic build.
 
