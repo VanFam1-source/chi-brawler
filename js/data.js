@@ -29,17 +29,17 @@ const FIGHTERS = [
     skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
     headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,4,3,3] },
   { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'FASTEST FEET. 5-HIT COMBO ENDS IN A SPIN KICK.',
-    special:'CALL ERIKA: STUN PILL', pow:1.15, spd:1.18, hp:168, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
+    special:'CALL ERIKA: STUN PILL', pow:1.15, spd:1.18, hp:172, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
     chain:['a1','a2','jKick','jKick2','jSpin'], dashAtk:'dKick', dash:[5.0, 11, 30],
     skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
     headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[3,5,3,2] },
   { id:'drew', moveset:'brick', name:'DREW', tag:'THE LONG ARM', desc:'LONGEST REACH. HIS HAYMAKER BOWLS PEOPLE OVER.',
-    special:'CALL RACHEL: WINE BOTTLES', pow:1.1, spd:0.92, hp:198, hw:10, h:40, reachBonus:7, throwPow:1.5, shorts:1,
+    special:'CALL RACHEL: WINE BOTTLES', pow:1.1, spd:0.92, hp:194, hw:10, h:40, reachBonus:7, throwPow:1.5, shorts:1,
     chain:['h1','h2','dElbow','dHay'], dashAtk:'dLunge', dash:[3.8, 11, 50],
     skin:'#e0a982', hair:'#2a1c14', top:'#1e1e22', pants:'#151518', shoes:'#1e1e22', glove:'#e0a982', accent:'#c8323a', style:'beard',
     headR:5, torso:13, torsoW:11, armU:7, armL:7, armW:5, legU:7, legL:7, legW:5, stats:[5,2,4,5] },
   { id:'brian', moveset:'juno', name:'BRIAN', tag:'THE GRAPPLER', desc:'HARD TO DROP. BEAR HUG SUPLEX. DASH-GRABS. BEARS FAN.',
-    special:'CALL ANDY: HULK BRIAN', pow:1.0, spd:0.85, hp:216, hw:8, h:38, reachBonus:2, poise:1, throwPow:1.3,
+    special:'CALL ANDY: HULK BRIAN', pow:1.0, spd:0.85, hp:222, hw:8, h:38, reachBonus:2, poise:1, throwPow:1.3,
     chain:['h1','h2','rHead','rHug'], dashAtk:'dGrab', grapple:1, dash:[3.8, 11, 46],
     skin:'#f0c8a8', hair:'#7a4a2a', top:'#d06a2a', pants:'#263040', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#ffd447', style:'pony',
     headR:4, torso:11, torsoW:6, armU:6, armL:6, armW:3, legU:8, legL:7, legW:3, stats:[4,1,5,3] },
@@ -55,12 +55,12 @@ const FIGHTERS = [
 //     is a guitar swing with more reach and power for about 5 s (gChain, GUITAR below).
 const NEW_FIGHTERS = [
   { id:'mike', moveset:'rook', name:'MIKE', tag:'THE OLD GLASS CANNON', desc:'LONG REACH, WIDE SWEEPS. FRAGILE, BUT DOUBLE-DASHES BEHIND A SHIELD.',
-    special:'CALL TINA: A SONG THAT HURTS', pow:1.38, spd:1.04, hp:165, hw:7, h:42, reachBonus:4, standin:1,
+    special:'CALL TINA: A SONG THAT HURTS', pow:1.2, spd:1.04, hp:165, hw:7, h:42, reachBonus:4, standin:1,
     chain:['mJab','mLong','mSweep','mWhirl'], dashAtk:'mDashAtk', dash:[4.4, 11, 38], dashCharges:2, dashShield:32,
     skin:'#f0c4a4', hair:'#c8c0b4', top:'#8a2e1c', pants:'#c8b48a', shoes:'#4a3e34', glove:'#f0c4a4', accent:'#141414', style:'short',
     headR:4, torso:13, torsoW:6, armU:8, armL:8, armW:3, legU:9, legL:9, legW:3, stats:[4,4,1,5] },
   { id:'ish', moveset:'brick', name:'ISH', tag:'THE ROCKER', desc:'BALANCED BRAWLER. ROBYN BRINGS HIS GUITAR.',
-    special:'CALL ROBYN: GUITAR SMASH', pow:1.12, spd:0.98, hp:200, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
+    special:'CALL ROBYN: GUITAR SMASH', pow:1.12, spd:0.98, hp:204, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
     chain:['h1','h2','iHook','iUpper'], gChain:['gSwing','gSwing2','gSmash'], dashAtk:'iCharge', dash:[4.0, 11, 44],
     skin:'#c08a64', hair:'#16110e', top:'#33407e', pants:'#2c2c3a', shoes:'#101010', glove:'#c08a64', accent:'#3a4a8a', style:'beard',
     headR:5, torso:12, torsoW:11, armU:7, armL:6, armW:5, legU:7, legL:6, legW:5, stats:[4,3,4,3] },
@@ -109,8 +109,8 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#c0301c', top:'#8a2a1c', pants:'#24405e', shoes:'#101010', glove:'#f0c4a0', accent:'#ff7a3a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,3,3,4] },
 ];
-// CB_ROSTER6 (tests only) keeps the six friends without the wives.
-const ROSTER12 = ROSTER6 && !(typeof CB_ROSTER6 !== 'undefined' && CB_ROSTER6);
+// The wives stay hidden until their art is in: only CB_WIVES (?wives in the link, or a test) adds them.
+const ROSTER12 = ROSTER6 && typeof CB_WIVES !== 'undefined' && !!CB_WIVES;
 if (ROSTER12) WIFE_FIGHTERS.forEach(d => FIGHTERS.push(d));
 
 // ---------- TRENT and LACEY (Brandon 2026-12-22, for the New Year's Eve party): each is the other's summon ----------
@@ -131,7 +131,7 @@ const DUO_FIGHTERS = [
     skin:'#f4d0b8', hair:'#6a4028', top:'#7a1c2c', pants:'#15151c', shoes:'#101014', glove:'#15151c', accent:'#ff5a6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,2,3] },
 ];
-if (ROSTER12) DUO_FIGHTERS.forEach(d => FIGHTERS.push(d));
+if (ROSTER6) DUO_FIGHTERS.forEach(d => FIGHTERS.push(d));
 
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
 const GOONS = [

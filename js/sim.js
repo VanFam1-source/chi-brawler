@@ -507,7 +507,9 @@ function applyHit(att, t, mv, dirx){
     floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:'TOUGH!', t:-10, col:'#9ad0ff' }); }
   if (t.hp <= 0 || mv.down || t.state === 'jump' || t.z > 0){
     t.state = 'fall'; t.vz = (mv.launch || 2.2) + (t.hp <= 0 ? 1 : 0);
-    if (mv.bowl){ t.thrownBy = att; t.thrownT = 36; t.hitSet = new Set(); floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'STRIKE!', t:-10, col:'#ffd447' }); } // Drew's haymaker: he becomes a bowling ball t.vx = dirx * (mv.kb || 1.6) * (t.hp <= 0 ? 1.4 : 1); t.vy = 0;
+    if (mv.bowl){ t.thrownBy = att; t.thrownT = 36; t.hitSet = new Set(); floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'STRIKE!', t:-10, col:'#ffd447' }); } // Drew's haymaker: he becomes a bowling ball
+    // sent flying sideways (from 12-18 to 12-22 this sat behind the comment above, so knockdowns only popped people straight up)
+    t.vx = dirx * (mv.kb || 1.6) * (t.hp <= 0 ? 1.4 : 1); t.vy = 0;
     if (t.hp <= 0){ FX.sfx('ko'); const alive = fighters.filter(o => o.hp > 0).length; t.place = alive + 1;
       floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:t.def.name + ' IS OUT!', t:-30, col:'#ff6a6a' });
       if (rush && !t.isPlayer){ if (!fighters.some(o => !o.isPlayer && o.hp > 0)) slowmo = 40; } else if (alive <= 1 || t.isPlayer){ slowmo = 70; flashT = 6; } else slowmo = 30; }

@@ -92,7 +92,7 @@ function buildSlip(){
 function portrait(id){
   const c = document.createElement('canvas'), a = ARTIMG[id];
   if (!a){ c.width = c.height = 1; return c; }
-  const [sx, sy, w, h] = a.frames.stance; c.width = w; c.height = h;
+  const [sx, sy, w, h] = a.frames.stance || a.frames.idle; c.width = w; c.height = h;
   const draw = () => c.getContext('2d').drawImage(a.img, sx, sy, w, h, 0, 0, w, h);
   if (a.img.complete && a.img.naturalWidth) draw(); else a.img.addEventListener('load', draw);
   return c;
