@@ -11,8 +11,9 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from process_sheet import key_bg
+from process_sheet import key_bg, hackles
 
+RIDGE = [0.6, 0.55, 0.62, 0.6]  # Juniper: how much of her outline, from the tail, gets raised hackles in each frame
 FLAT = 1.25  # wider than this times its height = lying or flying flat: anchor on the middle, not the head
 
 def cells(path, row):
@@ -34,9 +35,13 @@ def main(path, name, option, scale, left=False):
     src = open('art/frames.js').read(); art = json.loads(src[src.index('{'):src.rindex('}') + 1])
     small = []
     for i, c in enumerate(cells(path, 'AB'.index(option))):
-        y, x = np.nonzero(c[..., 3]); y0, y1, x0, x1 = y.min(), y.max() + 1, x.min(), x.max() + 1
+        y, x = np.nonzero(c[..., 3])
+        if name == 'juniper':
+            weight = x.mean(); c = hackles(c, (x.min(), y.min(), x.max() + 1, y.max() + 1), RIDGE[i]); y, x = np.nonzero(c[..., 3])
+        y0, y1, x0, x1 = y.min(), y.max() + 1, x.min(), x.max() + 1
         top = x[y < y0 + (y1 - y0) * 0.4]
         ax = (x0 + x1) / 2 if x1 - x0 > (y1 - y0) * FLAT else (top.min() + top.max()) / 2
+        if name == 'juniper': ax = weight  # four legs: the middle of her weight, as in process_sheet.py
         im = Image.fromarray(c[y0:y1, x0:x1]).resize((max(1, round((x1 - x0) * scale)), max(1, round((y1 - y0) * scale))), Image.LANCZOS)
         p = np.array(im); p[..., 3] = np.where(p[..., 3] >= 128, 255, 0)
         small.append((f'ja{i}' + ('_L' if left else ''), Image.fromarray(p), round((ax - x0) * scale)))
