@@ -12,7 +12,7 @@
 (() => {
   const KEY = 'cb_fresh', born = performance.now(), tag = r => r.headers.get('etag') || r.headers.get('last-modified');
   const busy = () => performance.now() - born > 10000 || (document.activeElement && document.activeElement.tagName === 'INPUT') ||
-    (typeof mode === 'string' && mode !== 'title' && !/^\/.*\/(couch|bet|betnight)\//.test(location.pathname));
+    (typeof mode === 'string' && mode !== 'title' && !/\/(couch|bet|betnight)\//.test(location.pathname));
   async function changed(u){
     try {
       const had = await fetch(u, { cache:'force-cache' }), now = await fetch(u, { cache:'no-cache' });

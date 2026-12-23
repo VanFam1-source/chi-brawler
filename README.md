@@ -8,7 +8,7 @@ Space jump, L/V special. Difficulty (EASY/NORMAL/HARD) is on the fighter screen.
 The original punch + kick version is kept at `/classic/` (its own `classic/js/`, shares `art/`).
 The roster is fifteen: the six friends, their wives, Trent and Lacey, and Juniper the dog. Fights stay four at a time: you plus three drawn at random from the rest.
 
-Play it: open the GitHub Pages link for this repo on your phone, turn it sideways.
+Play it: https://chib.brandonvan.com on your phone, turned sideways.
 
 The title screen shows one START button over the fighters' feet; it fans out to SOLO (pick a friend, fight), COUCH and BETS. COUCH reads the device: a phone shows JOIN A GAME
 (become a controller), a laptop or TV shows HOST ON TV (`/couch/`). The other way is always right under it. Keyboard: arrows + Z/Enter.
