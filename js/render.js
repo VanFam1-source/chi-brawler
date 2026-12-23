@@ -5,18 +5,18 @@
 // ============================================================
 function poseOf(f){
   switch (f.state){
-    case 'idle': return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
+    case 'idle': if (unseen(f)) return ['sneak', 1]; return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
     case 'walk': return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
-    case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph], 1]; }
+    case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph === 2 && mv.poses[3] && f.t > mv.su + mv.ac + mv.rc * 0.6 ? 3 : ph], 1]; } // an optional 4th pose = the last part of the follow-through
     case 'jump': return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
     case 'land': return ['land', 1];
-    case 'dash': return [f.def.flipDash ? 'tuck' : 'dash', 1];
+    case 'dash': return [f.def.flipDash ? (sideDash(f) ? (f.t > f.def.dash[1] / 2 ? 'cart1' : 'cart2') : 'tuck') : 'dash', 1];
     case 'hurt': return [f.hurtHeavy ? 'hurt2' : 'hurt', 1];
     case 'fall': return [f.vz > 0 || Math.abs(f.vx) > 1.5 ? 'fallup' : 'fall', 1];
     case 'down': return ['down', 1];
     case 'dead': return ['dead', 1];
     case 'getup': return ['getup', 1];
-    case 'victory': return ['victory', 1];
+    case 'victory': return [f.def.win2 && gt % 110 > 60 ? 'win2' : 'victory', 1];
     case 'grab': return ['grab', 1];
     case 'call': return ['call', 1];
     case 'dazed': return ['dazed', 1];
@@ -27,6 +27,7 @@ function poseOf(f){
   return ['idle0', 1];
 }
 // Lacey's flips: how far round she is (0..1 of a turn, forwards) and how high she hops while she spins; the picture only, no rules
+const sideDash = f => Math.abs(f.dashVy) > Math.abs(f.dashVx); // up or down the street: a cartwheel instead of a roll
 function flipOf(f, pose){
   if (!f.def.flipDash) return null;
   const mv = f.mv, up = k => Math.sin(clamp(k, 0, 1) * Math.PI);
@@ -138,7 +139,7 @@ function drawSong(a, c){
     for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (NOTE_PX[r][q]){ ctx.fillStyle = col; ctx.fillRect(nx + q * 2, ny + r * 2, 2, 2); }
   }
 }
-const WIFEPOSE = { run:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), leave:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), act:a => a.t < 14 ? 'act1' : 'act2', cheer:() => 'cheer', aim:a => a.t < AIM_T - 14 ? 'idle' : 'act1' };
+const WIFEPOSE = { run:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), leave:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), act:a => a.t < (a.w.kind === 'cards' ? 1 : 14) ? 'act1' : 'act2', cheer:() => 'cheer', aim:a => a.t < (a.w.kind === 'cards' ? 8 : AIM_T - 14) ? 'idle' : 'act1' };
 // a fighter running in as someone's assist (the husbands): use his fight frames, best one first
 const FIGHTERPOSE = {
   run:a => ['walk' + (Math.floor(a.anim / 5) % 4 + 1), 'stance'], leave:a => ['walk' + (Math.floor(a.anim / 5) % 4 + 1), 'stance'],
@@ -171,7 +172,7 @@ function drawAssist(a, c){
   // Robyn carries Ish's guitar in, until she hands it over
   if (a.w.kind === 'guitar' && !art && (a.state === 'run' || (a.state === 'act' && a.t < 14))){ ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1); ctx.translate(2, 0); drawGuitar('carry', { legU:11, legL:11, torso:19 }); ctx.restore(); }
   if (a.w.kind === 'song') drawSong(a, c);
-  if (a.w.kind === 'cards') drawAce(a, x, y);
+  if (a.w.kind === 'cards') drawAce(a, x, y, art);
   if (a.w.kind === 'blast') drawVisor(a, x, y, art);
   if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - (a.w.kind === 'tag' || a.w.kind === 'blast' ? 92 : a.w.kind === 'cards' ? 104 : 74), a.w.col, 1, 'center');
 }
@@ -188,12 +189,14 @@ function drawCard(x, y, w, h, ace){
   else { ctx.fillStyle = '#e0202e'; ctx.fillRect(l + 1, t + 1, Math.max(1, w - 2), h - 2); }
 }
 // while the foes are being marked she holds a big glowing ace over her head; it bursts into the five she throws
-function drawAce(a, x, y){
-  const up = a.state === 'aim' ? clamp(a.t / 10, 0, 1) : a.state === 'act' && a.t < 6 ? 1 : 0; if (!up) return;
-  const cy = y - 62 - Math.round(up * 18), r = 16 + 3 * Math.sin(gt / 4);
-  ctx.save(); ctx.globalAlpha = 0.35 * up; ctx.fillStyle = '#ff5a6a'; ctx.beginPath(); ctx.arc(x + a.facing * 5, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 0.5 * up; ctx.strokeStyle = '#ffd0d6'; for (let k = 0; k < 6; k++){ const an = gt / 20 + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x + a.facing * 5 + Math.cos(an) * 14, cy + Math.sin(an) * 14); ctx.lineTo(x + a.facing * 5 + Math.cos(an) * (r + 5), cy + Math.sin(an) * (r + 5)); ctx.stroke(); }
-  ctx.restore(); drawCard(x + a.facing * 5, cy, 17, 22, true);
+function drawAce(a, x, y, art){
+  const up = a.state === 'aim' ? clamp((a.t - 6) / 10, 0, 1) : a.state === 'act' && a.t < 6 ? 1 : 0; if (!up) return;
+  // her card sheet has the raised hand at the back edge of the frame; over other art it floats above her head
+  const own = art && ARTIMG[a.w.id] && art.frames.act1, cx = x + a.facing * (own ? 5 - own[4] : 5);
+  const cy = (own ? y - own[3] + 6 : y - 62) - Math.round(up * 18), r = 16 + 3 * Math.sin(gt / 4);
+  ctx.save(); ctx.globalAlpha = 0.35 * up; ctx.fillStyle = '#ff5a6a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.5 * up; ctx.strokeStyle = '#ffd0d6'; for (let k = 0; k < 6; k++){ const an = gt / 20 + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * 14, cy + Math.sin(an) * 14); ctx.lineTo(cx + Math.cos(an) * (r + 5), cy + Math.sin(an) * (r + 5)); ctx.stroke(); }
+  ctx.restore(); drawCard(cx, cy, 17, 22, true);
 }
 // ---------- Trent's visor and optic blast (Lacey's special) ----------
 const eyeOf = (a, art) => { const fr = art && assistFrame(a, art); return fr ? Math.round(fr[3] * 0.885) : 66; };

@@ -33,6 +33,8 @@ SETS = {
 # Trent (five punches) and Lacey (kicks and flips): signature sheets
 SETS['tcombo'] = ['jab', 'cross', 'body', 'hook', 'upperw', 'upper', 'dash', 'dashatk']
 SETS['lcombo'] = ['lowk', 'round', 'kick2', 'tuck', 'axe', 'flash', 'dash', 'dashatk']
+SETS['twind'] = ['jabw', 'crossw', 'bodyw', 'hookw', 'upper2', 'dashw', 'taunt', 'victory2']  # wind-ups and extras
+SETS['lflip'] = ['lowkw', 'roundw', 'axew', 'flashw', 'flash2', 'cart1', 'cart2', 'sneak']
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre

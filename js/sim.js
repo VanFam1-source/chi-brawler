@@ -190,7 +190,7 @@ function cardsTick(a, foes){
     const t = a.marks[Math.floor(Math.random() * a.marks.length)];
     if (!t){ a.shots = a.w.cards; return; }
     const dir = Math.sign(t.x - a.x) || a.facing; a.facing = dir; a.shots++;
-    projectiles.push({ owner:a.caller, kind:'card', x:a.x + dir * 12, y:a.y, z:42, vx:dir * 5, vz:0, t:0, team:a.team, aim:t, n:a.shots }); FX.sfx('whiff');
+    projectiles.push({ owner:a.caller, kind:'card', x:a.x + dir * 20, y:a.y, z:56, vx:dir * 5, vz:0, t:0, team:a.team, aim:t, n:a.shots }); FX.sfx('whiff');
   }
   if (a.shots >= a.w.cards && a.t > a.w.cards * CARD_EVERY + 16){ a.state = 'cheer'; a.t = 0; }
 }
