@@ -92,7 +92,7 @@ function stageThumb(i, w, h){
 function renderStage(){
   const p = stagePages(), rnd = stageSel === 0, show = rnd ? Math.floor(gt / 40) % STAGES.length : stageSel - 1, st = STAGES[show];
   const art = stageArt[show], c = Math.round((Math.sin(gt / 200) * 0.5 + 0.5) * (STAGE_W - W));
-  if (art.painted) ctx.drawImage(art.painted, -c, 0); else { ctx.drawImage(art.far, -Math.round(c * 0.4), 0); ctx.drawImage(art.near, -c, 0); }
+  if (art.painted){ ctx.drawImage(art.painted, -c, 0); drawStageTV(st, c); } else { ctx.drawImage(art.far, -Math.round(c * 0.4), 0); ctx.drawImage(art.near, -c, 0); }
   ctx.fillStyle = 'rgba(11,7,20,.72)'; ctx.fillRect(0, 0, W, 20); ctx.fillStyle = 'rgba(11,7,20,.82)'; ctx.fillRect(0, 92, W, H - 92);
   text('CHOOSE THE STAGE', W / 2, 6, '#fff', 2, 'center');
   button(4, 4, 44, 12, 'BACK', '#3a2a50', stageLeave);

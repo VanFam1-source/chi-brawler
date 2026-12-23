@@ -837,6 +837,8 @@ function updateParticles(){
   for (const f of fighters){ if (f.healGlow > 0) f.healGlow--; if (f.blast > 0) f.blast--; } floaters = floaters.filter(f => f.t < 40);
   // falling snow on the lakefront
   if (STAGES[stageIdx].snow && mode !== 'title' && mode !== 'select' && Math.random() < 0.5) particles.push({ x:cam + rand(-20, W + 20), y:rand(YMIN, YMAX), z:rand(120, 190), vx:rand(-0.3, 0.1), vy:0, vz:-rand(0.25, 0.5), life:400, col: Math.random() < 0.7 ? '#ffffff' : '#cfe6ff', s:1, nog:1, snow:1 });
+  // party confetti
+  if (STAGES[stageIdx].confetti && mode !== 'title' && mode !== 'select' && Math.random() < 0.3) particles.push({ x:cam + rand(-20, W + 20), y:rand(YMIN, YMAX), z:rand(120, 190), vx:rand(-0.2, 0.2), vy:0, vz:-rand(0.3, 0.6), life:400, col:['#ffd447','#ff5a7a','#5fd6ff','#7fe08a','#e8e8f4'][Math.floor(Math.random() * 5)], s:1, nog:1, snow:1 });
   // ambient embers on the temple stage
   if (stageIdx === 3 && mode !== 'title' && mode !== 'select' && Math.random() < 0.3) particles.push({ x:cam + rand(0, W), y:YMAX + 6, z:rand(60, 150), vx:rand(-0.2, 0.3), vy:0, vz:-rand(0.2, 0.6), life:120, col: Math.random() < 0.5 ? '#ff7a1a' : '#ffd447', s:1, nog:0, ember:1 });
 }
