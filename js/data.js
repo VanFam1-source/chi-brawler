@@ -225,7 +225,7 @@ const MOVES = {
   lSweep:{su:3, ac:3, rc:9, dmg:4, r0:2, r1:25, z0:0, z1:14, kb:0.4, stun:20, poses:['lowkw','lowk','lowkw'], sfx:'hit'},
   lSide:{su:3, ac:3, rc:10, dmg:4, r0:4, r1:26, z0:6, z1:28, kb:0.5, stun:20, poses:['roundw','kick1','kick0'], sfx:'hit', lunge:0.4},
   lHigh:{su:4, ac:3, rc:10, dmg:4, r0:4, r1:25, z0:14, z1:38, kb:0.5, stun:22, poses:['kick0','kick2','kick0'], sfx:'hit', lunge:0.4},
-  lAxe:{su:7, ac:4, rc:11, dmg:6, r0:2, r1:26, z0:4, z1:40, kb:0.5, stun:26, poses:['tuck','axe','axe'], sfx:'heavy', lunge:1.2, hop:1},
+  lAxe:{su:7, ac:4, rc:11, dmg:6, r0:2, r1:26, z0:4, z1:40, kb:0.5, stun:26, poses:['tuck','axe','axe'], wind2:'axew', wind2At:5, sfx:'heavy', lunge:1.2, hop:1},
   lFlash:{su:4, ac:5, rc:18, dmg:9, r0:0, r1:25, z0:6, z1:46, kb:3.0, launch:3.4, down:1, heavy:1, ender:1, poses:['flashw','flash','tuck','land'], sfx:'heavy', lunge:0.4, flipBack:2.4, hop:1},
   lDive:{su:2, ac:8, rc:14, dmg:7, r0:2, r1:27, z0:4, z1:32, kb:2.6, launch:2.2, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
