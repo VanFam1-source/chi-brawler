@@ -73,7 +73,7 @@ for (const [what, breaks] of [['p3', false], ['pizza', true], ['pill', true], ['
     updateAI = f => { f.mx = f.my = 0; }; player.meter = 100; press(player, 'S'); for (let i = 0; i < 400 && player.state !== 'duo'; i++) step();`);
   ok(S(`player.state === 'duo' && WIVES.erika.kind === 'carry'`), 'Julio never picked Erika up');
   const r = S(`(() => { for (let i = 0; i < 30; i++) step(); const t = fighters.find(f => !f.isPlayer && f !== player), h0 = player.hp, t0 = t.hp, a = player.duo; t.state = 'attack'; t.invuln = 0;
-    if ('${what}' === 'pizza') pizzaHit(t, player, 1); else applyHit(t, player, MOVES.${what}, 1);
+    if ('${what}' === 'pizza') pizzaHit(t, player, 1); else if ('${what}' === 'pill'){ t.state = 'idle'; projectiles.push({ kind:'pill', owner:t, team:t.team, x:player.x - 14, y:player.y, z:30, vx:3, vy:0, vz:0, t:0 }); for (let i = 0; i < 12; i++) step(); } else applyHit(t, player, MOVES.${what}, 1);
     if (t.state === 'attack') t.state = 'idle'; const out = { duo: player.state === 'duo', hurt: h0 - player.hp, back: t0 - t.hp, bounces: a.bounces || 0 }; let daze = 0; for (let i = 0; i < 260; i++){ step(); if (player.state === 'dazed' || player.state === 'splat') daze++; } out.daze = daze; return out; })()`);
   if (breaks) ok(!r.duo && r.hurt > 0 && r.daze >= 80, `${what} should make Julio drop Erika and daze her: ${JSON.stringify(r)}`);
   else ok(r.duo && !r.hurt && r.back > 0 && r.bounces === 1, `${what} should bounce off Julio: ${JSON.stringify(r)}`);
