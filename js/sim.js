@@ -477,7 +477,7 @@ function foeBehind(f){ const d = o => (o.x - f.x) * f.facing, near = foesOf(f).f
   return near.some(o => d(o) < 0 && d(o) > -30) && !near.some(o => d(o) >= 0 && d(o) < 34); }
 function startMove(f, key){
   const mv = MOVES[key]; f.state = 'attack'; f.mv = mv; f.mvKey = key; f.t = 0; f.hitSet = new Set(); f.vx = 0; f.vy = 0;
-  if (f.def.rage){ if (!(f.rageT > 0)) FX.sfx('growl'); f.rageT = f.def.rage; }
+  bristle(f);
   if (mv.onStart) mv.onStart(f);
   if (mv.armor) { f.invuln = Math.max(f.invuln, mv.su + 4); FX.sfx('special'); flashT = 4; spark(f.x, f.y, f.z + 20, f.def.accent === '#111111' ? '#ffd447' : f.def.accent, 10); }
   else FX.sfx('whiff');
@@ -570,7 +570,7 @@ function updateFighter(f){
       if (f.t >= mv.su + mv.ac + mv.rc){ f.mv = null; f.state = f.z > 0 ? 'jump' : 'idle'; f.airAtk = f.z > 0 ? { done:1, t:99 } : null; }
       break; }
     case 'jump': {
-      if (!f.airAtk && AIR_MOVES[f.def.id] && take(f, 'P')){ if (mx) f.facing = Math.sign(mx); f.airAtk = { t:0, mv:MOVES[AIR_MOVES[f.def.id]] }; f.hitSet = new Set(); FX.sfx('whiff'); }
+      if (!f.airAtk && AIR_MOVES[f.def.id] && take(f, 'P')){ if (mx) f.facing = Math.sign(mx); f.airAtk = { t:0, mv:MOVES[AIR_MOVES[f.def.id]] }; f.hitSet = new Set(); FX.sfx('whiff'); bristle(f); }
       if (f.airAtk && f.airAtk.mv){ airTick(f, onGround); if (onGround) break; }
       else if (!f.airAtk && take(f, 'P')){ f.airAtk = { t:0, pose: f.def.chain && f.def.chain.length > 2 ? 'jkick' : 'jpunch', hits:new Set() }; f.hitSet = new Set(); FX.sfx('whiff'); }
       if (f.airAtk && !f.airAtk.mv && !f.airAtk.done){ f.airAtk.t++; if (f.airAtk.t > 3 && f.airAtk.t < 26) checkHits(f, MOVES.ja); }
@@ -617,6 +617,8 @@ function updateFighter(f){
   if (f.state === 'jump' || f.state === 'fall' || f.state === 'dash') { /* keep momentum */ } else if (f.state !== 'walk' && f.state !== 'attack') { f.vx *= 0.85; f.vy *= 0.7; }
   f.x = clamp(f.x, 12, STAGE_W - 12); f.y = clamp(f.y, YMIN, YMAX);
 }
+// Juniper's hackles go up for a while whenever she attacks
+function bristle(f){ if (f.def.rage){ if (!(f.rageT > 0)) FX.sfx('growl'); f.rageT = f.def.rage; } }
 // one tick of a fighter's own jump attack (AIR_MOVES): wind-up, push, hits, then the landing pose
 function airTick(f, onGround){
   const a = f.airAtk, mv = a.mv; a.t++;
@@ -625,6 +627,7 @@ function airTick(f, onGround){
     if (n === 0 && mv.dive){ f.vx = f.facing * mv.dive[0]; f.vz = mv.dive[1] < 0 ? Math.min(f.vz, 0) + mv.dive[1] : Math.max(f.vz, mv.dive[1]); }
     if (mv.float && f.vz < mv.float) f.vz = mv.float;
     if (mv.multi && n % mv.multi === 0) f.hitSet = new Set();
+    if (mv.sparks && n % 3 === 0) spark(f.x + f.facing * 26, f.y, f.z + f.def.h * 0.55, mv.sparks, 3);
     checkHits(f, mv, mv.last && n >= mv.ac - mv.multi ? mv.last : null);
   }
   if (!onGround || f.state !== 'jump') return; // still up, or a bounce off lumberjack Julio took the jump away

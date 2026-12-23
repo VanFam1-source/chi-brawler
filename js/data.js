@@ -164,7 +164,8 @@ const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['
 //  MOVES
 // ============================================================
 // whose jump attack is whose (by id, so goons built from a friend's stats don't inherit it); the art is frames ja0..ja3
-const AIR_MOVES = { brandon:'jTornado', drew:'jSledge', brian:'jSplash', mike:'jJavelin', ish:'jStage', trent:'jFlurry', lacey:'jButterfly' };
+const AIR_MOVES = { brandon:'jTornado', drew:'jSledge', brian:'jSplash', mike:'jJavelin', ish:'jStage', trent:'jFlurry', lacey:'jButterfly',
+  julio:'jButt', tiffany:'jKnee', erika:'jTwister', rachel:'jBottle', andy:'jHover', tina:'jMic', robyn:'jGuitar', juniper:'jBeast' };
 // su = startup frames, ac = active, rc = recovery, r0..r1 = reach in front, z0..z1 = hit height
 const MOVES = {
   p1:{su:4, ac:3, rc:9, dmg:4, r0:4, r1:20, z0:16, z1:32, kb:0.9, stun:15, poses:['jab0','jab1','jab0'], next:'p2', sfx:'hit'},
@@ -273,7 +274,7 @@ const MOVES = {
   // ---- jumping attacks (Brandon picked each from two drawn options, 2026-12-22). ATTACK in the air. ----
   // su/ac count from the button press; the hit stays out until ac runs out or he lands. poses = wind-up, hit(s), landing.
   // dive:[forward, up] = the push he gets as the hit starts. float = slowest he falls while hitting. multi = ticks between hits,
-  // last = what the final hit adds. land = ticks he needs to recover on the ground. crash = shakes the street if he lands mid-hit.
+  // last = what the final hit adds. land = ticks he needs to recover on the ground. crash = shakes the street if he lands mid-hit. sparks = colour flying off the hands.
   jTornado:{su:4, ac:12, dmg:8, r0:-14, r1:25, z0:-4, z1:32, depth:13, kb:2.4, launch:2.2, down:1, heavy:1, land:9, poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jSledge:{su:8, ac:22, dmg:12, r0:0, r1:22, z0:-10, z1:32, kb:2.2, launch:2.6, down:1, heavy:1, land:17, dive:[1.0, -1.6], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jSplash:{su:7, ac:46, dmg:13, r0:-12, r1:17, z0:-8, z1:18, depth:15, kb:1.6, launch:2.0, down:1, heavy:1, land:26, dive:[1.7, 0.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
@@ -281,6 +282,14 @@ const MOVES = {
   jStage:{su:6, ac:40, dmg:9, r0:-10, r1:22, z0:0, z1:26, kb:3.0, launch:2.4, down:1, heavy:1, land:15, dive:[3.6, 1.0], poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jFlurry:{su:2, ac:15, dmg:3, r0:2, r1:23, z0:-10, z1:30, kb:0.5, stun:20, multi:5, last:{ dmg:4, kb:2.4, launch:2.0, down:1, heavy:1 }, float:-0.5, land:4, poses:['ja1','ja1','ja2','ja3','land'], sfx:'hit'},
   jButterfly:{su:4, ac:14, dmg:4, r0:-12, r1:26, z0:-6, z1:26, depth:13, kb:0.5, stun:20, multi:7, last:{ kb:2.6, launch:2.2, down:1, heavy:1 }, float:-0.8, land:7, poses:['ja1','ja2','ja2','ja3'], sfx:'hit'},
+  jButt:{su:9, ac:40, dmg:11, r0:-13, r1:17, z0:-10, z1:16, depth:14, kb:1.8, launch:2.6, down:1, heavy:1, land:20, dive:[0.6, -3.0], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jKnee:{su:4, ac:14, dmg:9, r0:-2, r1:21, z0:-6, z1:28, kb:2.4, launch:2.8, down:1, heavy:1, land:8, dive:[3.0, 0.9], poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jTwister:{su:5, ac:12, dmg:8, r0:-14, r1:25, z0:-6, z1:28, depth:13, kb:3.0, launch:1.8, down:1, heavy:1, land:7, float:-0.7, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jBottle:{su:7, ac:14, dmg:10, r0:0, r1:25, z0:-12, z1:28, kb:3.0, launch:2.0, down:1, heavy:1, land:11, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jHover:{su:7, ac:24, dmg:2.5, r0:6, r1:34, z0:-24, z1:16, kb:0.4, stun:20, multi:6, last:{ dmg:3.5, kb:2.8, launch:1.8, down:1, heavy:1 }, float:-0.25, sparks:'#9aff6a', land:8, poses:['ja1','ja2','ja3'], sfx:'hit'},
+  jMic:{su:7, ac:14, dmg:9, r0:0, r1:23, z0:-14, z1:28, kb:2.2, launch:2.2, down:1, heavy:1, land:14, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jGuitar:{su:9, ac:22, dmg:12, r0:0, r1:27, z0:-12, z1:32, kb:2.4, launch:2.4, down:1, heavy:1, land:18, dive:[1.0, -1.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jBeast:{su:8, ac:30, dmg:9, r0:0, r1:24, z0:-8, z1:20, kb:2.2, launch:2.0, down:1, heavy:1, land:13, dive:[3.6, -2.2], poses:['ja1','ja2','ja3'], sfx:'heavy'},
   // breaks:1 = stuns lumberjack Julio into dropping Erika (Brandon: a pizza, or a special that stuns)
   pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'},
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on
