@@ -495,6 +495,8 @@ function updateFighter(f){
       }
       if (mv.keepDash && ph < 2){ f.vx = f.dashVx * 0.85; f.vy = f.dashVy * 0.85; } else if (mv.keepDash) f.vy *= 0.7;
       if (mv.grab && ph === 1){ const v = grabTarget(f); if (v){ f.mv = null; if (mv.suplex) suplexFoe(f, v); else throwFoe(f, v); break; } }
+      if (mv.burst && ph < 2) f.dashGhost = 5; // after-images while he shoots forward
+      if (mv.recoil && ph === 2 && f.t > mv.su + mv.ac + 5) f.vx = -f.facing * mv.recoil; // and back out onto his toes
       // Lacey's backflip kick: she springs away from the victim and is gone
       if (mv.flipBack && ph === 2){ if (f.t === mv.su + mv.ac + 1 && f.hitSet.size) goStealth(f); if (f.t < mv.su + mv.ac + 13) f.vx = -f.facing * mv.flipBack; }
       // the combo: ATTACK in the follow-through steps to the next swing, but only if the last one landed
@@ -587,8 +589,8 @@ function applyHit(att, t, mv, dirx){
   const ko = t.hp <= 0;
   if (!mv.aura || ko){ hitStop = Math.max(hitStop, ko ? 16 : clamp(Math.round(3 + dmg * 0.4), 4, 11));
     shake = Math.max(shake, ko ? 7 : mv.heavy ? 3 + dmg * 0.15 : 1.5 + dmg * 0.1); shakeDir = dirx; }
-  // Trent's overhand right: a longer freeze, a harder shake, a ring where the fist lands and dust off the street
-  if (mv.slam){ hitStop = Math.max(hitStop, 13); shake = Math.max(shake, 8); if (att.isPlayer || t.isPlayer) FX.buzz(50);
+  // Trent's burst straight: a crisp freeze, a hard shake, a ring where the fist lands and dust off the street
+  if (mv.slam){ hitStop = Math.max(hitStop, 11); shake = Math.max(shake, 7); if (att.isPlayer || t.isPlayer) FX.buzz(50);
     particles.push({ x:t.x - dirx * 3, y:t.y, z:t.z + t.def.h * 0.7, vx:0, vy:0, vz:0, life:9, col:'#fff2b0', ring:1, nog:1 }); dust(t.x, t.y, 12); }
   spark(t.x - dirx * 3, t.y, t.z + t.def.h * 0.6, mv.heavy || ko ? '#ffd447' : '#ffffff', Math.min(20, (mv.heavy ? 8 : 5) + dmg));
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 4, txt:String(dmg), t:0, col: att.isPlayer ? '#ffd447' : t.isPlayer ? '#ff6a6a' : '#ffffff' });
