@@ -29,7 +29,7 @@ const FIGHTERS = [
     skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
     headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,4,3,3] },
   { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'FASTEST FEET. 5-HIT COMBO ENDS IN A SPIN KICK.',
-    special:'CALL ERIKA: STUN PILL', pow:1.15, spd:1.18, hp:186, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
+    special:'CALL ERIKA: STUN PILL', pow:1.2, spd:1.18, hp:192, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
     chain:['a1','a2','jKick','jKick2','jSpin'], dashAtk:'dKick', dash:[5.0, 11, 30],
     skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
     headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[3,5,3,2] },
@@ -85,7 +85,7 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#e0b04a', top:'#b0486a', pants:'#2a3040', shoes:'#e8e8e8', glove:'#f0c4a0', accent:'#ff8ac8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,4,3,3] },
   { id:'erika', herOwn:1, moveset:'vex', name:'ERIKA', tag:'THE QUICK FIX', desc:'FASTEST OF ALL. 5-HIT COMBO, SPINNING BACKFIST.',
-    special:'JULIO: THE CANNONBALL', pow:1.16, spd:1.22, hp:196, hw:7, h:30, reachBonus:0,
+    special:'JULIO: THE CANNONBALL', pow:1.16, spd:1.22, hp:190, hw:7, h:30, reachBonus:0,
     chain:['a1','a2','a1','eAxe','wBack'], dashAtk:'eSlide', dash:[5.0, 11, 28],
     skin:'#f0c4a0', hair:'#5a3620', top:'#1f8a86', pants:'#2f4f86', shoes:'#c8c8c8', glove:'#f0c4a0', accent:'#5fd6c8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,5,2,3] },
@@ -100,7 +100,7 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#a03a1c', top:'#5f7a34', pants:'#5a8ac0', shoes:'#c89a6a', glove:'#f0c4a0', accent:'#9aff6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,2,5,3] },
   { id:'tina', herOwn:1, moveset:'rook', name:'TINA', tag:'THE HIGH NOTE', desc:'HER VOICE CLEARS THE ROOM. WIDE HITS, GENTLE HANDS.',
-    special:'CALL MIKE', pow:1.2, spd:1.02, hp:212, hw:7, h:30, reachBonus:1,
+    special:'CALL MIKE', pow:1.2, spd:1.02, hp:206, hw:7, h:30, reachBonus:1,
     chain:['a1','a2','tWhip','wNote'], dashAtk:'tTwirl', dash:[4.4, 11, 38],
     skin:'#f0c4a0', hair:'#a8824a', top:'#3a5a8a', pants:'#7a2440', shoes:'#1e1e22', glove:'#f0c4a0', accent:'#ff9ad8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,3,3,4] },
@@ -121,7 +121,7 @@ const ROSTER14 = ROSTER6 && !(typeof CB_NOWIVES !== 'undefined' && CB_NOWIVES);
 //     Her special: Trent in his visor blasts the whole lane (WIVES kind 'blast'). The stealth rules are Claude's guess.
 const DUO_FIGHTERS = [
   { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A BIG UPPERCUT.',
-    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:191, hw:7, h:40, reachBonus:1, standin:1,
+    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:195, hw:7, h:40, reachBonus:1, standin:1,
     chain:['t1','t2','tBody','tHook','tUpper'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
     skin:'#f0c8a8', hair:'#8a5e3a', top:'#1f5a3c', pants:'#7aa6d0', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#4a6ad8', style:'short',
     headR:4, torso:12, torsoW:7, armU:7, armL:6, armW:3, legU:8, legL:8, legW:4, stats:[3,4,3,3] },
@@ -211,6 +211,7 @@ const MOVES = {
   // the couples' specials (sim.js duoTick). sure:1 = gets past dash shields and Julio's poise
   kiss:{dmg:7, kb:2.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
   ride:{dmg:16, kb:4.4, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
+  bounce:{dmg:12, kb:4.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1}, // what you get for punching lumberjack Julio
   ball:{dmg:18, kb:3.6, launch:3.4, down:1, heavy:1, sfx:'heavy', sure:1},
   // Trent: five punches, the last one a rising uppercut
   t1:{su:3, ac:3, rc:9, dmg:4, r0:4, r1:21, z0:16, z1:34, kb:0.6, stun:18, poses:['jabw','jab1','jabw'], sfx:'hit'},
@@ -287,6 +288,8 @@ const WIVES = {
   // The couples' specials, as Brandon described them on 2026-12-22 (seconds are his where he gave them; 60 ticks = 1 s):
   //   kiss = spotlight, they lock hands and kiss, a big heart blasts out: she heals a little, everyone else is floored for 1.5 s.
   //   ball = Erika picks up Julio, curled into a ball, and throws him.
+  //   carry = lumberjack Julio picks Erika up: safe for 4 s, and whoever punches him bounces off and gets hurt.
+  //     (It replaces 'ball' the same night; Erika switches over when art/ericarry.png lands. The ball art and rules stay.)
   //   ride = she hops on Drew's shoulders: untouchable for 5 s, whoever they bump flies; the first bump hurts most.
   //   lift = Hulk Brian holds Andy over his head for 3 s: every hit he takes heals her instead.
   // Tina and Robyn still have the STAND-IN ('tag'): he runs in, a crosshair locks on, he lands one big punch and leaves.

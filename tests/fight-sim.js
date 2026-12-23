@@ -2,8 +2,8 @@
 // same skill, nobody is singled out) with no browser, and reports how often each friend wins.
 // Target from Brandon's plan: every friend wins roughly 20-30% of the time.
 //   node tests/fight-sim.js [fights=1000] [stage=all|0..8] [--json] [--four] [--nowives] [--size 4|6]
-// The roster of six is the default; --four runs the old four friends only. --size sets how many fight at once.
-// With six on the roster and four per fight, each friend sits out a third of the fights, so the table also shows
+// The whole roster is the default; --four runs the old four friends only. --size sets how many fight at once.
+// With more on the roster than fit in a fight, everyone sits some out, so the table also shows
 // wins per fight ENTERED; fair share there is 1 / size (25% in a four-way fight, 16.7% in a six-way fight).
 // Places fighters the way the real computer-only fights do (betting mode; couch mode uses the same corners):
 // startSim deals each friend a random one of four equal corners (EVEN_SPAWNS) with the whole arena on screen.

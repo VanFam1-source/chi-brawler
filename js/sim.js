@@ -172,7 +172,7 @@ function songTick(a, foes){
   if (a.t >= SONG_BREATH + w.dur){ a.state = 'cheer'; a.t = 0; }
 }
 // ---------- the couples' specials: the husband runs to his wife, then the two act as one (her state is 'duo') ----------
-const DUO = { kiss:1, ball:1, ride:1, lift:1 };
+const DUO = { kiss:1, ball:1, carry:1, ride:1, lift:1 };
 const KISS_AT = 84, KISS_END = 132, BALL_HOLD = 52;
 function duoAssist(a, c, foes){
   if (c.hp <= 0 || c.state === 'dead'){ a.hide = 0; a.z = 0; a.state = 'leave'; a.t = 0; return; }
@@ -189,11 +189,11 @@ function startDuo(a, c, foes){
   a.state = 'act'; a.t = 0; a.hide = 1; a.hits = 0; a.hitT = new Map(); a.tgt = null;
   c.state = 'duo'; c.t = 0; c.mv = null; c.vx = c.vy = 0; c.duo = a; c.buf.t = 0;
   FX.sfx('special'); flashT = Math.max(flashT, 3); slowmo = Math.max(slowmo, 20);
-  const say = { kiss:'SWEETHEART!', ball:'UP YOU GO!', ride:'GIDDY UP!', lift:'POWER LIFT!' }[a.w.kind];
+  const say = { kiss:'SWEETHEART!', ball:'UP YOU GO!', ride:'GIDDY UP!', lift:'POWER LIFT!', carry:'GOT YOU!' }[a.w.kind];
   floaters.push({ x:c.x, y:c.y, z:c.def.h * 1.6, txt:say, t:-30, col:a.w.col });
   if (a.w.kind === 'ball'){ a.tgt = pickAssistTarget(a, foes); FX.sfx('aim'); }
-  // Claude's addition: the roar pulls the computer fighters in, or three seconds of healing could pass untouched
-  if (a.w.kind === 'lift'){ shake = 7; FX.sfx('ko'); for (const o of foes) if (o.ai && !o.isPlayer){ o.ai.target = c; o.ai.retarget = a.w.dur; o.ai.grudgeT = gt + a.w.dur; } }
+  // Claude's addition: both big men taunt, so the computer fighters come and hit them instead of waiting it out
+  if (a.w.kind === 'lift' || a.w.kind === 'carry'){ shake = 7; FX.sfx('ko'); for (const o of foes) if (o.ai && !o.isPlayer){ o.ai.target = c; o.ai.retarget = a.w.dur; o.ai.grudgeT = gt + a.w.dur; } }
 }
 function endDuo(f, a){
   f.state = 'idle'; f.duo = null; f.invuln = Math.max(f.invuln, 24); f.vx = f.vy = 0;
@@ -202,8 +202,8 @@ function endDuo(f, a){
 // one tick of the couple; runs as her state in updateFighter
 function duoTick(f, mx, my){
   const a = f.duo, foes = foesOf(f); if (!a){ f.state = 'idle'; return; }
-  const w = a.w, T = ++f.t; f.vx = f.vy = 0; if (w.kind !== 'lift') f.invuln = Math.max(f.invuln, 2);
-  if (!f.isPlayer && (w.kind === 'ride' || w.kind === 'lift')){ // the computer steers at the nearest foe still standing
+  const w = a.w, T = ++f.t; f.vx = f.vy = 0; if (w.kind !== 'lift' && w.kind !== 'carry') f.invuln = Math.max(f.invuln, 2);
+  if (!f.isPlayer && (w.kind === 'ride' || w.kind === 'lift' || w.kind === 'carry')){ // the computer steers at the nearest foe still standing
     const t = pickAssistTarget(f, foes); mx = my = 0;
     if (t && hittable(t)){ if (Math.abs(t.x - f.x) > 6) mx = Math.sign(t.x - f.x); if (Math.abs(t.y - f.y) > 3) my = Math.sign(t.y - f.y); } }
   if (w.kind === 'kiss'){
@@ -227,10 +227,10 @@ function duoTick(f, mx, my){
     }
     if (f.bumpT > 0) f.bumpT--;
     if (T >= w.dur || !foes.length) endDuo(f, a);
-  } else if (w.kind === 'lift'){
-    const sp = 1.1; if (T > 24 && T < w.dur){ f.vx = mx * sp; f.vy = my * sp * 0.62; if (mx) f.facing = Math.sign(mx); f.anim += Math.max(Math.abs(mx), Math.abs(my)) * sp; f.running = !!(mx || my); } else f.running = false;
+  } else if (w.kind === 'lift' || w.kind === 'carry'){
+    const sp = w.kind === 'carry' ? 1.7 : 1.1; if (T > 24 && T < w.dur){ f.vx = mx * sp; f.vy = my * sp * 0.62; if (mx) f.facing = Math.sign(mx); f.anim += Math.max(Math.abs(mx), Math.abs(my)) * sp; f.running = !!(mx || my); } else f.running = false;
     if (f.bumpT > 0) f.bumpT--;
-    if (gt % 6 === 0) particles.push({ x:f.x + rand(-16, 16), y:f.y, z:rand(10, 90), vx:0, vy:0, vz:rand(0.4, 1), life:24, col: gt % 12 ? '#9aff6a' : '#c8ff6a', s:2, nog:1 });
+    if (w.kind === 'lift' && gt % 6 === 0) particles.push({ x:f.x + rand(-16, 16), y:f.y, z:rand(10, 90), vx:0, vy:0, vz:rand(0.4, 1), life:24, col: gt % 12 ? '#9aff6a' : '#c8ff6a', s:2, nog:1 });
     if (T >= w.dur + 26 || (!foes.length && T > 30)) endDuo(f, a);
   }
 }
@@ -563,7 +563,13 @@ function checkHits(att, mv, override){
 }
 function applyHit(att, t, mv, dirx){
   // a couple mid-special can't be hurt; Hulk Brian holding Andy up turns the whole hit into health for her
-  if (t.state === 'duo'){ if (!t.duo || t.duo.w.kind !== 'lift' || t.hp <= 0) return;
+  if (t.state === 'duo'){ if (!t.duo || t.hp <= 0) return;
+    if (t.duo.w.kind === 'carry'){ // lumberjack Julio: a punch or kick bounces its owner away; thrown things just plink off
+      t.bumpT = 12; spark(t.x - dirx * 10, t.y, 44, '#ffd447', 10); FX.sfx('hit');
+      if (att.state === 'attack' || att.state === 'jump' || att.state === 'toss'){ t.facing = -dirx; applyHit(t, att, MOVES.bounce, -dirx);
+        floaters.push({ x:att.x, y:att.y, z:att.z + att.def.h + 16, txt:'BOUNCED!', t:-10, col:'#ff7a5a' }); }
+      return; }
+    if (t.duo.w.kind !== 'lift') return;
     const amt = Math.max(1, Math.round(mv.dmg * att.def.pow)); healBy(t, amt, 100); t.bumpT = 12; hitStop = Math.max(hitStop, 3);
     spark(t.x - dirx * 8, t.y, 40, '#9aff6a', 10); FX.sfx(mv.sfx || 'hit', amt); return; }
   // Mike's dash shield soaks one hit whole (Rachel's locked-on wine still lands: Brandon made it undodgeable)

@@ -34,6 +34,7 @@ SETS = {
     'ride': ['ridehop', 'ride0', 'ride1', 'ride2', 'ride3', 'ride4', 'rideram', 'ridewin'],  # Rachel on Drew's shoulders
     'kiss': ['kissrun', 'kisshold', 'kisslean', 'kiss', 'kiss2', 'kisshug', 'kissburst', 'kisswin'],  # Brandon and Tiffany
     'lift': ['liftscoop', 'liftup', 'lift0', 'lift1', 'lift2', 'lift3', 'lifthit', 'liftwin'],  # Hulk Brian with Andy overhead
+    'ecarry': ['carryscoop', 'carry0', 'carry1', 'carry2', 'carry3', 'carry4', 'carryhit', 'carrywin'],  # lumberjack Julio carrying Erika
     'ball': ['ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'ballopen', 'balldizzy', 'ballup'],  # Julio curled up and thrown
 }
 # Trent (five punches) and Lacey (kicks and flips): signature sheets

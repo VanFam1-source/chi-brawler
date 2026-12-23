@@ -101,6 +101,7 @@ function duoFrame(f){
   const T = f.t, k = f.duo.w.kind, step4 = Math.floor(f.anim / 9) % 4;
   if (k === 'kiss') return T < 18 ? 'kissrun' : T < 40 ? 'kisshold' : T < 54 ? 'kisslean' : T < 68 ? 'kiss' : T < KISS_AT ? 'kiss2' : T < KISS_AT + 30 ? 'kissburst' : 'kisswin';
   if (k === 'ride') return T < 16 ? 'ridehop' : T > f.duo.w.dur - 18 ? 'ridewin' : f.bumpT > 0 ? 'rideram' : f.running ? 'ride' + (step4 + 1) : 'ride0';
+  if (k === 'carry') return T < 12 ? 'carryscoop' : T >= f.duo.w.dur ? 'carrywin' : f.bumpT > 0 ? 'carryhit' : f.running ? 'carry' + (step4 + 1) : 'carry0';
   if (k === 'lift') return T < 12 ? 'liftscoop' : T < 24 ? 'liftup' : T >= f.duo.w.dur ? 'liftwin' : f.bumpT > 0 ? 'lifthit' : f.running ? 'lift' + (step4 % 2 + 2) : 'lift' + (Math.floor(T / 20) % 2);
   return null;
 }
