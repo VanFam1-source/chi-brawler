@@ -132,8 +132,22 @@ const DUO_FIGHTERS = [
     skin:'#f4d0b8', hair:'#6a4028', top:'#7a1c2c', pants:'#15151c', shoes:'#101014', glove:'#15151c', accent:'#ff5a6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,2,3] },
 ];
+// ---------- JUNIPER (Brandon 2026-12-23): his dog. Low and fast, a bite combo, and nobody to call: her special is her own ----------
+//   She drops her big orange ball and everyone nearby has to chase it (WIVES kind 'fetch', fetchTick in sim.js).
+//   Brandon: cutesy at rest, but attacking she turns into a vicious beast with her hair standing up all along her back. So she has
+//   two sets of frames, and `rage` keeps her bristling for that many ticks after she attacks or gets hit (the look only, no rules).
+//   low:1 = four legs: attacks thrown at head height still land on her (tallOf in sim.js), her hit box is narrower than her
+//   drawing (tail and nose stick out), and she stands in the front row on the title screen. Every number is Claude's guess.
+const DOG_FIGHTERS = [
+  { id:'juniper', low:1, moveset:'vex', name:'JUNIPER', tag:'THE HOOCH', desc:"SWEET UNTIL SHE ISN'T. BITES, GRABS ON AND SHAKES. DASH TO POUNCE.",
+    special:'DROPS HER BALL. EVERYONE CHASES IT', pow:1.1, spd:1.28, hp:190, hw:7, h:21, reachBonus:0, throwPow:0.9,
+    chain:['dogSnap','dogSnap2','dogPaws','dogShake'], dashAtk:'dogPounce', dash:[5.2, 11, 28],
+    rage:80, poseAlias:{ splat:'dazed', tossed:'toss' },
+    skin:'#2a2a34', hair:'#16161e', top:'#b8481a', pants:'#1c1c24', shoes:'#16161e', glove:'#2a2a34', accent:'#ff6a2a', style:'short',
+    headR:4, torso:5, torsoW:8, armU:4, armL:3, armW:3, legU:3, legL:3, legW:3, stats:[3,5,2,3] },
+];
 // select-screen order: the husbands and Trent on the top row, each wife right under hers, Lacey last
-if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1]);
+if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1], ...(ROSTER14 ? DOG_FIGHTERS : []));
 
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
 const GOONS = [
@@ -234,6 +248,14 @@ const MOVES = {
   lAxe:{su:7, ac:4, rc:11, dmg:6, r0:2, r1:26, z0:4, z1:40, kb:0.5, stun:26, poses:['tuck','axe','axe'], wind2:'axew', wind2At:5, sfx:'heavy', lunge:1.2, hop:1},
   lFlash:{su:4, ac:5, rc:18, dmg:9, r0:0, r1:25, z0:6, z1:46, kb:3.0, launch:3.4, down:1, heavy:1, ender:1, poses:['flashw','flash','tuck','land'], sfx:'heavy', lunge:0.4, flipBack:2.4, hop:1},
   lDive:{su:2, ac:8, rc:14, dmg:7, r0:2, r1:27, z0:4, z1:32, kb:2.6, launch:2.2, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
+  // Juniper: two snaps, up on her hind legs with both paws, then she latches on and shakes (multi = one tick of damage every
+  // so many frames; last = what the final one does instead)
+  dogSnap:{su:3, ac:3, rc:8, dmg:4, r0:2, r1:22, z0:0, z1:22, kb:0.5, stun:18, poses:['jab0','jab1','jab0'], sfx:'hit', lunge:0.6},
+  dogSnap2:{su:3, ac:3, rc:8, dmg:4, r0:2, r1:23, z0:0, z1:26, kb:0.5, stun:18, poses:['jab0','cross1','jab0'], sfx:'hit', lunge:0.6},
+  dogPaws:{su:5, ac:4, rc:10, dmg:6, r0:2, r1:23, z0:0, z1:34, kb:0.5, stun:24, poses:['kick0','kick1','kick0'], sfx:'heavy', lunge:0.8},
+  dogShake:{su:4, ac:21, rc:16, dmg:3, r0:0, r1:25, z0:0, z1:28, kb:0.1, stun:16, multi:7, last:{ dmg:7, down:1, launch:2.8, kb:3.6, heavy:1 }, ender:1, sfx:'hit', lunge:0.3,
+    poseFn:(f, ph) => [ph === 0 ? 'sigw' : ph === 1 ? 'shake' + Math.floor(f.t / 4) % 2 : 'sig', 1]},
+  dogPounce:{su:2, ac:9, rc:13, dmg:8, r0:0, r1:25, z0:0, z1:30, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
   card:{free:1, dmg:7, kb:0.8, stun:22, sfx:'hit'},
   cardlow:{free:1, dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},
@@ -310,6 +332,9 @@ const WIVES = {
   // Trent and Lacey call each other. id = the summon art (visor on / card in hand); alt = their fighter art until it's in.
   trent:  { id:'laceyace',   alt:'lacey', name:'LACEY', kind:'cards', col:'#ff5a6a', cards:5, most:3 },
   lacey:  { id:'trentvisor', alt:'trent', name:'TRENT', kind:'blast', col:'#ffd83a', dur:44 },
+  // Juniper has nobody to call (self:1): she drops her ball. Every foe within `radius` of it forgets the fight and chases it for
+  // up to `dur` ticks; a hit snaps him out of it, and hers lands `bonus` times as hard. (Seconds, reach and bonus: Claude's guesses.)
+  juniper:{ id:'juniper', name:'JUNIPER', kind:'fetch', self:1, call:'GO FETCH!', ready:'DROP THE BALL!', col:'#ff7a3a', dur:200, radius:130, bonus:1.6 },
   // The couples' specials, as Brandon described them on 2026-12-22 (seconds are his where he gave them; 60 ticks = 1 s):
   //   kiss = spotlight, they lock hands and kiss, a big heart blasts out: she heals a little, everyone else is floored for 1.5 s.
   //   carry = lumberjack Julio picks Erika up: safe for 4 s, and whoever punches him bounces off and gets hurt.

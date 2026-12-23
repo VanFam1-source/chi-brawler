@@ -6,7 +6,7 @@ Controls: one ATTACK button runs your fighter's combo (the last hit sends them f
 (up and down too), JUMP, SPEC calls your wife when the bar is full. Keyboard: arrows move, Z/J attack, X/K/Shift dash,
 Space jump, L/V special. Difficulty (EASY/NORMAL/HARD) is on the fighter screen.
 The original punch + kick version is kept at `/classic/` (its own `classic/js/`, shares `art/`).
-The roster is fourteen: the six friends, their wives, and Trent and Lacey. Fights stay four at a time: you plus three drawn at random from the rest.
+The roster is fifteen: the six friends, their wives, Trent and Lacey, and Juniper the dog. Fights stay four at a time: you plus three drawn at random from the rest.
 
 Play it: open the GitHub Pages link for this repo on your phone, turn it sideways.
 

@@ -33,6 +33,8 @@ function sfx(n, dmg){
     case 'aim': tone('square', 880, 0, 0.05, 0.06); setTimeout(() => tone('square', 880, 0, 0.05, 0.06), 160); setTimeout(() => tone('square', 880, 0, 0.05, 0.06), 320); break;
     case 'lock': tone('square', 1320, 1760, 0.12, 0.1); tone('sine', 660, 0, 0.15, 0.1); break;
     case 'kohit': noise(0.3, 1.0, 700, 0.6); tone('sine', 140, 30, 0.45, 0.7); tone('sawtooth', 320, 50, 0.35, 0.12); break;
+    case 'bark': for (const at of [0, 170]) setTimeout(() => { tone('sawtooth', 420, 170, 0.11, 0.2); noise(0.09, 0.45, 1100, 1.2); }, at); break; // Juniper: woof woof
+    case 'growl': tone('sawtooth', 95, 62, 0.32, 0.22); tone('square', 71, 50, 0.32, 0.08); noise(0.3, 0.2, 420, 1.5); break; // and when she turns
     case 'whiff': noise(0.06, 0.12, 3500, 2); break;
     case 'jump': tone('square', 220, 520, 0.12, 0.07); break;
     case 'special': tone('sawtooth', 200, 900, 0.25, 0.12); noise(0.2, 0.2, 2500, 1); break;

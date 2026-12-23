@@ -203,7 +203,7 @@ function startOver(){ localStorage.removeItem(SAVE); room.code = null; COUCH.par
 function portrait(id, bust){
   const a = ARTIMG[id], c = document.createElement('canvas');
   if (!a){ const s = getSprite(FIGHTERS.find(f => f.id === id), 'idle0'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); return Promise.resolve(c); }
-  const [sx, sy, w, h] = a.frames.stance; c.width = w; c.height = bust ? Math.round(h * 0.55) : h;
+  const [sx, sy, w, h] = a.frames.stance; c.width = w; c.height = bust && h > 55 ? Math.round(h * 0.55) : h;
   const paint = () => { c.getContext('2d').drawImage(a.img, sx, sy, w, c.height, 0, 0, w, c.height); return c; };
   return a.img.complete && a.img.naturalWidth ? Promise.resolve(paint()) : new Promise(ok => { a.img.addEventListener('load', () => ok(paint())); a.img.addEventListener('error', () => ok(c)); });
 }
