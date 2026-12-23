@@ -73,6 +73,7 @@ const POSES = {
   slam1:{lean:32, fa:[84,40], ba:[72,30], fl:[52,-30], bl:[-52,-12]},
   throw0:{lean:-10, fa:[-70,-20], ba:[30,130], fl:[20,0], bl:[-22,-6]},
   throw1:{lean:16, fa:[92,95], ba:[-20,40], fl:[30,2], bl:[-28,-6]},
+  tuck:{air:1, lean:40, fa:[70,20], ba:[60,10], fl:[120,-20], bl:[110,-30]},   // Lacey, curled up mid-flip
   // Mike's long straight and wide sweep; Ish's guitar swings (code-drawn stand-ins use these until their art lands)
   longw:{lean:-4, fa:[30,120], ba:[25,130], fl:[22,0], bl:[-20,-6]},
   long:{lean:16, fa:[90,90], ba:[20,130], fl:[34,4], bl:[-34,-10]},
@@ -88,7 +89,7 @@ const POSES = {
 // poses added after the code-drawn days, mapped onto the nearest code-drawn pose (used by stand-ins like Mike and Ish)
 const POSE_STANDIN = { intro:'idle0', dash:'land', hurt2:'hurt', fallup:'fall', dead:'down', dazed:'hurt', call:'idle1', grab:'land', carry:'victory',
   carrywalk:'victory', toss:'throw1', tossed:'throw1', splat:'hurt', hug:'hook1', hugw:'hook0', suplex:'throw1', cross0:'jab0', dkick:'kick1', dgrab:'jab1',
-  dlunge:'cross1', elbow:'jab1', haymw:'hook0', haym:'hook1', headbutt:'jab1', lowk:'kick1', kick2:'kick1', sigw:'hook0', sig:'hook1' };
+  dlunge:'cross1', elbow:'jab1', haymw:'hook0', haym:'hook1', headbutt:'jab1', lowk:'kick1', kick2:'kick1', sigw:'hook0', sig:'hook1', body:'cross1', axe:'kick1', flash:'kick1' };
 // ---------- sprite builder ----------
 const SPR = 72, OX = 36, OY = 64;
 const spriteCache = new Map();
@@ -233,6 +234,7 @@ const ARTPOSE = {
   lowk:['kick', 0.2, 2], kick2:['kick', -0.25], elbow:['punch'], haymw:['pwind', -0.2], haym:['punch', 0.12], headbutt:['punch', 0.3], hugw:['pwind'], hug:['carry'], suplex:['throw', -0.5], dlunge:['punch', 0.2],
   slam0:['kwind'], slam1:['punch', 0.3], throw0:['pwind'], throw1:['punch'],
   longw:['pwind'], long:['punch'], sweepw:['pwind', -0.1], sweep:['punch', 0.1],
+  body:['punch', 0.22, 3], tuck:['kneel'], axe:['kick', 0.25], flash:['kick', -0.7], // Trent's body shot, Lacey's flips, until their signature sheets are in
   sigw:['pwind', -0.1], sig:['punch', 0.12], // the wives' own finishers, until a wife's signature sheet is in
   // Ish with the guitar: art/ishguitar.png uses its base frames this way (agreed with the art thread)
   gwind:['pwind'], gswing:['punch'], gback:['pback'], graise:['kwind'], gsmash:['kick'],
@@ -248,7 +250,7 @@ const ARTPOSE_HI = {
   kick0:['kwind2'], lowk:['lowk'], kick2:['kick2'], elbow:['elbow'], haymw:['haymw'], haym:['haym'], headbutt:['headbutt'], hugw:['hookw'], hug:['hug'], suplex:['suplex'], dlunge:['dashatk'],
   dash:['dash'], dkick:['dashatk'], dgrab:['dashatk'], cross0:['crossw'], kick1:['round'],
   jpunch:['jpunch'], land:['land'], idle1:['idle3'], intro:['intro'],
-  sigw:['sigw'], sig:['sig'],
+  sigw:['sigw'], sig:['sig'], body:['body'], tuck:['tuck'], axe:['axe'], flash:['flash'],
   longw:['longw'], long:['long'], sweepw:['sweepw'], sweep:['sweep'],
   jump:['air'], jkick:['flykick'], victory:['victory'], call:['phone'],
   grab:['grab'], carry:['carry'], carrywalk:['carry'], toss:['throw'], splat:['splat'],

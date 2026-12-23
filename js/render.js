@@ -10,7 +10,7 @@ function poseOf(f){
     case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph], 1]; }
     case 'jump': return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
     case 'land': return ['land', 1];
-    case 'dash': return ['dash', 1];
+    case 'dash': return [f.def.flipDash ? 'tuck' : 'dash', 1];
     case 'hurt': return [f.hurtHeavy ? 'hurt2' : 'hurt', 1];
     case 'fall': return [f.vz > 0 || Math.abs(f.vx) > 1.5 ? 'fallup' : 'fall', 1];
     case 'down': return ['down', 1];
@@ -26,14 +26,25 @@ function poseOf(f){
   }
   return ['idle0', 1];
 }
+// Lacey's flips: how far round she is (0..1 of a turn, forwards) and how high she hops while she spins; the picture only, no rules
+function flipOf(f, pose){
+  if (!f.def.flipDash) return null;
+  const mv = f.mv, up = k => Math.sin(clamp(k, 0, 1) * Math.PI);
+  if (f.state === 'dash'){ const n = f.def.dash[1], k = 1 - f.t / n; return { turn:k, lift:up(k) * 16 }; }
+  if (f.state !== 'attack' || !mv || !mv.hop) return null;
+  const hit = mv.su + mv.ac;
+  if (mv.flipBack){ if (f.t <= mv.su) return null; if (f.t <= hit) return { turn:0, lift:8 }; const k = (f.t - hit) / 14; return k < 1 ? { turn:-k, lift:8 + up(k) * 10 } : null; }
+  return f.t <= mv.su ? { turn:f.t / mv.su, lift:up(f.t / (hit + 4)) * 18 } : f.t <= hit + 4 ? { turn:0, lift:up(f.t / (hit + 4)) * 18 } : null;
+}
 // frames a fighter may have in two strengths: try the richer one first
 const POSE_HI2 = { hurt2:'hit2', fallup:'knock', dead:'ko', dazed:'dazed' };
 function drawFighter(f, sx_, sy_, opts = {}){
   // hit feel: the fighter who just got hit shudders while the impact freeze holds the frame
   if (hitStop > 0 && f.flash > 0 && f.hp >= 0) sx_ += (gt % 2 ? 1 : -1);
-  const sx = sx_, sy = sy_;
   let [pose, flip] = opts.pose ? [opts.pose, 1] : poseOf(f);
   if (f.def.poseAlias && f.def.poseAlias[pose]) pose = f.def.poseAlias[pose];
+  const flp = opts.pose ? null : flipOf(f, pose); if (flp) sy_ -= flp.lift;
+  if (pose === 'tuck' && !flp && f.state === 'attack') pose = 'land'; // the flip is over
   const white = f.flash > 3;
   let art = ARTIMG[f.def.id], hulkArt = false;
   if (f.hulk > 0 && f.hulk <= 520 && f.hulk >= 20 && ARTIMG[f.def.id + 'hulk']){ art = ARTIMG[f.def.id + 'hulk']; hulkArt = true; }
@@ -45,6 +56,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
     if (!ent || !art.frames[ent[0]]) ent = ARTPOSE[pose] || ['stance'];
     if (hulkArt && !art.frames[ent[0]]){ art = ARTIMG[f.def.id]; hulkArt = false; }
     if (!art.frames[ent[0]]) ent = GOONPOSE[pose] || ['stance'];
+    if (!art.frames[ent[0]]) ent = [art.frames.stance ? 'stance' : 'idle']; // summon-only sheets have no fighting stance
     if (f.guitar > 0 && hulkArt && ent[0] === 'walk4') ent = ['walk2']; // ishguitar's walk4 holds the guitar differently; skip it
     const [fname, tilt = 0, drop = 0] = ent;
     const leftArt = f.facing * flip < 0 && art.frames[fname + '_L'];
@@ -53,6 +65,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
     ctx.save(); ctx.translate(Math.round(sx_), Math.round(sy_) + drop + bob);
     if (f.facing * flip < 0 && !leftArt) ctx.scale(-1, 1);
     if (f.hulk > 0 && !hulkArt){ const big = f.hulk > 520 ? 1 + (HULK - 1) * (540 - f.hulk) / 20 : f.hulk < 20 ? 1 + (HULK - 1) * f.hulk / 20 : HULK; ctx.scale(big, big); }
+    if (flp && flp.turn && pose === 'tuck'){ ctx.translate(0, -h / 2); ctx.rotate(flp.turn * Math.PI * 2); ctx.translate(0, h / 2); }
     const tl = leftArt ? -tilt : tilt; // unflipped left-facing frames lean the other way
     if (Math.abs(tl) > 1.5){ ctx.translate(leftArt ? -h / 2 : h / 2, -ax); ctx.rotate(tl); } // lying flat, head behind
     else if (tl) ctx.rotate(tl);                                          // lean back from the feet
@@ -65,7 +78,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
     if (f.state === 'dazed') for (let k = 0; k < 3; k++){ const an = gt / 8 + k * 2.1; ctx.fillStyle = k % 2 ? '#ffd447' : '#5fd6c8'; ctx.fillRect(Math.round(sx_ + Math.cos(an) * 10), Math.round(sy_ - h - 6 + Math.sin(an) * 3), 2, 2); }
     return;
   }
-  const spr = getSprite(f.def, pose, white);
+  const sx = sx_, sy = sy_, spr = getSprite(f.def, pose, white);
   const dirx = f.facing * flip;
   const x = Math.round(sx), y = Math.round(sy);
   if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
@@ -74,6 +87,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   const g = f.def.standin ? f.def.geo || 1 : 1;
   ctx.save(); ctx.translate(x, y);
   ctx.scale(dirx < 0 ? -g : g, g);
+  if (flp && flp.turn && pose === 'tuck'){ ctx.translate(0, -18); ctx.rotate(flp.turn * Math.PI * 2); ctx.translate(0, 18); }
   ctx.drawImage(spr, -OX, -OY);
   if (f.guitar > 0) drawGuitar(pose, f.def);
   ctx.restore();
@@ -135,11 +149,12 @@ const FIGHTERPOSE = {
 function assistFrame(a, art){
   const own = WIFEPOSE[a.state](a);
   if (a.w.kind !== 'tag' && art.frames[own]) return art.frames[own];
+  if (a.w.kind === 'cards' && art.frames.victory && (a.state === 'aim' || (a.state === 'act' && a.t < 4))) return art.frames.victory; // arm up, the ace in her hand
   const n = (art.frames.stance ? FIGHTERPOSE[a.state](a) : []).find(k => art.frames[k]);
   return (n && art.frames[n]) || art.frames[own] || art.frames.idle || Object.values(art.frames)[0];
 }
 function drawAssist(a, c){
-  const x = Math.round(a.x - c), y = Math.round(a.y), art = ARTIMG[a.w.id];
+  const x = Math.round(a.x - c), y = Math.round(a.y), art = ARTIMG[a.w.id] || ARTIMG[a.w.alt];
   drawShadow(a.x - c, a.y, 7);
   if (art){ const fr = assistFrame(a, art);
     const [sx, sy, w, h, ax, ay] = fr; ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1);
@@ -156,7 +171,54 @@ function drawAssist(a, c){
   // Robyn carries Ish's guitar in, until she hands it over
   if (a.w.kind === 'guitar' && !art && (a.state === 'run' || (a.state === 'act' && a.t < 14))){ ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1); ctx.translate(2, 0); drawGuitar('carry', { legU:11, legL:11, torso:19 }); ctx.restore(); }
   if (a.w.kind === 'song') drawSong(a, c);
-  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - (a.w.kind === 'tag' ? 92 : 74), a.w.col, 1, 'center');
+  if (a.w.kind === 'cards') drawAce(a, x, y);
+  if (a.w.kind === 'blast') drawVisor(a, x, y, art);
+  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - (a.w.kind === 'tag' || a.w.kind === 'blast' ? 92 : a.w.kind === 'cards' ? 104 : 74), a.w.col, 1, 'center');
+}
+// ---------- Lacey's Ace of Hearts (Trent's special) ----------
+const HEART = ['.1.1.', '11111', '11111', '.111.', '..1..'], ACE = ['.1.', '1.1', '111', '1.1', '1.1'];
+const bits = (rows, x, y, col, k = 1) => { ctx.fillStyle = col; rows.forEach((r, j) => [...r].forEach((q, i) => { if (q === '1') ctx.fillRect(x + i * k, y + j * k, k, k); })); };
+// one playing card, w x h around its middle; small ones only have room for the heart
+function drawCard(x, y, w, h, ace){
+  const l = Math.round(x - w / 2), t = Math.round(y - h / 2);
+  ctx.fillStyle = '#16101e'; ctx.fillRect(l - 1, t, w + 2, h); ctx.fillRect(l, t - 1, w, h + 2);
+  ctx.fillStyle = '#fffdf6'; ctx.fillRect(l, t, w, h);
+  if (ace){ bits(HEART, l + Math.round((w - 10) / 2), t + Math.round((h - 10) / 2) + 1, '#e0202e', 2); bits(ACE, l + 1, t + 1, '#e0202e'); bits(ACE.slice().reverse(), l + w - 4, t + h - 6, '#e0202e'); }
+  else if (w >= 5) bits(HEART, l + Math.round((w - 5) / 2), t + Math.round((h - 5) / 2), '#e0202e');
+  else { ctx.fillStyle = '#e0202e'; ctx.fillRect(l + 1, t + 1, Math.max(1, w - 2), h - 2); }
+}
+// while the foes are being marked she holds a big glowing ace over her head; it bursts into the five she throws
+function drawAce(a, x, y){
+  const up = a.state === 'aim' ? clamp(a.t / 10, 0, 1) : a.state === 'act' && a.t < 6 ? 1 : 0; if (!up) return;
+  const cy = y - 62 - Math.round(up * 18), r = 16 + 3 * Math.sin(gt / 4);
+  ctx.save(); ctx.globalAlpha = 0.35 * up; ctx.fillStyle = '#ff5a6a'; ctx.beginPath(); ctx.arc(x + a.facing * 5, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.5 * up; ctx.strokeStyle = '#ffd0d6'; for (let k = 0; k < 6; k++){ const an = gt / 20 + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x + a.facing * 5 + Math.cos(an) * 14, cy + Math.sin(an) * 14); ctx.lineTo(x + a.facing * 5 + Math.cos(an) * (r + 5), cy + Math.sin(an) * (r + 5)); ctx.stroke(); }
+  ctx.restore(); drawCard(x + a.facing * 5, cy, 17, 22, true);
+}
+// ---------- Trent's visor and optic blast (Lacey's special) ----------
+const eyeOf = (a, art) => { const fr = art && assistFrame(a, art); return fr ? Math.round(fr[3] * 0.885) : 66; };
+function drawVisor(a, x, y, art){
+  if (a.state === 'leave') return;
+  const ey = y - eyeOf(a, art), d = a.facing, hot = a.state === 'act' && a.t >= BLAST_WIND - 6 || a.state === 'aim' && a.t > AIM_T - 16;
+  // his summon art wears the visor already; over his fighter art it is drawn on
+  if (!art || !ARTIMG[a.w.id]){ const vx = x + d * 4; ctx.fillStyle = '#16101e'; ctx.fillRect(vx - 6, ey - 3, 13, 6); ctx.fillStyle = '#ffd83a'; ctx.fillRect(vx - 5, ey - 2, 11, 4); ctx.fillStyle = '#ff2a2a'; ctx.fillRect(vx - (d > 0 ? 3 : 5), ey - 1, 9, 2); }
+  if (hot){ const r = 3 + (gt % 4); ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = '#ff3b3b'; ctx.beginPath(); ctx.arc(x + d * 9, ey, r + 3, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = '#fff0f0'; ctx.fillRect(x + d * 9 - 1, ey - 1, 3, 3); ctx.restore(); }
+}
+// drawn on top of everyone: from his visor, slanting down to chest height, off the far edge of the screen
+function drawBlast(a, c){
+  if (a.w.kind !== 'blast') return;
+  const x = Math.round(a.x - c), y = Math.round(a.y), d = a.facing;
+  if (a.state === 'aim'){ // the lane it will cover, so a player can step out of it
+    const on = a.t > AIM_T - 12; ctx.save(); ctx.globalAlpha = on ? 0.3 : 0.14; ctx.fillStyle = '#ff3b3b'; const x0 = d > 0 ? x : -10, w = d > 0 ? W + 10 - x : x + 10; ctx.fillRect(x0, y - BLAST_LANE + 1, w, BLAST_LANE * 2 - 1); ctx.restore(); return; }
+  const k = a.t - BLAST_WIND; if (a.state !== 'act' || k < 0 || k > a.w.dur + 6) return;
+  const x0 = x + d * 9, y0 = y - eyeOf(a, ARTIMG[a.w.id] || ARTIMG[a.w.alt]), far = d > 0 ? W + 12 : -12, reach = Math.min(1, (k + 1) / 5), x1 = x0 + (far - x0) * reach, y1 = y0 + 26 * reach;
+  const fade = k > a.w.dur ? 1 - (k - a.w.dur) / 6 : 1, wid = (11 + 3 * Math.sin(gt * 0.9)) * fade;
+  ctx.save(); ctx.lineCap = 'butt';
+  const beam = (w, col, al) => { if (w <= 0) return; ctx.globalAlpha = al * fade; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x0, y0 - 2); ctx.lineTo(x1, y1 - w); ctx.lineTo(x1, y1 + w); ctx.lineTo(x0, y0 + 2); ctx.fill(); };
+  beam(wid + 7, '#ff2a2a', 0.35); beam(wid, '#ff2a2a', 0.95); beam(wid * 0.6, '#ff8a7a', 1); beam(wid * 0.28, '#fff4f0', 1);
+  ctx.globalAlpha = 0.22 * fade; ctx.fillStyle = '#ff3b3b'; ctx.fillRect(Math.min(x0, x1), y - BLAST_LANE + 1, Math.abs(x1 - x0), BLAST_LANE * 2 - 1); // its glow on the ground = the lane it hits
+  ctx.globalAlpha = 1; for (let n = 0; n < 7; n++){ const f = (gt * 0.09 + n / 7) % 1 * reach; ctx.fillStyle = n % 2 ? '#ffffff' : '#ffb0a0'; ctx.fillRect(Math.round(x0 + (far - x0) * f), Math.round(y0 + 26 * f + ((gt * 7 + n * 13) % 15) - 7), 3, 1); }
+  ctx.restore();
 }
 // Erika / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
 function drawCrosshair(a){
@@ -169,7 +231,7 @@ function drawCrosshair(a){
   for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ ctx.fillRect(sx * r - (sx > 0 ? L : 0), sy * r - (sy > 0 ? 2 : 0), L, 2); ctx.fillRect(sx * r - (sx > 0 ? 2 : 0), sy * r - (sy > 0 ? L : 0), 2, L); }
   if (a.w.kind === 'heal'){ ctx.fillRect(-1, -4, 3, 9); ctx.fillRect(-4, -1, 9, 3); } else { ctx.fillRect(-1, -1, 3, 3); }
   ctx.restore();
-  if (locked) text(a.w.kind === 'heal' ? 'HEAL!' : 'LOCKED!', x, y - r - 10, col, 1, 'center');
+  if (locked) text(a.w.kind === 'heal' ? 'HEAL!' : a.w.kind === 'cards' ? 'MARKED!' : 'LOCKED!', x, y - r - 10, col, 1, 'center');
 }
 // Andy's growth: a green beam shoots from her hand into Brian (he grows when it lands, at act t = 14)
 function drawGrowBeam(a, x, y, h){
@@ -236,7 +298,7 @@ function render(){
   if (stageIdx === 3){ for (const x of [101, 231, 366]){ ctx.fillStyle = gt % 10 < 5 ? '#ffd447' : '#ff7a1a'; ctx.fillRect(x - c, 38 - (gt % 6 < 3 ? 1 : 0), 2, 2); } }
   // world
   const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a }))].sort((a, b) => a.y - b.y);
-  for (const o of list) if (o.f) drawShadow(o.f.x - c, o.f.y, o.f.def.hw * (1 - Math.min(o.f.z, 40) / 80));
+  for (const o of list) if (o.f && !unseen(o.f)) drawShadow(o.f.x - c, o.f.y, o.f.def.hw * (1 - Math.min(o.f.z, 40) / 80));
   for (const o of list){
     if (o.a) drawAssist(o.a, c);
     else if (o.it) drawPizza(o.it, c);
@@ -244,9 +306,11 @@ function render(){
       // TRIAL: a dash leaves a fading after-image trail
       const tr = o.f.trail || (o.f.trail = []);
       if (o.f.dashGhost > 0 && gt % 2 === 0){ tr.push([o.f.x, o.f.y - o.f.z]); if (tr.length > 4) tr.shift(); } else if (!(o.f.dashGhost > 0)) tr.length = 0;
-      tr.forEach(([gx, gy], i) => { ctx.globalAlpha = 0.12 + i * 0.07; drawFighter(o.f, gx - c, gy); });
+      if (!o.f.def.flipDash) tr.forEach(([gx, gy], i) => { ctx.globalAlpha = 0.12 + i * 0.07; drawFighter(o.f, gx - c, gy); });
       ctx.globalAlpha = 1;
-      drawFighter(o.f, o.f.x - c, o.f.y - o.f.z);
+      // Lacey in stealth: a faint shimmer, so whoever plays her can still follow her
+      if (unseen(o.f)) ctx.globalAlpha = o.f.stealth < 14 ? 0.8 - o.f.stealth * 0.04 : 0.2 + 0.06 * Math.sin(gt / 5);
+      drawFighter(o.f, o.f.x - c, o.f.y - o.f.z); ctx.globalAlpha = 1;
       if (o.f.state === 'attack' && o.f.mv && o.f.mv.fx) drawSigFx(o.f, Math.round(o.f.x - c), Math.round(o.f.y - o.f.z));
       if (o.f.shieldT > 0) drawShield(o.f, o.f.x - c, o.f.y - o.f.z); }
     else { const p = o.p, x = Math.round(p.x - c), y = Math.round(p.y - p.z); drawShadow(p.x - c, p.y, 4);
@@ -254,6 +318,7 @@ function render(){
       else if (p.kind === 'wine'){ const r = Math.floor(p.t / 3) % 4; ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); ctx.fillStyle = '#1a3a22';
         if (r % 2 === 0){ ctx.fillRect(x - 5, y - 2, 8, 4); ctx.fillRect(x + (r ? -7 : 3), y - 1, 4, 2); ctx.fillStyle = '#8a1028'; ctx.fillRect(x - 4, y - 1, 6, 2); }
         else { ctx.fillRect(x - 2, y - 5, 4, 8); ctx.fillRect(x - 1, y + (r === 1 ? -7 : 3), 2, 4); ctx.fillStyle = '#8a1028'; ctx.fillRect(x - 1, y - 4, 2, 6); } ctx.fillStyle = '#f0e0c0'; ctx.fillRect(x - 1, y - 1, 2, 1); ctx.restore(); }
+      else if (p.kind === 'card'){ const q = [8, 5, 2, 5][Math.floor(p.t / 2) % 4]; drawCard(x, y, q, 10, false); } // flat, turning, edge on
       else if (p.owner.def.id === 'brian'){ // spiralling football
         ctx.fillStyle = '#2a1408'; ctx.fillRect(x - 5, y - 2, 10, 5); ctx.fillStyle = '#7a3e1c'; ctx.fillRect(x - 4, y - 2, 8, 4); ctx.fillRect(x - 5, y - 1, 10, 2);
         ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, y - 2, 3, 1); if (p.t % 6 < 3) ctx.fillRect(x - 3, y, 1, 1); else ctx.fillRect(x + 3, y, 1, 1); }
@@ -267,7 +332,8 @@ function render(){
     if (p.star){ const s = p.life + 2; ctx.fillRect(x - s, y, s * 2 + 1, 1); ctx.fillRect(x, y - s, 1, s * 2 + 1); ctx.fillRect(x - 1, y - 1, 3, 3); }
     else ctx.fillRect(x, y, p.s, p.s);
   }
-  for (const a of assists) if (a.state === 'aim' && a.tgt) drawCrosshair(a); // on top of everyone
+  for (const a of assists) drawBlast(a, c);
+  for (const a of assists) if (a.state === 'aim' && a.tgt) (a.w.kind === 'cards' && a.marks ? a.marks : [a.tgt]).forEach(t => drawCrosshair(Object.assign({}, a, { tgt:t }))); // on top of everyone
   for (const fl of floaters) text(fl.txt, fl.x - c, fl.y - fl.z - fl.t * 0.5, fl.col, 1, 'center');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (flashT > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (flashT / 8) + ')'; ctx.fillRect(0, 0, W, H); flashT--; }
@@ -282,7 +348,7 @@ function bar(x, y, w, h, frac, lag, col){
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x, y, Math.round(w * clamp(frac, 0, 1)), 1);
 }
 function headIcon(def, x, y){ const art = ARTIMG[def.id];
-  if (art){ const [sx, sy, w, h, ax] = art.frames.stance, s = Math.round(h * 0.26); ctx.drawImage(art.img, sx + ax - s / 2, sy, s, s, x, y, 16, 16); return; }
+  if (art){ const [sx, sy, w, h, ax] = art.frames.stance || art.frames.idle, s = Math.round(h * 0.26); ctx.drawImage(art.img, sx + ax - s / 2, sy, s, s, x, y, 16, 16); return; }
   const s = getSprite(def, 'idle0'), top = def.legU + def.legL + def.torso + def.headR * 2 + 2; ctx.drawImage(s, OX - 6, OY - top, 12, 12, x, y, 16, 16); }
 function renderHUD(){
   // one panel per fighter across the top, the player first (1P)

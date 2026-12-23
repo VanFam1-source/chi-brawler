@@ -56,7 +56,7 @@ function fight(seed, pick, diff, stage){
 const N = +(process.argv[2] || 60);
 // --four: the old four-friend roster; --only NAME: just that fighter
 const SIX = !process.argv.includes('--four'), ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
-const names = SIX ? ['brandon', 'julio', 'drew', 'brian', 'mike', 'ish'] : ['brandon', 'julio', 'drew', 'brian'];
+const names = (() => { const ctx = vm.createContext({ console, CB_ROSTER4: !SIX }); ctx.window = ctx; for (const s of scripts) s.runInContext(ctx); return vm.runInContext('FIGHTERS.map(f => f.id)', ctx); })();
 const hasDiff = (() => { try { const ctx = vm.createContext({ console }); ctx.window = ctx; for (const s of scripts) s.runInContext(ctx); return vm.runInContext('typeof DIFFS', ctx) !== 'undefined'; } catch (e){ return false; } })();
 for (const diff of hasDiff ? [0, 1, 2] : [-1]){
   const row = []; let all = { w:0, s:0, h:0, dt:0, n:0 };
