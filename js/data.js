@@ -294,7 +294,7 @@ const WIVES = {
   //   lift = Hulk Brian holds Andy over his head for 3 s: every hit he takes heals her instead.
   // Tina and Robyn still have the STAND-IN ('tag'): he runs in, a crosshair locks on, he lands one big punch and leaves.
   tiffany:{ id:'brandon', name:'BRANDON', kind:'kiss', art:'tifkiss', heal:0.1, floor:90, col:'#7fb0ff' },
-  erika:  { id:'julio',   name:'JULIO',   kind:'carry', art:'ericarry', dur:240, col:'#e0503a' },
+  erika:  { id:'juliojack', alt:'julio', name:'JULIO',   kind:'carry', art:'ericarry', dur:240, col:'#e0503a' },
   rachel: { id:'drew',    name:'DREW',    kind:'ride', art:'rachelride', dur:300, taper:[1, 0.6, 0.42, 0.3, 0.25], col:'#ff6a6a' },
   andy:   { id:'brian',   name:'BRIAN',   kind:'lift', art:'andylift', dur:180, col:'#ff9a4a' },
   tina:   { id:'mike',    name:'MIKE',    kind:'tag', col:'#ff8a6a' },
