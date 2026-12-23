@@ -356,6 +356,32 @@ function drawPizza(it, c){
 }
 function drawShadow(x, y, w){ ctx.fillStyle = 'rgba(0,0,0,.35)'; const r = Math.round(w); ctx.fillRect(Math.round(x - r), Math.round(y) - 1, r * 2, 3); ctx.fillRect(Math.round(x - r + 2), Math.round(y) - 2, r * 2 - 4, 5); }
 
+// ---------- New Year's countdown: the TV on the house stage, by this device's own clock ----------
+// ?nye=15 pretends midnight is 15 seconds away, to rehearse it
+const NYE_SHIFT = (() => { const m = /[?&]nye=(\d+)/.exec(location.search); if (!m) return 0; const n = new Date(); return new Date(n.getFullYear() + 1, 0, 1) - n - m[1] * 1000; })();
+function nyeClock(){
+  const now = new Date(Date.now() + NYE_SHIFT), y = now.getFullYear();
+  if (now.getMonth() === 0 && now.getDate() === 1) return { year:y, left:0, since:Math.floor((now - new Date(y, 0, 1)) / 1000) };
+  return { year:y + 1, left:Math.ceil((new Date(y + 1, 0, 1) - now) / 1000), since:-1 };
+}
+function drawStageTV(st, c){
+  if (!st.tv) return; const [x, y, w, h] = st.tv, mx = x - c + w / 2, n = nyeClock(), two = v => String(v).padStart(2, '0');
+  ctx.fillStyle = '#120a26'; ctx.fillRect(x - c, y, w, h);
+  if (!n.left){ const on = gt % 40 < 20; for (let k = 0; k < 14; k++){ ctx.fillStyle = ['#ffd447','#ff5a7a','#5fd6ff'][k % 3]; ctx.fillRect(x - c + 1 + (k * 17 + (gt >> 4) * 5) % (w - 2), y + 1 + (k * 7 + (gt >> 4) * 3) % (h - 2), 1, 1); }
+    text('HAPPY', mx, y + 3, on ? '#ffd447' : '#fff', 1, 'center'); text(n.year, mx, y + 10, on ? '#fff' : '#ffd447', 2, 'center'); return; }
+  const d = Math.floor(n.left / 86400), hr = Math.floor(n.left / 3600) % 24, mi = Math.floor(n.left / 60) % 60, s = n.left % 60;
+  if (n.left <= 10) text(n.left, mx, y + 4, gt % 30 < 15 ? '#ff5a7a' : '#fff', 3, 'center');
+  else if (n.left < 3600) text(mi + ':' + two(s), mx, y + 7, '#ffd447', 2, 'center');
+  else { text(d ? d + (d === 1 ? ' DAY' : ' DAYS') : 'TO ' + n.year, mx, y + 5, '#8fd8ff', 1, 'center'); text(two(hr) + ':' + two(mi) + ':' + two(s), mx, y + 13, '#ffd447', 1, 'center'); }
+}
+// the last ten seconds and the first half minute of the year take over the screen, whoever is mid-punch
+function drawMidnight(st){
+  if (!st.tv) return; const n = nyeClock();
+  if (n.left && n.left <= 10) text(n.left, W / 2, 40, '#ffd447', 6, 'center');
+  if (n.since < 0 || n.since > 30) return;
+  for (let k = 0; k < 90; k++){ ctx.fillStyle = ['#ffd447','#ff5a7a','#5fd6ff','#7fe08a','#fff'][k % 5]; ctx.fillRect(Math.round((k * 47 + Math.sin((gt + k * 9) / 18) * 6) % W), Math.round((k * 61 + gt * (0.6 + k % 4 * 0.2)) % H), 2, 2); }
+  text('HAPPY NEW YEAR!', W / 2, 38, gt % 30 < 15 ? '#ffd447' : '#fff', 3, 'center'); text(n.year, W / 2, 58, '#ff8ac8', 4, 'center');
+}
 function render(){
   uiButtons = [];
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -367,7 +393,7 @@ function render(){
   const sh = shake ? [Math.round(rand(-shake, shake) * 0.7 + shakeDir * shake * 0.5), Math.round(rand(-shake, shake) * 0.45)] : [0, 0];
   ctx.translate(sh[0], sh[1]);
   const art = stageArt[stageIdx], c = Math.round(cam);
-  if (art.painted) ctx.drawImage(art.painted, -c, 0);
+  if (art.painted){ ctx.drawImage(art.painted, -c, 0); drawStageTV(STAGES[stageIdx], c); }
   else {
     ctx.drawImage(art.far, -Math.round(c * 0.4), 0);
     ctx.drawImage(art.near, 0, 0, STAGE_W, 112, -c, 0, STAGE_W, 112);
@@ -417,6 +443,7 @@ function render(){
   for (const fl of floaters) text(fl.txt, fl.x - c, fl.y - fl.z - fl.t * 0.5, fl.col, 1, 'center');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (flashT > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (flashT / 8) + ')'; ctx.fillRect(0, 0, W, H); flashT--; }
+  drawMidnight(STAGES[stageIdx]);
   renderHUD();
   renderOverlay();
 }
