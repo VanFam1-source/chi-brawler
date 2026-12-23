@@ -41,7 +41,7 @@ SETS = {
 SETS['tcombo'] = ['jab', 'cross', 'body', 'hook', 'upperw', 'upper', 'dash', 'dashatk']
 SETS['lcombo'] = ['lowk', 'round', 'kick2', 'tuck', 'axe', 'flash', 'dash', 'dashatk']
 SETS['twind'] = ['jabw', 'crossw', 'bodyw', 'hookw', 'upper2', 'dashw', 'taunt', 'victory2']  # wind-ups and extras
-SETS['tsmash'] = ['smashw', 'smashw2', 'smash', 'smash2', 'smash3', 'fistbump', 'crack', 'point']  # Trent's combo ender, plus spares
+SETS['tburst'] = ['burstw', 'burst', 'burst2', 'burst3', 'guard', 'jabq', 'slip', 'crossq']  # Trent's combo ender and quick punches
 SETS['lflip'] = ['lowkw', 'roundw', 'axew', 'flashw', 'flash2', 'cart1', 'cart2', 'sneak']
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]

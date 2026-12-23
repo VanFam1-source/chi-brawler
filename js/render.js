@@ -158,6 +158,8 @@ function drawSigFx(f, x, y){
   if (mv.fx === 'glow'){ // Andy: a burst of green light off her palms
     const cx = x + d * 26, r = 5 + k * 14; ctx.fillStyle = 'rgba(154,255,106,.45)'; ctx.beginPath(); ctx.arc(cx, hy + 6, r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f4ffd8'; ctx.beginPath(); ctx.arc(cx, hy + 6, r * 0.45, 0, Math.PI * 2); ctx.fill();
+  } else if (mv.fx === 'streak'){ // Trent: speed lines behind the fist
+    for (let n = 0; n < 6; n++){ const len = 26 + (n * 7) % 18, yy = Math.round(hy - 8 + n * 7); ctx.fillStyle = n % 2 ? '#ffffff' : '#ffe08a'; ctx.fillRect(Math.round(d > 0 ? x - 14 - len - k * 10 : x + 14 + k * 10), yy, len, 1); }
   } else if (mv.fx === 'rise'){ // Andy's uppercut: the glow climbs with her fist
     const cx = x + d * 14, cy = hy + 14 - k * 34; ctx.fillStyle = 'rgba(154,255,106,.4)'; ctx.beginPath(); ctx.ellipse(cx, cy + 10, 7, 18, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f4ffd8'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
