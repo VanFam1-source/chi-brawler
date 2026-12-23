@@ -1,9 +1,9 @@
-// Is lumberjack Julio (Erika's special) too much one on one? Three questions, each over every opponent on the roster:
-//   cpu    = computer Erika against the computer
-//   facing = the scripted stand-in player against computer Erika, playing the carry three ways:
+// Is lumberjack Julio (Erica's special) too much one on one? Three questions, each over every opponent on the roster:
+//   cpu    = computer Erica against the computer
+//   facing = the scripted stand-in player against computer Erica, playing the carry three ways:
 //            masher keeps punching him, patient walks away until it ends, smart also grabs a pizza and throws it
-//   as     = the stand-in player playing Erika against the computer
-//   bots   = two stand-in players, one on Erika: the nearest thing here to two friends on the couch
+//   as     = the stand-in player playing Erica against the computer
+//   bots   = two stand-in players, one on Erica: the nearest thing here to two friends on the couch
 // each with the carry five ways: none (she never gets it), plain (no counters), slow (tired after the first bounce),
 // breaks (a pizza or stunning special stuns them), both (what the game does).
 //   node tests/carry-sim.js [fights per opponent=40] [cpu|facing|as|bots] [--only plain,both] [--diff 0|1|2 = Hard] [--who erika] [--json]
