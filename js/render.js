@@ -472,10 +472,12 @@ function endButtons(y, h, again, fn){
   button(xs[0], y, END_BW, h, again, '#c8323a', fn);
   button(xs[1], y, END_BW, h, 'FIGHTERS', '#3a2a50', () => goSelect());
   button(xs[2], y, END_BW, h, 'MENU', '#2f6fd0', () => goMenu());
+  const qw = 38, qh = 13, qx = W - qw - 6, qy = H - qh - 6; // small QUIT in the bottom right corner: out of full screen, back to START
+  button(qx, qy, qw, qh, 'QUIT', '#3a2a50', () => goQuit());
   if ('ontouchstart' in window && endSel == null) return;
-  const bx = xs[endSel || 0], w = END_BW; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
-  ctx.fillRect(bx - 3, y - 3, w + 6, 1); ctx.fillRect(bx - 3, y + h + 2, w + 6, 1); ctx.fillRect(bx - 3, y - 3, 1, h + 6); ctx.fillRect(bx + w + 2, y - 3, 1, h + 6);
-  text('ARROWS: CHOOSE  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
+  const [bx, by, w, bh] = endSel === 3 ? [qx, qy, qw, qh] : [xs[endSel || 0], y, END_BW, h]; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
+  ctx.fillRect(bx - 3, by - 3, w + 6, 1); ctx.fillRect(bx - 3, by + bh + 2, w + 6, 1); ctx.fillRect(bx - 3, by - 3, 1, bh + 6); ctx.fillRect(bx + w + 2, by - 3, 1, bh + 6);
+  text('ARROWS: CHOOSE  Z: OK', qx - 8, H - 15, '#8a7aa8', 1, 'right');
 }
 function button(x, y, w, h, label, col, fn){
   ctx.fillStyle = '#16101e'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);

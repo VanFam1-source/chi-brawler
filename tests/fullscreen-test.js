@@ -31,6 +31,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       ok(await g.evaluate(() => mode === 'title') && await full(pg), 'keyboard still works: X goes back to the title, still full screen');
       await pg.keyboard.press('Enter'); await sleep(500); ok(await g.evaluate(() => mode === 'select'), 'SOLO starts from there'); }
   }
+  console.log('quit after a fight');
+  for (const m of ['over', 'champ']) for (const how of ['keys', 'click']){
+    pg = await open('/'); await pg.click('#fullBtn'); await sleep(200);
+    await pg.evaluate(m => { startRun(0, false); winner = fighters[m === 'over' ? 1 : 0]; mode = m; modeT = 100; }, m); await sleep(300);
+    if (how === 'keys'){ await pg.keyboard.press('ArrowDown'); await sleep(200); await shot(pg, 'quit-' + m); await pg.keyboard.press('Enter'); }
+    else { const [x, y] = await pg.evaluate(() => { const b = uiButtons[3], r = cv.getBoundingClientRect(); return [r.left + (b.x + b.w / 2) / W * r.width, r.top + (b.y + b.h / 2) / H * r.height]; }); await pg.mouse.click(x, y); }
+    await sleep(400); ok(!await full(pg) && await pg.evaluate(() => mode === 'title' && !titleOpen), m + ' screen, ' + how + ': out of full screen, on the START screen');
+  }
   console.log('opened directly');
   for (const p of ['couch', 'betnight']){ pg = await open('/' + p + '/'); ok(await pg.isVisible('#fullBtn'), p + ' lobby shows the button'); await shot(pg, p + '-direct'); await pg.click('#fullBtn'); await sleep(300); ok(await full(pg), p + ' goes full screen'); }
   console.log('not full screen'); pg = await open('/'); await pg.keyboard.press('Enter'); await sleep(200); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await sleep(900);
