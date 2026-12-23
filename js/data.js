@@ -55,7 +55,7 @@ const FIGHTERS = [
 //     is a guitar swing with more reach and power for about 5 s (gChain, GUITAR below).
 const NEW_FIGHTERS = [
   { id:'mike', moveset:'rook', name:'MIKE', tag:'THE OLD GLASS CANNON', desc:'LONG REACH, WIDE SWEEPS. FRAGILE, BUT DOUBLE-DASHES BEHIND A SHIELD.',
-    special:'CALL TINA: A SONG THAT HURTS', pow:1.2, spd:1.04, hp:164, hw:7, h:42, reachBonus:4, standin:1,
+    special:'CALL TINA: A SONG THAT HURTS', pow:1.2, spd:1.04, hp:172, hw:7, h:42, reachBonus:4, standin:1,
     chain:['mJab','mLong','mSweep','mWhirl'], dashAtk:'mDashAtk', dash:[4.4, 11, 38], dashCharges:2, dashShield:32,
     skin:'#f0c4a4', hair:'#c8c0b4', top:'#8a2e1c', pants:'#c8b48a', shoes:'#4a3e34', glove:'#f0c4a4', accent:'#141414', style:'short',
     headR:4, torso:13, torsoW:6, armU:8, armL:8, armW:3, legU:9, legL:9, legW:3, stats:[4,4,1,5] },
@@ -85,7 +85,7 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#e0b04a', top:'#b0486a', pants:'#2a3040', shoes:'#e8e8e8', glove:'#f0c4a0', accent:'#ff8ac8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,4,3,3] },
   { id:'erika', herOwn:1, moveset:'vex', name:'ERIKA', tag:'THE QUICK FIX', desc:'FASTEST OF ALL. 5-HIT COMBO, SPINNING BACKFIST.',
-    special:'JULIO: THE LUMBERJACK', pow:1.16, spd:1.22, hp:192, hw:7, h:30, reachBonus:0,
+    special:'JULIO: THE LUMBERJACK', pow:1.16, spd:1.22, hp:187, hw:7, h:30, reachBonus:0,
     chain:['a1','a2','a1','eAxe','wBack'], dashAtk:'eSlide', dash:[5.0, 11, 28],
     skin:'#f0c4a0', hair:'#9a6a3a', top:'#4a4a34', pants:'#3a6a9a', shoes:'#6a3a20', glove:'#f0c4a0', accent:'#c8643a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,5,2,3] },
@@ -95,7 +95,7 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#9a6a3a', top:'#7a1c34', pants:'#5a8ac0', shoes:'#1e1e22', glove:'#f0c4a0', accent:'#b0203a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[4,3,3,5] },
   { id:'andy', herOwn:1, moveset:'juno', name:'ANDY', tag:'THE POWER SOURCE', desc:'HARD TO DROP. GLOWING PALM BLAST SENDS THEM FLYING.',
-    special:'BRIAN: THE POWER LIFT', pow:0.98, spd:0.94, hp:166, hw:7, h:30, reachBonus:1, poise:1,
+    special:'BRIAN: THE POWER LIFT', pow:0.98, spd:0.94, hp:162, hw:7, h:30, reachBonus:1, poise:1,
     chain:['h1','h2','aUpper','wGlow'], dashAtk:'aPalms', dash:[4.0, 11, 44],
     skin:'#f0c4a0', hair:'#a03a1c', top:'#5f7a34', pants:'#5a8ac0', shoes:'#c89a6a', glove:'#f0c4a0', accent:'#9aff6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,2,5,3] },
@@ -122,7 +122,7 @@ const ROSTER14 = ROSTER6 && !(typeof CB_NOWIVES !== 'undefined' && CB_NOWIVES);
 //     Her special: Trent in his visor blasts the whole lane (WIVES kind 'blast'). The stealth rules are Claude's guess.
 const DUO_FIGHTERS = [
   { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A LIGHTNING STRAIGHT RIGHT.',
-    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:189, hw:7, h:40, reachBonus:1, standin:1,
+    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:208, hw:7, h:40, reachBonus:1, standin:1,
     chain:['t1','t2','tBody','tHook','tBurst'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
     skin:'#f0c8a8', hair:'#8a5e3a', top:'#1f5a3c', pants:'#7aa6d0', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#4a6ad8', style:'short',
     headR:4, torso:12, torsoW:7, armU:7, armL:6, armW:3, legU:8, legL:8, legW:4, stats:[3,4,3,3] },
@@ -258,8 +258,8 @@ const MOVES = {
     poseFn:(f, ph) => [ph === 0 ? 'sigw' : ph === 1 ? 'shake' + Math.floor(f.t / 4) % 2 : 'sig', 1]},
   dogPounce:{su:2, ac:9, rc:13, dmg:8, r0:0, r1:25, z0:0, z1:30, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
-  card:{dmg:7, kb:0.8, stun:22, sfx:'hit'},
-  cardlow:{dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},
+  card:{free:1, dmg:7, kb:0.8, stun:22, sfx:'hit'},
+  cardlow:{free:1, dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},
   blast:{breaks:1, dmg:11, kb:4.2, launch:2.8, down:1, heavy:1, sfx:'heavy', daze:110},
   // the husband's stand-in assist: one big punch (see WIVES, kind 'tag')
   tag:{dmg:18, kb:4.0, launch:3.2, down:1, heavy:1, sfx:'heavy'},

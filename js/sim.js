@@ -649,7 +649,10 @@ function checkHits(att, mv, override){
     att.hitSet.add(t); applyHit(att, t, override ? Object.assign({}, mv, override) : mv, att.facing);
   }
 }
-const charge = (f, n) => { f.meter = Math.min(100, f.meter + n * (f.def.charge || 1)); }; // Tina's fills slower
+// While Tina sings or Lacey deals her cards, their husbands' own meters hold still: everyone nearby is stunned, so his free punches
+// used to refill it before the special was even over
+const helped = f => assists.some(a => a.caller === f && (a.w.kind === 'song' || a.w.kind === 'cards') && a.state !== 'leave' && a.state !== 'cheer');
+const charge = (f, n) => { if (!helped(f)) f.meter = Math.min(100, f.meter + n * (f.def.charge || 1)); }; // Tina's fills slower
 // Julio is stunned and Erika slips out of his arms: the hit then lands on her as usual, and she's dazed afterwards
 function dropCarry(f){
   const a = f.duo, n = a.w.dropped; endDuo(f, a); f.invuln = 0; f.dazeNext = n; a.state = 'leave'; a.t = 0; shake = Math.max(shake, 6);
