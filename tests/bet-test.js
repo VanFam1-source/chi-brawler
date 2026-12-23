@@ -16,6 +16,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   const fail = m => { console.log('FAIL', m); process.exitCode = 1; };
   if (!(await pg.textContent('body')).includes('PLAY MONEY')) fail('no PLAY MONEY label');
   for (let r = 1; r <= 5; r++){
+    await pg.waitForFunction(() => __bet.px, null, { timeout: 45000 }); // the odds are simulated on the spot
     const bank0 = await pg.evaluate(() => __bet.sess.bank);
     // WINNER bet on the first tile, $10
     await pg.click('#types button:nth-child(1)'); await pg.click('#tiles .tile:nth-child(1)'); await pg.click('#chips button:has-text("$10")');
@@ -26,6 +27,8 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     const risk = await pg.evaluate(() => __bet.bets.reduce((a, b) => a + b.stake, 0));
     await pg.click('#goBtn'); await pg.waitForTimeout(r === 1 ? 4000 : 300);
     if (r === 1 && SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'bet-fight.png') });
+    const ring = await pg.evaluate(() => [__nk.fighters.map(f => f.def.id).sort().join(), __bet.card.ids.slice().sort().join()]);
+    if (ring[0] !== ring[1]) fail(`round ${r}: in the ring ${ring[0]}, on the slip ${ring[1]}`);
     await pg.click('#skipBtn'); await pg.waitForSelector('#resScr.on', { timeout: 10000 });
     if (r === 1 && SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'bet-result.png') });
     const s = await pg.evaluate(() => ({ bank: __bet.sess.bank, h: __bet.sess.history[__bet.sess.history.length - 1] }));

@@ -43,6 +43,7 @@ function broadcast(m){ room.seats.forEach(s => send(s, m)); }
 function onMsg(conn, m){
   if (!m || typeof m !== 'object') return;
   if (m.t === 'ping'){ const s = room.seats.find(o => o.conn === conn); if (s) s.seen = Date.now(); try { conn.send({ t:'pong', ts:m.ts }); } catch (e) {} return; }
+  if (m.t === 'hello' && m.app === 'bet'){ try { conn.send({ t:'goto', page:'couch' }); } catch (e) {} return; } // a bet night phone typed our code
   if (m.t === 'hello') return join(conn, String(m.token || ''));
   const n = room.seats.findIndex(s => s.conn === conn); const s = room.seats[n];
   if (!s) return;
