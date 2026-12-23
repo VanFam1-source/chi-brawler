@@ -117,6 +117,11 @@ function drawDuo(f, x, y){
     if (!drawFrame(art, held ? (T < 12 ? 'grab' : 'lift') : 'throw', x, y, f.facing) && !drawFrame(art, held ? 'carry' : 'punch', x, y, f.facing)) drawFrame(art, 'stance', x, y, f.facing);
     if (held) drawFrame(ARTIMG[w.art], 'ball0', x + (T < 12 ? f.facing * 14 : 0), y - (T < 12 ? 0 : 54 + Math.round(Math.sin(T / 4))), f.facing, 1);
     return true; }
+  if (w.kind === 'encore'){ // two sheets: Ish solos behind her, she plays along and slides onto her knees for the last wave
+    const T = f.t, next = WAVE_AT.find(q => q >= T - 10), hit = next !== undefined && T >= next, his = next === undefined ? 'horns' : hit ? 'strum2' : next - T < 12 ? 'strum1' : 'shred', her = ARTIMG[f.def.id];
+    if (!ARTIMG[w.art]) return false;
+    drawWaves(f.duo, Math.round(cam)); drawFrame(ARTIMG[w.art], his, x - f.facing * 20, y - 3 - (hit ? 1 : 0), f.facing);
+    return drawFrame(her, T > WAVE_AT[2] - 8 && T < WAVE_AT[2] + 26 ? 'dashatk' : next === undefined ? 'cheer' : hit ? 'act2' : 'act1', x + f.facing * 6, y + (T % 14 < 7 ? 0 : 1), f.facing); }
   if (w.kind === 'kiss' && f.t < KISS_AT + 24) drawSpotlight(x, y, Math.min(1, f.t / 14, (KISS_AT + 24 - f.t) / 20));
   return drawFrame(ARTIMG[w.art], name, x, y, f.facing, w.kind === 'ride' || (w.kind === 'lift' && f.healGlow > 0));
 }
@@ -174,6 +179,21 @@ function drawSigFx(f, x, y){
 }
 // Tina's song: musical notes swirl around her; the ground ring shows the reach of the swirl
 const NOTE_PX = [[0,1,1],[0,1,0],[0,1,0],[1,1,0],[1,1,0]];
+// Mike's piano, in the air and then in pieces
+function drawPiano(p, c){
+  const art = ARTIMG.mikepiano, x = p.x - c; if (p.wreck <= 1) return;
+  drawShadow(x, p.y, p.wreck ? 20 : 12);
+  if (p.wreck && p.wreck < 24 && p.wreck % 4 < 2) return; // blinks away
+  if (drawFrame(art, p.wreck ? 'pianowreck' : 'pianofly', x, p.y - p.z, 1)) return;
+  ctx.fillStyle = '#7a4a24'; ctx.fillRect(Math.round(x - 18), Math.round(p.y - p.z - (p.wreck ? 10 : 28)), 36, p.wreck ? 10 : 28);
+}
+// Ish's shockwaves: rings on the ground that run out from the couple across the stage
+function drawWaves(a, c){
+  for (const v of a.waves || []){ const k = 1 - v.r / 420; if (k <= 0) continue;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 106, W, H); ctx.clip(); ctx.lineWidth = Math.max(1, (6 - v.n * 1.5) * k); ctx.globalAlpha = Math.min(1, k * 1.3) * (1 - v.n * 0.15);
+    for (const [d, col] of [[0, '#ffffff'], [-5, a.w.col], [-11, '#ffd447']]){ const r = v.r + d; if (r < 2) continue; ctx.strokeStyle = col; ctx.beginPath(); ctx.ellipse(Math.round(v.x - c), Math.round(v.y), r, r / 3, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore(); }
+}
 function drawSong(a, c){
   if (a.state !== 'act' || a.t <= SONG_BREATH) return;
   const x = a.x - c, y = a.y, R = a.w.radius, art = ARTIMG.notes;
@@ -195,8 +215,9 @@ const FIGHTERPOSE = {
   act:a => a.hit ? ['upper', 'haym', 'hook', 'cross', 'punch', 'stance'] : ['dash', 'walk' + (Math.floor(a.anim / 3) % 4 + 1), 'stance'],
   cheer:() => ['victory', 'stance2', 'stance'],
 };
-const isHusband = a => a.w.kind === 'tag' || !!DUO[a.w.kind]; // a wife's husband: uses his fight frames, and his name sits higher
+const isHusband = a => a.w.kind === 'tag' || a.w.kind === 'piano' || !!DUO[a.w.kind]; // a wife's husband: uses his fight frames, and his name sits higher
 function assistFrame(a, art){
+  if (art.frames.hold1) return art.frames[a.state === 'run' ? ['hold1', 'hold2', 'hold3', 'hold2'][Math.floor(a.anim / 8) % 4] : a.state === 'aim' ? (a.t < AIM_T - 14 ? 'hold2' : 'pianowind') : a.state === 'act' ? 'pianothrow' : 'cheer'];
   const own = WIFEPOSE[a.state](a);
   if (!isHusband(a) && art.frames[own]) return art.frames[own];
   if (a.w.kind === 'cards' && art.frames.victory && (a.state === 'aim' || (a.state === 'act' && a.t < 4))) return art.frames.victory; // arm up, the ace in her hand
@@ -224,10 +245,11 @@ function drawAssist(a, c){
     if (a.state === 'act'){ ctx.fillStyle = '#f0c8a0'; ctx.fillRect(x + a.facing * (a.t < 14 ? -8 : 6), y - (a.t < 14 ? 46 : 36), 4, 3); } }
   // Robyn carries Ish's guitar in, until she hands it over
   if (a.w.kind === 'guitar' && !art && (a.state === 'run' || (a.state === 'act' && a.t < 14))){ ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1); ctx.translate(2, 0); drawGuitar('carry', { legU:11, legL:11, torso:19 }); ctx.restore(); }
+  if (a.piano) drawPiano(a.piano, c);
   if (a.w.kind === 'song') drawSong(a, c);
   if (a.w.kind === 'cards') drawAce(a, x, y, art);
   if (a.w.kind === 'blast') drawVisor(a, x, y, art);
-  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - (isHusband(a) || a.w.kind === 'blast' ? 92 : a.w.kind === 'cards' ? 104 : 74), a.w.col, 1, 'center');
+  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - (a.w.kind === 'piano' && a.state !== 'cheer' && a.state !== 'act' ? 106 : isHusband(a) || a.w.kind === 'blast' ? 92 : a.w.kind === 'cards' ? 104 : 74), a.w.col, 1, 'center');
 }
 // ---------- Lacey's Ace of Hearts (Trent's special) ----------
 const HEART = ['.1.1.', '11111', '11111', '.111.', '..1..'], ACE = ['.1.', '1.1', '111', '1.1', '1.1'];

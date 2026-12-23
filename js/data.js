@@ -85,7 +85,7 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#e0b04a', top:'#b0486a', pants:'#2a3040', shoes:'#e8e8e8', glove:'#f0c4a0', accent:'#ff8ac8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,4,3,3] },
   { id:'erika', herOwn:1, moveset:'vex', name:'ERIKA', tag:'THE QUICK FIX', desc:'FASTEST OF ALL. 5-HIT COMBO, SPINNING BACKFIST.',
-    special:'JULIO: THE LUMBERJACK', pow:1.16, spd:1.22, hp:190, hw:7, h:30, reachBonus:0,
+    special:'JULIO: THE LUMBERJACK', pow:1.16, spd:1.22, hp:192, hw:7, h:30, reachBonus:0,
     chain:['a1','a2','a1','eAxe','wBack'], dashAtk:'eSlide', dash:[5.0, 11, 28],
     skin:'#f0c4a0', hair:'#9a6a3a', top:'#4a4a34', pants:'#3a6a9a', shoes:'#6a3a20', glove:'#f0c4a0', accent:'#c8643a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,5,2,3] },
@@ -100,12 +100,13 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#a03a1c', top:'#5f7a34', pants:'#5a8ac0', shoes:'#c89a6a', glove:'#f0c4a0', accent:'#9aff6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,2,5,3] },
   { id:'tina', herOwn:1, moveset:'rook', name:'TINA', tag:'THE HIGH NOTE', desc:'HER VOICE CLEARS THE ROOM. WIDE HITS, GENTLE HANDS.',
-    special:'CALL MIKE', pow:1.2, spd:1.02, hp:206, hw:7, h:30, reachBonus:1,
+    // charge = how fast her special meter fills (1 = everyone else): Brandon wants a longer runway for the piano
+    special:'MIKE: THE PIANO', charge:0.7, pow:1.2, spd:1.02, hp:206, hw:7, h:30, reachBonus:1,
     chain:['a1','a2','tWhip','wNote'], dashAtk:'tTwirl', dash:[4.4, 11, 38],
     skin:'#f0c4a0', hair:'#a8824a', top:'#3a5a8a', pants:'#7a2440', shoes:'#1e1e22', glove:'#f0c4a0', accent:'#ff9ad8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,3,3,4] },
   { id:'robyn', herOwn:1, moveset:'brick', name:'ROBYN', tag:'THE HEADLINER', desc:'KEEPS HER OWN GUITAR. IT BOWLS PEOPLE OVER.',
-    special:'CALL ISH', pow:1.12, spd:0.98, hp:194, hw:7, h:30, reachBonus:1, throwPow:1.2,
+    special:'ISH: THE ENCORE', pow:1.06, spd:0.98, hp:184, hw:7, h:30, reachBonus:1, throwPow:1.2,
     chain:['h1','h2','yChop','wGuitar'], dashAtk:'yKnees', dash:[4.1, 11, 42],
     skin:'#f0c4a0', hair:'#c0301c', top:'#8a2a1c', pants:'#24405e', shoes:'#101010', glove:'#f0c4a0', accent:'#ff7a3a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,3,3,4] },
@@ -209,10 +210,12 @@ const MOVES = {
   yChop:{su:8, ac:4, rc:13, dmg:8, r0:2, r1:28, z0:0, z1:46, kb:0.6, stun:26, poses:['kick0','kick1','kick0'], sfx:'heavy'},
   yKnees:{su:2, ac:9, rc:16, dmg:7, r0:0, r1:25, z0:0, z1:22, depth:13, kb:2.2, launch:2.6, down:1, heavy:1, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
   // the couples' specials (sim.js duoTick). sure:1 = gets past dash shields and Julio's poise
-  kiss:{dmg:7, kb:2.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
+  kiss:{breaks:1, dmg:7, kb:2.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
   ride:{dmg:16, kb:4.4, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
   bounce:{dmg:12, kb:4.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1}, // what you get for punching lumberjack Julio
   ball:{dmg:18, kb:3.6, launch:3.4, down:1, heavy:1, sfx:'heavy', sure:1},
+  piano:{breaks:1, dmg:24, kb:2.4, launch:3.6, down:1, heavy:1, sfx:'ko', sure:1, daze:170}, // one target; daze = ticks he stays stunned once he's back up
+  wave:{free:1, dmg:7, kb:2.2, stun:26, heavy:1, sfx:'heavy', sure:1}, // Ish's shockwaves (free = no meter back, or nine hits would nearly refill it); the last one also knocks down
   // Trent: a spurt fighter (Brandon's word). Four quick punches with almost no recovery, then he shoots forward behind a straight
   // right (burst = the after-images) and hops back out onto his toes (recoil). slam = the extra weight in applyHit.
   // Tried and dropped after Brandon played them: a jumping uppercut (goofy), a wound-up overhand right (lumbering).
@@ -232,7 +235,7 @@ const MOVES = {
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
   card:{dmg:7, kb:0.8, stun:22, sfx:'hit'},
   cardlow:{dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},
-  blast:{dmg:11, kb:4.2, launch:2.8, down:1, heavy:1, sfx:'heavy', daze:110},
+  blast:{breaks:1, dmg:11, kb:4.2, launch:2.8, down:1, heavy:1, sfx:'heavy', daze:110},
   // the husband's stand-in assist: one big punch (see WIVES, kind 'tag')
   tag:{dmg:18, kb:4.0, launch:3.2, down:1, heavy:1, sfx:'heavy'},
   // Tina's song: each swirling note that touches a foe (aura:1 = no hit freeze, no meter, so 5 s of it doesn't stutter the fight)
@@ -243,7 +246,8 @@ const MOVES = {
   dKick:{su:2, ac:7, rc:14, dmg:7, r0:2, r1:26, z0:6, z1:30, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','kick0'], sfx:'heavy', keepDash:1},
   dGrab:{su:2, ac:7, rc:16, dmg:0, r0:0, r1:22, z0:4, z1:34, poses:['dgrab','dgrab','jab0'], sfx:'hit', keepDash:1, grab:1},
   ja:{dmg:7, r0:2, r1:20, z0:-4, z1:22, kb:1.5, stun:18, sfx:'hit'},
-  pizza:{dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'},
+  // breaks:1 = stuns lumberjack Julio into dropping Erika (Brandon: a pizza, or a special that stuns)
+  pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'},
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on
   throw:{dmg:9, kb:2.4, launch:3.4, down:1, heavy:1, sfx:'heavy'},
   bowl:{dmg:5, kb:1.8, launch:2.4, down:1, heavy:1, sfx:'heavy'},
@@ -255,7 +259,7 @@ const MOVES = {
   brick:{su:24, ac:6, rc:22, dmg:15, r0:-44, r1:44, z0:-2, z1:22, kb:2.6, launch:3.0, down:1, heavy:1, depth:24, sfx:'heavy', armor:1,
     poses:['slam0','slam1','slam1'], onStart:f => { f.vz = 2.6; }, onActive:f => { f.z = 0; f.vz = 0; quake(f); }},
   juno:{su:10, ac:2, rc:16, dmg:0, r0:0, r1:0, z0:0, z1:0, poses:['throw0','throw1','throw1'], onActive:f => spawnDisc(f), armor:1},
-  pill:{dmg:4, kb:0.4, stun:20, sfx:'hit'},
+  pill:{breaks:1, dmg:4, kb:0.4, stun:20, sfx:'hit'},
   wine:{dmg:11, kb:1.8, launch:2.2, down:1, heavy:1, sfx:'heavy'},
   disc:{dmg:12, kb:2.0, launch:2.4, down:1, sfx:'heavy', heavy:1},
 };
@@ -295,16 +299,21 @@ const WIVES = {
   // The couples' specials, as Brandon described them on 2026-12-22 (seconds are his where he gave them; 60 ticks = 1 s):
   //   kiss = spotlight, they lock hands and kiss, a big heart blasts out: she heals a little, everyone else is floored for 1.5 s.
   //   carry = lumberjack Julio picks Erika up: safe for 4 s, and whoever punches him bounces off and gets hurt.
+  //     Kept beatable one on one: a pizza or a stunning special (breaks:1 in MOVES) makes him drop her and leaves her seeing stars
+  //     (dropped = ticks), and after the first bounce he walks slower (walk -> tired).
   //     (It replaced 'ball', where she threw Julio curled up: nobody uses that kind now, its rules and art/julioball.png stay.)
   //   ride = she hops on Drew's shoulders: untouchable for 5 s, whoever they bump flies; the first bump hurts most.
   //   lift = Hulk Brian holds Andy over his head for 3 s: every hit he takes heals her instead.
-  // Tina and Robyn still have the STAND-IN ('tag'): he runs in, a crosshair locks on, he lands one big punch and leaves.
+  //   piano = Mike walks in with a piano over his head and throws it at one target: moderate damage, a long stun.
+  //     Her meter fills slower to pay for it (charge in her fighter line).
+  //   encore = Ish plays a solo behind Robyn: three shockwaves cross the stage, each a little weaker (fade).
+  // 'tag' was the stand-in before those two: he runs in and lands one big punch. Nobody uses it now.
   tiffany:{ id:'brandon', name:'BRANDON', kind:'kiss', art:'tifkiss', heal:0.1, floor:90, col:'#7fb0ff' },
-  erika:  { id:'juliojack', alt:'julio', name:'JULIO',   kind:'carry', art:'ericarry', dur:240, col:'#e0503a' },
+  erika:  { id:'juliojack', alt:'julio', name:'JULIO',   kind:'carry', art:'ericarry', dur:240, walk:1.7, tired:0.9, dropped:90, col:'#e0503a' },
   rachel: { id:'drew',    name:'DREW',    kind:'ride', art:'rachelride', dur:300, taper:[1, 0.6, 0.42, 0.3, 0.25], col:'#ff6a6a' },
   andy:   { id:'brian',   name:'BRIAN',   kind:'lift', art:'andylift', dur:180, col:'#ff9a4a' },
-  tina:   { id:'mike',    name:'MIKE',    kind:'tag', col:'#ff8a6a' },
-  robyn:  { id:'ish',     name:'ISH',     kind:'tag', col:'#8a9aff' },
+  tina:   { id:'mikepiano', alt:'mike', name:'MIKE',    kind:'piano', col:'#ff8a6a' },
+  robyn:  { id:'ishsolo', alt:'ish', name:'ISH',     kind:'encore', art:'ishsolo', fade:[1, 0.8, 0.6], col:'#8a9aff' },
 };
 
 // Brawl mode spawn points: [player, cpu1, cpu2, cpu3, cpu4, cpu5] (the last two only in a six-fighter fight)

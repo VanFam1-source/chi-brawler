@@ -109,7 +109,7 @@ function spawnAssist(f){ const w = WIVES[f.def.id]; const fromLeft = f.x - cam <
   assists.push({ w, caller:f, team:f.team, x: fromLeft ? cam - 24 : cam + W + 24, y:f.y, facing: fromLeft ? 1 : -1, state:'run', t:0, anim:0, shots:0 }); FX.sfx('ready'); }
 function updateAssists(){
   for (const a of assists){
-    a.t++;
+    a.t++; if (a.piano && a.piano.wreck > 1) a.piano.wreck--;
     const c = a.caller, foes = foesOf(c);
     if (DUO[a.w.kind] && a.state !== 'cheer' && a.state !== 'leave'){ duoAssist(a, c, foes); continue; }
     if (a.state === 'run'){
@@ -125,7 +125,7 @@ function updateAssists(){
         // the staged beat: she plants, a crosshair finds the target and locks on, THEN she acts (Brandon's ask)
         if (a.w.kind === 'hulk' || a.w.kind === 'guitar' || a.w.kind === 'song'){ a.state = 'act'; a.t = 0; a.hitT = new Map(); }
         else { a.state = 'aim'; a.t = 0; a.tgt = a.w.kind === 'heal' ? c : pickAssistTarget(a, foes); FX.sfx('aim'); }
-      } else { a.x += Math.sign(dx) * 2.6; a.facing = Math.sign(dx); a.anim++; }
+      } else { a.x += Math.sign(dx) * (a.w.kind === 'piano' ? 2 : 2.6); a.facing = Math.sign(dx); a.anim++; }
     } else if (a.state === 'aim' && a.w.kind === 'blast'){ blastAim(a, foes); }
     else if (a.state === 'aim'){
       if (a.w.kind === 'cards') a.marks = cardTargets(a, foes);
@@ -135,6 +135,7 @@ function updateAssists(){
       if (a.t >= AIM_T){ a.state = 'act'; a.t = 0; }
     } else if (a.state === 'act' && a.w.kind === 'song'){ songTick(a, foes); }
     else if (a.state === 'act' && a.w.kind === 'tag'){ tagTick(a, foes); }
+    else if (a.state === 'act' && a.w.kind === 'piano'){ pianoTick(a, foes); }
     else if (a.state === 'act' && a.w.kind === 'cards'){ cardsTick(a, foes); }
     else if (a.state === 'act' && a.w.kind === 'blast'){ blastTick(a, foes); }
     else if (a.state === 'act'){
@@ -172,7 +173,8 @@ function songTick(a, foes){
   if (a.t >= SONG_BREATH + w.dur){ a.state = 'cheer'; a.t = 0; }
 }
 // ---------- the couples' specials: the husband runs to his wife, then the two act as one (her state is 'duo') ----------
-const DUO = { kiss:1, ball:1, carry:1, ride:1, lift:1 };
+const DUO = { kiss:1, ball:1, carry:1, ride:1, lift:1, encore:1 };
+const WAVE_AT = [34, 78, 122], WAVE_SPEED = 7, ENCORE_END = 176;
 const KISS_AT = 84, KISS_END = 132, BALL_HOLD = 52;
 function duoAssist(a, c, foes){
   if (c.hp <= 0 || c.state === 'dead'){ a.hide = 0; a.z = 0; a.state = 'leave'; a.t = 0; return; }
@@ -189,7 +191,7 @@ function startDuo(a, c, foes){
   a.state = 'act'; a.t = 0; a.hide = 1; a.hits = 0; a.hitT = new Map(); a.tgt = null;
   c.state = 'duo'; c.t = 0; c.mv = null; c.vx = c.vy = 0; c.duo = a; c.buf.t = 0;
   FX.sfx('special'); flashT = Math.max(flashT, 3); slowmo = Math.max(slowmo, 20);
-  const say = { kiss:'SWEETHEART!', ball:'UP YOU GO!', ride:'GIDDY UP!', lift:'POWER LIFT!', carry:'GOT YOU!' }[a.w.kind];
+  const say = { kiss:'SWEETHEART!', ball:'UP YOU GO!', ride:'GIDDY UP!', lift:'POWER LIFT!', carry:'GOT YOU!', encore:'ENCORE!' }[a.w.kind];
   floaters.push({ x:c.x, y:c.y, z:c.def.h * 1.6, txt:say, t:-30, col:a.w.col });
   if (a.w.kind === 'ball'){ a.tgt = pickAssistTarget(a, foes); FX.sfx('aim'); }
   // Claude's addition: both big men taunt, so the computer fighters come and hit them instead of waiting it out
@@ -217,6 +219,17 @@ function duoTick(f, mx, my){
     if (T === BALL_HOLD){ a.fly = 1; a.hide = 0; a.facing = f.facing; a.z = f.def.h; a.vz = 0.6; a.vx = f.facing * 5; a.x = f.x + f.facing * 14; a.t = 0; a.seen = new Set(); FX.sfx('whiff');
       floaters.push({ x:f.x, y:f.y, z:f.def.h + 20, txt:'CANNONBALL!', t:-20, col:w.col }); }
     if (T >= BALL_HOLD + 20) endDuo(f, a);
+  } else if (w.kind === 'encore'){ // she jams, he solos behind her; every beat a ring runs out across the whole stage
+    if (T === 1) a.waves = [];
+    const n = WAVE_AT.indexOf(T);
+    if (n >= 0){ a.waves.push({ x:f.x, y:f.y, r:8, n, seen:new Set() }); shake = Math.max(shake, 7 - n * 2); flashT = Math.max(flashT, 3); FX.sfx('special'); FX.buzz(40 - n * 10); }
+    for (const v of a.waves){ v.r += WAVE_SPEED;
+      for (const t of foes){
+        if (v.seen.has(t) || !hittable(t) || Math.hypot(t.x - v.x, (t.y - v.y) * 1.6) > v.r) continue;
+        v.seen.add(t); applyHit(f, t, Object.assign({}, MOVES.wave, { dmg:MOVES.wave.dmg * w.fade[v.n] }, v.n === WAVE_AT.length - 1 ? { down:1, launch:2.6, kb:3.4 } : null), Math.sign(t.x - v.x) || f.facing);
+      } }
+    if (T % 6 === 0) particles.push({ x:f.x + rand(-30, 30), y:f.y, z:rand(30, 80), vx:rand(-0.4, 0.4), vy:0, vz:rand(0.4, 1), life:28, col: T % 12 ? '#8a9aff' : '#ffd447', s:2, nog:1 });
+    if (T >= ENCORE_END || (!foes.length && T > 60)) endDuo(f, a);
   } else if (w.kind === 'ride'){
     const sp = 2.7; f.vx = mx * sp; f.vy = my * sp * 0.62; if (mx) f.facing = Math.sign(mx); f.anim += Math.max(Math.abs(mx), Math.abs(my)) * sp;
     f.running = !!(mx || my); if (f.running && gt % 5 === 0) dust(f.x - f.facing * 8, f.y, 1);
@@ -228,7 +241,7 @@ function duoTick(f, mx, my){
     if (f.bumpT > 0) f.bumpT--;
     if (T >= w.dur || !foes.length) endDuo(f, a);
   } else if (w.kind === 'lift' || w.kind === 'carry'){
-    const sp = w.kind === 'carry' ? 1.7 : 1.1; if (T > 24 && T < w.dur){ f.vx = mx * sp; f.vy = my * sp * 0.62; if (mx) f.facing = Math.sign(mx); f.anim += Math.max(Math.abs(mx), Math.abs(my)) * sp; f.running = !!(mx || my); } else f.running = false;
+    const sp = w.kind === 'carry' ? (a.bounces ? w.tired : w.walk) : 1.1; if (T > 24 && T < w.dur){ f.vx = mx * sp; f.vy = my * sp * 0.62; if (mx) f.facing = Math.sign(mx); f.anim += Math.max(Math.abs(mx), Math.abs(my)) * sp; f.running = !!(mx || my); } else f.running = false;
     if (f.bumpT > 0) f.bumpT--;
     if (w.kind === 'lift' && gt % 6 === 0) particles.push({ x:f.x + rand(-16, 16), y:f.y, z:rand(10, 90), vx:0, vy:0, vz:rand(0.4, 1), life:24, col: gt % 12 ? '#9aff6a' : '#c8ff6a', s:2, nog:1 });
     if (T >= w.dur + 26 || (!foes.length && T > 30)) endDuo(f, a);
@@ -255,6 +268,24 @@ function flyBall(a, c, foes){
   }
   if (!a.bounced && (a.x < cam + 10 || a.x > cam + W - 10)){ a.bounced = 1; a.vx *= -0.8; a.seen = new Set(); shake = Math.max(shake, 4); FX.sfx('hit'); }
   if (a.t > 100 || (a.t > 20 && (a.x < 12 || a.x > STAGE_W - 12))){ a.fly = 0; a.z = 0; a.x = clamp(a.x, 12, STAGE_W - 12); a.dizzy = 1; a.state = 'cheer'; a.t = 0; dust(a.x, a.y, 6); }
+}
+// Tina's special: Mike heaves the piano at the foe the crosshair locked onto. It follows him, so it can't be sidestepped
+const PIANO_AIR = 34, PIANO_Z = 84;
+function pianoTick(a, foes){
+  if (a.t === 1){ FX.sfx('whiff'); a.fly0 = { x:a.x + a.facing * 10, y:a.y }; a.piano = { x:a.x, y:a.y, z:PIANO_Z, t:0 }; }
+  const p = a.piano, t = a.tgt; if (!p){ a.state = 'cheer'; a.t = 0; return; }
+  if (p.wreck){ if (a.t > PIANO_AIR + 24){ a.state = 'cheer'; a.t = 0; } return; }
+  const k = ++p.t / PIANO_AIR; if (t){ p.tx = t.x; p.ty = t.y; }
+  p.x = a.fly0.x + ((p.tx === undefined ? a.x + a.facing * 90 : p.tx) - a.fly0.x) * k; p.y = a.fly0.y + ((p.ty === undefined ? a.y : p.ty) - a.fly0.y) * k;
+  p.z = PIANO_Z * (1 - k) + Math.sin(k * Math.PI) * 34;
+  if (k < 1) return;
+  p.wreck = 90; p.z = 0; shake = 10; flashT = Math.max(flashT, 3); FX.sfx('ko'); FX.buzz(60); dust(p.x, p.y, 10);
+  for (let n = 0; n < 16; n++) particles.push({ x:p.x + rand(-14, 14), y:p.y, z:rand(6, 30), vx:rand(-3, 3), vy:0, vz:rand(1, 4), life:irand(24, 44), col:['#7a4a24', '#ffffff', '#16101e'][n % 3], s:2 });
+  if (!t || t.hp <= 0 || t.state === 'dead' || !(foes.includes(t))) return;
+  if (t.state === 'fall' || t.state === 'down') t.invuln = 0; // already on the floor: it lands on him anyway
+  if (!hittable(t)) return;
+  applyHit(a.caller, t, MOVES.piano, a.facing);
+  if (t.hp > 0 && t.state === 'fall') t.dazeNext = MOVES.piano.daze; else if (t.state === 'hurt'){ t.state = 'dazed'; t.t = MOVES.piano.daze; }
 }
 // STAND-IN husband assist: he charges the foe the crosshair locked onto and lands one big punch
 function tagTick(a, foes){
@@ -378,7 +409,7 @@ function pizzaHit(att, t, dirx){
   splatter(t.x, t.y, t.z + t.def.h * 0.8, 18); flashT = 2;
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:'DEEP DISH!', t:-10, col:'#ffd447' });
   applyHit(att, t, MOVES.pizza, dirx);
-  if (t.state === 'hurt'){ t.state = 'splat'; t.t = 48; }
+  if (t.state === 'hurt'){ t.state = 'splat'; t.t = Math.max(48, t.dazeNext || 0); t.dazeNext = 0; } // longer if it knocked her out of Julio's arms
 }
 // ---------- throws: Punch next to a reeling foe hurls him; he bowls over whoever he lands on ----------
 function throwable(f){
@@ -563,28 +594,35 @@ function checkHits(att, mv, override){
     att.hitSet.add(t); applyHit(att, t, override ? Object.assign({}, mv, override) : mv, att.facing);
   }
 }
+const charge = (f, n) => { f.meter = Math.min(100, f.meter + n * (f.def.charge || 1)); }; // Tina's fills slower
+// Julio is stunned and Erika slips out of his arms: the hit then lands on her as usual, and she's dazed afterwards
+function dropCarry(f){
+  const a = f.duo, n = a.w.dropped; endDuo(f, a); f.invuln = 0; f.dazeNext = n; a.state = 'leave'; a.t = 0; shake = Math.max(shake, 6);
+  floaters.push({ x:f.x, y:f.y, z:f.def.h * 1.6 + 14, txt:'DROPPED!', t:-20, col:'#ffd447' });
+}
 function applyHit(att, t, mv, dirx){
   // a couple mid-special can't be hurt; Hulk Brian holding Andy up turns the whole hit into health for her
   if (t.state === 'duo'){ if (!t.duo || t.hp <= 0) return;
-    if (t.duo.w.kind === 'carry'){ // lumberjack Julio: a punch or kick bounces its owner away; thrown things just plink off
+    if (t.duo.w.kind === 'carry' && mv.breaks) dropCarry(t);
+    else if (t.duo.w.kind === 'carry'){ // lumberjack Julio: a punch or kick bounces its owner away; thrown things just plink off
       t.bumpT = 12; spark(t.x - dirx * 10, t.y, 44, '#ffd447', 10); FX.sfx('hit');
-      if (att.state === 'attack' || att.state === 'jump' || att.state === 'toss'){ t.facing = -dirx; applyHit(t, att, MOVES.bounce, -dirx);
+      if (att.state === 'attack' || att.state === 'jump' || att.state === 'toss'){ t.facing = -dirx; applyHit(t, att, MOVES.bounce, -dirx); t.duo.bounces = (t.duo.bounces || 0) + 1;
         floaters.push({ x:att.x, y:att.y, z:att.z + att.def.h + 16, txt:'BOUNCED!', t:-10, col:'#ff7a5a' }); }
       return; }
-    if (t.duo.w.kind !== 'lift') return;
-    const amt = Math.max(1, Math.round(mv.dmg * att.def.pow)); healBy(t, amt, 100); t.bumpT = 12; hitStop = Math.max(hitStop, 3);
-    spark(t.x - dirx * 8, t.y, 40, '#9aff6a', 10); FX.sfx(mv.sfx || 'hit', amt); return; }
+    else if (t.duo.w.kind !== 'lift') return;
+    else { const amt = Math.max(1, Math.round(mv.dmg * att.def.pow)); healBy(t, amt, 100); t.bumpT = 12; hitStop = Math.max(hitStop, 3);
+    spark(t.x - dirx * 8, t.y, 40, '#9aff6a', 10); FX.sfx(mv.sfx || 'hit', amt); return; } }
   // Mike's dash shield soaks one hit whole (Rachel's locked-on wine still lands: Brandon made it undodgeable)
   if (t.shieldT > 0 && !mv.sure && mv !== MOVES.wine && t.hp > 0){ t.shieldT = 0; hitStop = Math.max(hitStop, 3); spark(t.x - dirx * 4, t.y, t.z + t.def.h * 0.6, '#7ff7ff', 10);
     particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.5, vx:0, vy:0, vz:0, life:14, col:'#7ff7ff', ring:1, nog:1 });
-    floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 6, txt:'BLOCKED!', t:0, col:'#7ff7ff' }); FX.sfx('lock'); att.meter = Math.min(100, att.meter + 4); return; }
+    floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 6, txt:'BLOCKED!', t:0, col:'#7ff7ff' }); FX.sfx('lock'); charge(att, 4); return; }
   const ambush = unseen(att) && att.state === 'attack'; // only her own hits, not Trent's blast
   const scale = att.isPlayer ? 1 : D().dmg + ((att.ai.level || 0) - 1) * 0.12;
   const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1) * (ambush ? AMBUSH : 1)));
   if (ambush){ att.stealth = 0; floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'AMBUSH!', t:-10, col:'#c89aff' }); }
   t.stealth = 0;
   t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
-  if (!mv.aura){ att.meter = Math.min(100, att.meter + 8); t.meter = Math.min(100, t.meter + 6); }
+  if (!mv.aura){ if (!mv.free) charge(att, 8); charge(t, 6); }
   // hit feel: the freeze and shake grow with the damage, and a knockout lands hardest
   const ko = t.hp <= 0;
   if (!mv.aura || ko){ hitStop = Math.max(hitStop, ko ? 16 : clamp(Math.round(3 + dmg * 0.4), 4, 11));
@@ -645,7 +683,7 @@ function updateProjectiles(){
       if (t.team === p.team || !hittable(t)) continue;
       if (Math.abs(t.x - p.x) < t.def.hw + 4 && Math.abs(t.y - p.y) < 9 && p.z > t.z && p.z < t.z + t.def.h + 4){
         const dir = Math.sign(p.vx);
-        if (p.kind === 'pill'){ applyHit(p.owner, t, MOVES.pill, dir); if (t.state === 'hurt'){ t.state = 'dazed'; t.t = 130; }
+        if (p.kind === 'pill'){ applyHit(p.owner, t, MOVES.pill, dir); if (t.state === 'hurt'){ t.state = 'dazed'; t.t = 130; t.dazeNext = 0; }
           particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.7, vx:0, vy:0, vz:0, life:20, col:'#5fd6c8', ring:1, nog:1 }); spark(t.x, t.y, t.z + t.def.h * 0.8, '#5fd6c8', 14); flashT = Math.max(flashT, 2); floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 12, txt:'STUNNED!', t:-10, col:'#5fd6c8' }); }
         else if (p.kind === 'wine'){ shatter(p); applyHit(p.owner, t, MOVES.wine, dir); }
         else applyHit(p.owner, t, MOVES.disc, dir);
