@@ -149,6 +149,8 @@ const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['
 // ============================================================
 //  MOVES
 // ============================================================
+// whose jump attack is whose (by id, so goons built from a friend's stats don't inherit it); the art is frames ja0..ja3
+const AIR_MOVES = { brandon:'jTornado', drew:'jSledge', brian:'jSplash', mike:'jJavelin', ish:'jStage', trent:'jFlurry', lacey:'jButterfly' };
 // su = startup frames, ac = active, rc = recovery, r0..r1 = reach in front, z0..z1 = hit height
 const MOVES = {
   p1:{su:4, ac:3, rc:9, dmg:4, r0:4, r1:20, z0:16, z1:32, kb:0.9, stun:15, poses:['jab0','jab1','jab0'], next:'p2', sfx:'hit'},
@@ -245,7 +247,18 @@ const MOVES = {
   // dash attacks: ATTACK during a dash
   dKick:{su:2, ac:7, rc:14, dmg:7, r0:2, r1:26, z0:6, z1:30, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','kick0'], sfx:'heavy', keepDash:1},
   dGrab:{su:2, ac:7, rc:16, dmg:0, r0:0, r1:22, z0:4, z1:34, poses:['dgrab','dgrab','jab0'], sfx:'hit', keepDash:1, grab:1},
-  ja:{dmg:7, r0:2, r1:20, z0:-4, z1:22, kb:1.5, stun:18, sfx:'hit'},
+  ja:{dmg:7, r0:2, r1:20, z0:-4, z1:22, kb:1.5, stun:18, sfx:'hit'}, // jump attack for anyone without his own below
+  // ---- jumping attacks (Brandon picked each from two drawn options, 2026-12-22). ATTACK in the air. ----
+  // su/ac count from the button press; the hit stays out until ac runs out or he lands. poses = wind-up, hit(s), landing.
+  // dive:[forward, up] = the push he gets as the hit starts. float = slowest he falls while hitting. multi = ticks between hits,
+  // last = what the final hit adds. land = ticks he needs to recover on the ground. crash = shakes the street if he lands mid-hit.
+  jTornado:{su:4, ac:12, dmg:8, r0:-14, r1:25, z0:-4, z1:32, depth:13, kb:2.4, launch:2.2, down:1, heavy:1, land:9, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jSledge:{su:8, ac:22, dmg:12, r0:0, r1:22, z0:-10, z1:32, kb:2.2, launch:2.6, down:1, heavy:1, land:17, dive:[1.0, -1.6], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jSplash:{su:7, ac:46, dmg:13, r0:-12, r1:17, z0:-8, z1:18, depth:15, kb:1.6, launch:2.0, down:1, heavy:1, land:26, dive:[1.7, 0.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jJavelin:{su:5, ac:30, dmg:8, r0:0, r1:27, z0:-4, z1:20, kb:2.8, launch:2.2, down:1, heavy:1, land:13, dive:[4.4, -2.2], poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jStage:{su:6, ac:40, dmg:9, r0:-10, r1:22, z0:0, z1:26, kb:3.0, launch:2.4, down:1, heavy:1, land:15, dive:[3.6, 1.0], poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jFlurry:{su:2, ac:15, dmg:3, r0:2, r1:23, z0:-10, z1:30, kb:0.5, stun:20, multi:5, last:{ dmg:4, kb:2.4, launch:2.0, down:1, heavy:1 }, float:-0.5, land:4, poses:['ja1','ja1','ja2','ja3','land'], sfx:'hit'},
+  jButterfly:{su:4, ac:14, dmg:4, r0:-12, r1:26, z0:-6, z1:26, depth:13, kb:0.5, stun:20, multi:7, last:{ kb:2.6, launch:2.2, down:1, heavy:1 }, float:-0.8, land:7, poses:['ja1','ja2','ja2','ja3'], sfx:'hit'},
   // breaks:1 = stuns lumberjack Julio into dropping Erika (Brandon: a pizza, or a special that stuns)
   pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'},
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on
