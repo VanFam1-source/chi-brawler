@@ -109,8 +109,8 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#c0301c', top:'#8a2a1c', pants:'#24405e', shoes:'#101010', glove:'#f0c4a0', accent:'#ff7a3a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,3,3,4] },
 ];
-// CB_ROSTER6 (tests only) keeps the six friends without the wives.
-const ROSTER12 = ROSTER6 && !(typeof CB_ROSTER6 !== 'undefined' && CB_ROSTER6);
+// The wives stay hidden until their art is in: only CB_WIVES (?wives in the link, or a test) adds them.
+const ROSTER12 = ROSTER6 && typeof CB_WIVES !== 'undefined' && !!CB_WIVES;
 if (ROSTER12) WIFE_FIGHTERS.forEach(d => FIGHTERS.push(d));
 
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
