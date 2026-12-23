@@ -54,8 +54,8 @@ function playFight(seed, pick, rush, stage){
 
 let fails = 0;
 const ok = (c, msg) => { if (!c){ fails++; console.log('  FAIL', msg); } };
-const names = ['brandon', 'julio', 'drew', 'brian'];
-for (let pick = 0; pick < 4; pick++) for (const [rush, stage] of [[false, 0], [false, 2], [true, 5]]){
+const names = vm.runInContext('FIGHTERS.map(f => f.id)', boot(1)); // everyone on the select screen
+for (let pick = 0; pick < names.length; pick++) for (const [rush, stage] of [[false, 0], [false, 2], [true, 5]]){
   const seed = 100 + pick * 10 + stage;
   let a, b;
   try { a = playFight(seed, pick, rush, stage); b = playFight(seed, pick, rush, stage); }

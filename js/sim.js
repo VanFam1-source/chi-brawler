@@ -116,6 +116,7 @@ function updateAssists(){
       // stand clear of the caller and one lane in front of him, so she's never hidden behind his sprite
       if (a.w.kind === 'heal' || a.w.kind === 'hulk' || a.w.kind === 'guitar') tx = c.x - a.facing * 40;
       else if (a.w.kind === 'song') tx = c.x - a.facing * 28; // Tina comes right to Mike
+      else if (a.w.kind === 'blast') tx = a.facing > 0 ? cam + 30 : cam + W - 30; // Trent plants at the edge he came in from, so the blast crosses the whole screen
       else tx = a.facing > 0 ? Math.max(cam + 40, Math.min(c.x - 34, cam + W - 60)) : Math.min(cam + W - 40, Math.max(c.x + 34, cam + 60));
       const ty = c.y + 10 <= YMAX ? c.y + 10 : c.y - 10;
       const dx = tx - a.x; a.y += clamp(ty - a.y, -1.2, 1.2);
@@ -124,13 +125,17 @@ function updateAssists(){
         if (a.w.kind === 'hulk' || a.w.kind === 'guitar' || a.w.kind === 'song'){ a.state = 'act'; a.t = 0; a.hitT = new Map(); }
         else { a.state = 'aim'; a.t = 0; a.tgt = a.w.kind === 'heal' ? c : pickAssistTarget(a, foes); FX.sfx('aim'); }
       } else { a.x += Math.sign(dx) * 2.6; a.facing = Math.sign(dx); a.anim++; }
-    } else if (a.state === 'aim'){
+    } else if (a.state === 'aim' && a.w.kind === 'blast'){ blastAim(a, foes); }
+    else if (a.state === 'aim'){
+      if (a.w.kind === 'cards') a.marks = cardTargets(a, foes);
       if (a.w.kind !== 'heal' && (!a.tgt || a.tgt.hp <= 0)) a.tgt = pickAssistTarget(a, foes);
       if (a.tgt) a.facing = Math.sign(a.tgt.x - a.x) || a.facing;
       if (a.t === AIM_T - 12){ FX.sfx('lock'); slowmo = Math.max(slowmo, 30); flashT = Math.max(flashT, 2); } // the whole fight slows while she locks on
       if (a.t >= AIM_T){ a.state = 'act'; a.t = 0; }
     } else if (a.state === 'act' && a.w.kind === 'song'){ songTick(a, foes); }
     else if (a.state === 'act' && a.w.kind === 'tag'){ tagTick(a, foes); }
+    else if (a.state === 'act' && a.w.kind === 'cards'){ cardsTick(a, foes); }
+    else if (a.state === 'act' && a.w.kind === 'blast'){ blastTick(a, foes); }
     else if (a.state === 'act'){
       if (a.w.kind === 'heal' || a.w.kind === 'hulk' || a.w.kind === 'guitar') a.facing = Math.sign(c.x - a.x) || 1;
       else { if (!a.tgt || a.tgt.hp <= 0) a.tgt = pickAssistTarget(a, foes); const t = a.tgt; if (t) a.facing = Math.sign(t.x - a.x) || a.facing; }
@@ -173,6 +178,66 @@ function tagTick(a, foes){
   const dx = t.x - a.x, dy = t.y - a.y; a.facing = Math.sign(dx) || a.facing; a.anim++;
   a.x += clamp(dx, -4.2, 4.2); a.y += clamp(dy, -2.4, 2.4);
   if (Math.abs(dx) < 20 && Math.abs(dy) < 8 && hittable(t)){ a.x = t.x - a.facing * 18; a.hit = 1; a.t = 0; applyHit(a.caller, t, MOVES.tag, a.facing); shake = Math.max(shake, 7); flashT = Math.max(flashT, 3); }
+}
+// Lacey's cards (Trent's special, Brandon's design): she holds up the Ace of Hearts while up to three foes get marked,
+// then throws five cards. Each card picks one of the marked foes at random, so the damage splits unevenly; with two foes
+// or one left standing the same five cards land on fewer people.
+function cardTargets(a, foes){ return foes.slice().sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x)).slice(0, a.w.most); }
+const CARD_EVERY = 8;
+function cardsTick(a, foes){
+  if (a.t % CARD_EVERY === 1 && a.shots < a.w.cards){
+    a.marks = (a.marks || []).filter(t => t.hp > 0); if (!a.marks.length) a.marks = cardTargets(a, foes);
+    const t = a.marks[Math.floor(Math.random() * a.marks.length)];
+    if (!t){ a.shots = a.w.cards; return; }
+    const dir = Math.sign(t.x - a.x) || a.facing; a.facing = dir; a.shots++;
+    projectiles.push({ owner:a.caller, kind:'card', x:a.x + dir * 20, y:a.y, z:56, vx:dir * 5, vz:0, t:0, team:a.team, aim:t, n:a.shots }); FX.sfx('whiff');
+  }
+  if (a.shots >= a.w.cards && a.t > a.w.cards * CARD_EVERY + 16){ a.state = 'cheer'; a.t = 0; }
+}
+// a card that has left her hand always finds its target (like Rachel's locked-on wine)
+function cardFly(p){
+  if (p.aim.hp <= 0){ const left = fighters.filter(o => o.team !== p.team && o.hp > 0); if (!left.length){ p.dead = 1; return; } p.aim = left[Math.floor(Math.random() * left.length)]; }
+  const t = p.aim, dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1, sp = 5.2, tz = t.z + t.def.h * 0.55;
+  if (d < 8){ const low = ['fall', 'down', 'getup'].includes(t.state), inv = t.invuln; t.invuln = 0;
+    applyHit(p.owner, t, low ? MOVES.cardlow : MOVES.card, Math.sign(p.vx) || 1); t.invuln = Math.max(t.invuln, inv);
+    particles.push({ x:t.x, y:t.y, z:tz, vx:0, vy:0, vz:0.5, life:26, col:'#ff3b4a', nog:1, heart:1 });
+    for (let k = 0; k < 5; k++) particles.push({ x:t.x + rand(-5, 5), y:t.y, z:tz + rand(-6, 6), vx:rand(-1, 1), vy:0, vz:rand(0, 1), life:irand(12, 22), col: k % 2 ? '#ffffff' : '#ff3b4a', s:2 });
+    p.dead = 1; return; }
+  p.vx = dx / d * sp; p.x += p.vx; p.y += dy / d * sp; p.z += clamp(tz - p.z, -1.6, 1.6);
+  if (p.t % 2 === 0) particles.push({ x:p.x - Math.sign(p.vx) * 5, y:p.y, z:p.z, vx:0, vy:0, vz:0, life:9, col:'#ff9aa4', s:1, nog:1 });
+  if (p.t > 240) p.dead = 1;
+}
+// Trent's optic blast (Lacey's special, Brandon's design): he lines up with the locked foe, a hand to his visor, then the
+// beam crosses the whole screen: everyone in his lane is knocked down, and is still stunned when they get back up.
+const BLAST_LANE = 15, BLAST_WIND = 12;
+function blastAim(a, foes){
+  if (!a.tgt || a.tgt.hp <= 0) a.tgt = pickAssistTarget(a, foes);
+  a.facing = a.x - cam < W / 2 ? 1 : -1;
+  if (a.tgt && a.t < AIM_T - 6) a.y += clamp(a.tgt.y - a.y, -1.8, 1.8);
+  if (a.t === AIM_T - 12){ FX.sfx('lock'); slowmo = Math.max(slowmo, 30); flashT = Math.max(flashT, 2); }
+  if (a.t >= AIM_T){ a.state = 'act'; a.t = 0; a.hitSet = new Set(); }
+}
+function blastTick(a, foes){
+  if (a.t === BLAST_WIND){ FX.sfx('special'); FX.sfx('ko'); FX.buzz(60); flashT = 5; shake = Math.max(shake, 8); shakeDir = a.facing;
+    floaters.push({ x:a.x + a.facing * 60, y:a.y, z:96, txt:'OPTIC BLAST!', t:-20, col:'#ff3b3b' }); }
+  if (a.t >= BLAST_WIND && a.t < BLAST_WIND + a.w.dur){
+    shake = Math.max(shake, 2.5);
+    for (const t of foes){
+      if (a.hitSet.has(t) || !hittable(t) || (t.x - a.x) * a.facing < 0 || Math.abs(t.y - a.y) > BLAST_LANE) continue;
+      a.hitSet.add(t); applyHit(a.caller, t, MOVES.blast, a.facing);
+      if (t.hp > 0 && t.state === 'fall') t.dazeNext = MOVES.blast.daze; // still seeing stars when he gets back up
+      else if (t.state === 'hurt'){ t.state = 'dazed'; t.t = MOVES.blast.daze; } // too tough to fall: stunned on his feet
+    }
+  }
+  if (a.t >= BLAST_WIND + a.w.dur + 10){ a.state = 'cheer'; a.t = 0; }
+}
+// ---------- Lacey's stealth: she fades out, computer fighters lose sight of her, her first hit back lands harder ----------
+const STEALTH_CD = 270, AMBUSH = 1.5;
+const unseen = f => f.stealth > 0;
+function goStealth(f){
+  if (!f.def.stealth || f.stealthCd > 0) return;
+  f.stealth = f.def.stealth; f.stealthCd = STEALTH_CD; f.ghostX = f.x; f.ghostY = f.y;
+  for (let k = 0; k < 12; k++) particles.push({ x:f.x + rand(-8, 8), y:f.y, z:rand(4, f.def.h), vx:rand(-0.8, 0.8), vy:0, vz:rand(0.1, 0.8), life:irand(14, 28), col: k % 3 ? '#4a3a5a' : '#8a7aa8', s:2, nog:1 });
 }
 function pickAssistTarget(a, foes){ return foes.filter(hittable).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0] || foes[0] || null; }
 function assistEffect(a, foes){
@@ -286,7 +351,7 @@ function startDash(f, mx, my){
   f.dashVx = dx * sp; f.dashVy = dy * sp * 0.62; f.vx = f.dashVx; f.vy = f.dashVy;
   if (dx) f.facing = Math.sign(dx);
   f.invuln = Math.max(f.invuln, DASH_IFRAMES); f.dashGhost = 14;
-  FX.sfx('jump'); dust(f.x, f.y, 4);
+  FX.sfx('jump'); dust(f.x, f.y, 4); goStealth(f);
 }
 // grapple (Drew and Brian's dash attack): the first standing foe he touches gets grabbed and thrown
 function grabTarget(f){
@@ -312,7 +377,7 @@ function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlaye
 function updateFighter(f){
   if (f.buf.t > 0) f.buf.t--;
   if (f.invuln > 0) f.invuln--; if (f.dashCd > 0) f.dashCd--; if (f.shieldT > 0) f.shieldT--;
-  if (f.dashCh != null && f.dashCh < f.def.dashCharges && --f.dashRe <= 0){ f.dashCh++; if (f.dashCh < f.def.dashCharges) f.dashRe = f.def.dash[2] + f.def.dash[1]; } if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--;
+  if (f.dashCh != null && f.dashCh < f.def.dashCharges && --f.dashRe <= 0){ f.dashCh++; if (f.dashCh < f.def.dashCharges) f.dashRe = f.def.dash[2] + f.def.dash[1]; } if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--; if (f.stealth > 0) f.stealth--; if (f.stealthCd > 0) f.stealthCd--;
   if (f.lagHp > f.hp) f.lagHp -= Math.max(0.4, (f.lagHp - f.hp) * 0.05); else f.lagHp = f.hp;
   let mx = f.mx, my = f.my;
   if (f.isPlayer){ const p = FX.pad(f); mx = p.mx; my = p.my; }
@@ -341,6 +406,8 @@ function updateFighter(f){
       }
       if (mv.keepDash && ph < 2){ f.vx = f.dashVx * 0.85; f.vy = f.dashVy * 0.85; } else if (mv.keepDash) f.vy *= 0.7;
       if (mv.grab && ph === 1){ const v = grabTarget(f); if (v){ f.mv = null; if (mv.suplex) suplexFoe(f, v); else throwFoe(f, v); break; } }
+      // Lacey's backflip kick: she springs away from the victim and is gone
+      if (mv.flipBack && ph === 2){ if (f.t === mv.su + mv.ac + 1 && f.hitSet.size) goStealth(f); if (f.t < mv.su + mv.ac + 13) f.vx = -f.facing * mv.flipBack; }
       // the combo: ATTACK in the follow-through steps to the next swing, but only if the last one landed
       if (ph === 2 && !mv.ender && !mv.keepDash && f.def.chain && take(f, 'P')){
         const ch = chainOf(f);
@@ -381,7 +448,8 @@ function updateFighter(f){
         if (f.hp <= 0){ f.state = 'dead'; f.t = 0; } else { f.state = 'down'; f.t = 34; } }
       break;
     case 'down': f.vx *= 0.8; if (--f.t <= 0){ f.state = 'getup'; f.t = 16; f.invuln = 16; } break;
-    case 'getup': if (--f.t <= 0){ f.state = 'idle'; f.invuln = 36; } break;
+    case 'getup': if (--f.t <= 0){ f.state = 'idle'; f.invuln = 36;
+      if (f.dazeNext > 0){ f.state = 'dazed'; f.t = f.dazeNext; f.dazeNext = 0; f.invuln = 0; floaters.push({ x:f.x, y:f.y, z:f.def.h + 12, txt:'STUNNED!', t:-10, col:'#ff6a6a' }); } } break; // Trent's blast: up, but seeing stars
     case 'dead': f.vx *= 0.8; f.t++; if (f.hp > 0) f.hp = 0; break; // safety net: the dead stay out
   }
   // physics
@@ -408,8 +476,11 @@ function applyHit(att, t, mv, dirx){
   if (t.shieldT > 0 && mv !== MOVES.wine && t.hp > 0){ t.shieldT = 0; hitStop = Math.max(hitStop, 3); spark(t.x - dirx * 4, t.y, t.z + t.def.h * 0.6, '#7ff7ff', 10);
     particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.5, vx:0, vy:0, vz:0, life:14, col:'#7ff7ff', ring:1, nog:1 });
     floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 6, txt:'BLOCKED!', t:0, col:'#7ff7ff' }); FX.sfx('lock'); att.meter = Math.min(100, att.meter + 4); return; }
+  const ambush = unseen(att) && att.state === 'attack'; // only her own hits, not Trent's blast
   const scale = att.isPlayer ? 1 : D().dmg + ((att.ai.level || 0) - 1) * 0.12;
-  const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1)));
+  const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1) * (ambush ? AMBUSH : 1)));
+  if (ambush){ att.stealth = 0; floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'AMBUSH!', t:-10, col:'#c89aff' }); }
+  t.stealth = 0;
   t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
   if (!mv.aura){ att.meter = Math.min(100, att.meter + 8); t.meter = Math.min(100, t.meter + 6); }
   // hit feel: the freeze and shake grow with the damage, and a knockout lands hardest
@@ -449,6 +520,7 @@ function quake(f){ shake = 8; FX.buzz(40); for (let k = 0; k < 18; k++) particle
 function updateProjectiles(){
   for (const p of projectiles){
     p.t++;
+    if (p.kind === 'card'){ cardFly(p); continue; }
     // Rachel's wine: once her crosshair locks on, the bottle homes in on that target and can't be dodged (Brandon's ask)
     if (p.kind === 'wine' && p.aim && p.aim.hp > 0 && p.aim.state !== 'dead'){
       const t = p.aim, tz = t.z + t.def.h * 0.6, dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1, sp = 3.4;
@@ -487,11 +559,11 @@ function dust(x, y, n){ for (let k = 0; k < n; k++) particles.push({ x:x + rand(
 function updateAI(f){
   const ai = f.ai; f.mx = 0; f.my = 0;
   if (ai.queue.length && --ai.qt <= 0){ press(f, ai.queue.shift()); ai.qt = 7; }
-  if (--ai.retarget <= 0 || !ai.target || ai.target.hp <= 0){
+  if (--ai.retarget <= 0 || !ai.target || ai.target.hp <= 0 || unseen(ai.target)){
     ai.retarget = irand(90, 200);
-    const others = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0);
-    const prev = ai.target && ai.target.hp > 0 ? ai.target : null;
-    const prey = allCpu ? null : humanPrey();
+    const others = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0 && !unseen(o));
+    const prev = ai.target && ai.target.hp > 0 && !unseen(ai.target) ? ai.target : null;
+    let prey = allCpu ? null : humanPrey(); if (prey && unseen(prey)) prey = null;
     if (prey && Math.random() < D().focus) ai.target = prey;
     else { const near = others.sort((a, b) => Math.abs(a.x - f.x) + Math.abs(a.y - f.y) - Math.abs(b.x - f.x) - Math.abs(b.y - f.y))[0] || null;
       // keep the current target unless the new one is clearly closer
@@ -500,7 +572,12 @@ function updateAI(f){
     if (ai.target !== prev) ai.side = 0;
   }
   const t = ai.target;
-  if (!t || t.hp <= 0) return;
+  if (!t){ // the only foe left has vanished: go and look where she was last seen
+    const g = canAct(f) && fighters.find(o => o.team !== f.team && o.hp > 0 && unseen(o));
+    if (g){ const gx = g.ghostX - f.x, gy = g.ghostY - f.y; f.mx = Math.abs(gx) > 10 ? Math.sign(gx) * 0.7 : 0; f.my = Math.abs(gy) > 5 ? Math.sign(gy) * 0.6 : 0; if (f.mx) f.facing = Math.sign(f.mx); }
+    return;
+  }
+  if (t.hp <= 0) return;
   if (f.state === 'carry'){ // line up in the target's lane, then let it fly
     const ddx = t.x - f.x; f.facing = Math.sign(ddx) || 1;
     f.my = Math.abs(t.y - f.y) > 3 ? Math.sign(t.y - f.y) * 0.9 : 0;

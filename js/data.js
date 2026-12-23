@@ -24,12 +24,12 @@
 //   throwPow = how hard his throws land (damage and distance). stats = POW, SPD, HP, REACH bars on the select screen.
 const FIGHTERS = [
   { id:'brandon', moveset:'rook', name:'BRANDON', tag:'THE ALL-ROUNDER', desc:'5-HIT COMBO: HANDS, THEN KICKS. FAST DASH.',
-    special:'CALL TIFFANY: HEALS YOU', pow:1.0, spd:1.12, hp:182, hw:7, h:36, reachBonus:0, shorts:1,
+    special:'CALL TIFFANY: HEALS YOU', pow:1.0, spd:1.12, hp:185, hw:7, h:36, reachBonus:0, shorts:1,
     chain:['a1','a2','bLow','bMid','bKick'], dashAtk:'dKick', dash:[4.6, 11, 34],
     skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
     headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,4,3,3] },
   { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'FASTEST FEET. 5-HIT COMBO ENDS IN A SPIN KICK.',
-    special:'CALL ERIKA: STUN PILL', pow:1.15, spd:1.18, hp:172, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
+    special:'CALL ERIKA: STUN PILL', pow:1.15, spd:1.18, hp:177, hw:7, h:30, reachBonus:-2, kbTaken:0.8, shorts:1,
     chain:['a1','a2','jKick','jKick2','jSpin'], dashAtk:'dKick', dash:[5.0, 11, 30],
     skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
     headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[3,5,3,2] },
@@ -55,12 +55,12 @@ const FIGHTERS = [
 //     is a guitar swing with more reach and power for about 5 s (gChain, GUITAR below).
 const NEW_FIGHTERS = [
   { id:'mike', moveset:'rook', name:'MIKE', tag:'THE OLD GLASS CANNON', desc:'LONG REACH, WIDE SWEEPS. FRAGILE, BUT DOUBLE-DASHES BEHIND A SHIELD.',
-    special:'CALL TINA: A SONG THAT HURTS', pow:1.2, spd:1.04, hp:165, hw:7, h:42, reachBonus:4, standin:1,
+    special:'CALL TINA: A SONG THAT HURTS', pow:1.2, spd:1.04, hp:160, hw:7, h:42, reachBonus:4, standin:1,
     chain:['mJab','mLong','mSweep','mWhirl'], dashAtk:'mDashAtk', dash:[4.4, 11, 38], dashCharges:2, dashShield:32,
     skin:'#f0c4a4', hair:'#c8c0b4', top:'#8a2e1c', pants:'#c8b48a', shoes:'#4a3e34', glove:'#f0c4a4', accent:'#141414', style:'short',
     headR:4, torso:13, torsoW:6, armU:8, armL:8, armW:3, legU:9, legL:9, legW:3, stats:[4,4,1,5] },
   { id:'ish', moveset:'brick', name:'ISH', tag:'THE ROCKER', desc:'BALANCED BRAWLER. ROBYN BRINGS HIS GUITAR.',
-    special:'CALL ROBYN: GUITAR SMASH', pow:1.12, spd:0.98, hp:204, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
+    special:'CALL ROBYN: GUITAR SMASH', pow:1.12, spd:0.98, hp:200, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
     chain:['h1','h2','iHook','iUpper'], gChain:['gSwing','gSwing2','gSmash'], dashAtk:'iCharge', dash:[4.0, 11, 44],
     skin:'#c08a64', hair:'#16110e', top:'#33407e', pants:'#2c2c3a', shoes:'#101010', glove:'#c08a64', accent:'#3a4a8a', style:'beard',
     headR:5, torso:12, torsoW:11, armU:7, armL:6, armW:5, legU:7, legL:6, legW:5, stats:[4,3,4,3] },
@@ -112,6 +112,26 @@ const WIFE_FIGHTERS = [
 // The wives stay hidden until their art is in: only CB_WIVES (?wives in the link, or a test) adds them.
 const ROSTER12 = ROSTER6 && typeof CB_WIVES !== 'undefined' && !!CB_WIVES;
 if (ROSTER12) WIFE_FIGHTERS.forEach(d => FIGHTERS.push(d));
+
+// ---------- TRENT and LACEY (Brandon 2026-12-22, for the New Year's Eve party): each is the other's summon ----------
+//   TRENT = Brandon's kind of all-rounder, but all hands: a five-punch combo (jab, cross, body shot, hook, uppercut).
+//     His special: Lacey holds up the Ace of Hearts, then throws five cards at up to three foes (WIVES kind 'cards').
+//   LACEY = stealth, kicks and flips. Her dash is a flip. Dashing (or landing her backflip finisher) makes her fade out for
+//     `stealth` ticks: computer fighters lose sight of her, and her first hit out of it lands harder (AMBUSH in sim.js).
+//     Her special: Trent in his visor blasts the whole lane (WIVES kind 'blast'). The stealth rules are Claude's guess.
+const DUO_FIGHTERS = [
+  { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A BIG UPPERCUT.',
+    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:191, hw:7, h:40, reachBonus:1, standin:1,
+    chain:['t1','t2','tBody','tHook','tUpper'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
+    skin:'#f0c8a8', hair:'#8a5e3a', top:'#1f5a3c', pants:'#7aa6d0', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#4a6ad8', style:'short',
+    headR:4, torso:12, torsoW:7, armU:7, armL:6, armW:3, legU:8, legL:8, legW:4, stats:[3,4,3,3] },
+  { id:'lacey', herOwn:1, moveset:'vex', name:'LACEY', tag:'NOW YOU SEE HER', desc:'KICKS AND FLIPS. DASH TO VANISH, THEN AMBUSH.',
+    special:'CALL TRENT: OPTIC BLAST', pow:1.0, spd:1.2, hp:155, hw:7, h:32, reachBonus:0, standin:1,
+    chain:['lSweep','lSide','lHigh','lAxe','lFlash'], dashAtk:'lDive', dash:[4.9, 14, 34], flipDash:1, stealth:100,
+    skin:'#f4d0b8', hair:'#6a4028', top:'#7a1c2c', pants:'#15151c', shoes:'#101014', glove:'#15151c', accent:'#ff5a6a', style:'pony',
+    headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,2,3] },
+];
+if (ROSTER6) DUO_FIGHTERS.forEach(d => FIGHTERS.push(d));
 
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
 const GOONS = [
@@ -175,6 +195,24 @@ const MOVES = {
   wGlow:{su:10, ac:5, rc:20, dmg:15, r0:4, r1:30, z0:8, z1:40, kb:5.0, launch:3.0, down:1, heavy:1, ender:1, fx:'glow', poses:['sigw','sig','sig'], sfx:'heavy', lunge:0.6},
   wNote:{su:10, ac:8, rc:20, dmg:10, r0:-6, r1:46, z0:0, z1:46, depth:22, kb:3.4, launch:2.4, down:1, heavy:1, ender:1, fx:'note', poses:['sigw','sig','sig'], sfx:'heavy'},
   wGuitar:{su:9, ac:5, rc:22, dmg:14, r0:2, r1:32, z0:6, z1:42, kb:4.4, launch:2.4, down:1, heavy:1, ender:1, bowl:1, poses:['sigw','sig','sig'], sfx:'heavy', lunge:0.6},
+  // Trent: five punches, the last one a rising uppercut
+  t1:{su:3, ac:3, rc:9, dmg:4, r0:4, r1:21, z0:16, z1:34, kb:0.6, stun:18, poses:['jabw','jab1','jabw'], sfx:'hit'},
+  t2:{su:3, ac:3, rc:10, dmg:4, r0:4, r1:22, z0:16, z1:34, kb:0.6, stun:18, poses:['cross0','cross1','jabw'], sfx:'hit', lunge:0.3},
+  tBody:{su:4, ac:3, rc:10, dmg:5, r0:4, r1:20, z0:6, z1:26, kb:0.4, stun:21, poses:['bodyw','body','bodyw'], sfx:'hit', lunge:0.4},
+  tHook:{su:5, ac:4, rc:11, dmg:5, r0:4, r1:22, z0:14, z1:36, kb:0.6, stun:22, poses:['hook0','hook1','jabw'], sfx:'hit', lunge:0.3},
+  tUpper:{su:6, rise:14, ac:5, rc:18, dmg:10, r0:2, r1:24, z0:8, z1:44, kb:2.6, launch:4.0, down:1, heavy:1, ender:1, poses:['upper0','upper1','upper2','land'], sfx:'heavy', lunge:0.8},
+  tDash:{su:2, ac:7, rc:14, dmg:7, r0:2, r1:28, z0:10, z1:34, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dlungew','dlunge','dlunge','jabw'], sfx:'heavy', keepDash:1},
+  // Lacey: sweep, side kick, high kick, front-flip heel drop, then a backflip kick that carries her away (flipBack) and hides her
+  lSweep:{su:3, ac:3, rc:9, dmg:4, r0:2, r1:25, z0:0, z1:14, kb:0.4, stun:20, poses:['lowkw','lowk','lowkw'], sfx:'hit'},
+  lSide:{su:3, ac:3, rc:10, dmg:4, r0:4, r1:26, z0:6, z1:28, kb:0.5, stun:20, poses:['roundw','kick1','kick0'], sfx:'hit', lunge:0.4},
+  lHigh:{su:4, ac:3, rc:10, dmg:4, r0:4, r1:25, z0:14, z1:38, kb:0.5, stun:22, poses:['kick0','kick2','kick0'], sfx:'hit', lunge:0.4},
+  lAxe:{su:7, ac:4, rc:11, dmg:6, r0:2, r1:26, z0:4, z1:40, kb:0.5, stun:26, poses:['tuck','axe','axe'], sfx:'heavy', lunge:1.2, hop:1},
+  lFlash:{su:4, ac:5, rc:18, dmg:9, r0:0, r1:25, z0:6, z1:46, kb:3.0, launch:3.4, down:1, heavy:1, ender:1, poses:['flashw','flash','tuck','land'], sfx:'heavy', lunge:0.4, flipBack:2.4, hop:1},
+  lDive:{su:2, ac:8, rc:14, dmg:7, r0:2, r1:27, z0:4, z1:32, kb:2.6, launch:2.2, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
+  // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
+  card:{dmg:7, kb:0.8, stun:22, sfx:'hit'},
+  cardlow:{dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},
+  blast:{dmg:16, kb:4.2, launch:2.8, down:1, heavy:1, sfx:'heavy', daze:110},
   // the husband's stand-in assist: one big punch (see WIVES, kind 'tag')
   tag:{dmg:18, kb:4.0, launch:3.2, down:1, heavy:1, sfx:'heavy'},
   // Tina's song: each swirling note that touches a foe (aura:1 = no hit freeze, no meter, so 5 s of it doesn't stutter the fight)
@@ -226,6 +264,9 @@ const WIVES = {
   // dur = ticks (60 = 1 s). Brandon said "5 seconds or something in that ballpark"; 300 is that, untuned.
   mike:   { id:'tina',    name:'TINA',    kind:'song', col:'#ff9ad8', dur:300, radius:46 },
   ish:    { id:'robyn',   name:'ROBYN',   kind:'guitar', col:'#ff7a3a', dur:300 },
+  // Trent and Lacey call each other. id = the summon art (visor on / card in hand); alt = their fighter art until it's in.
+  trent:  { id:'laceyace',   alt:'lacey', name:'LACEY', kind:'cards', col:'#ff5a6a', cards:5, most:3 },
+  lacey:  { id:'trentvisor', alt:'trent', name:'TRENT', kind:'blast', col:'#ffd83a', dur:44 },
   // STAND-IN until Brandon picks how the husbands help: he runs in, a crosshair locks on, he lands one big punch and leaves.
   tiffany:{ id:'brandon', name:'BRANDON', kind:'tag', col:'#7fb0ff' },
   erika:  { id:'julio',   name:'JULIO',   kind:'tag', col:'#5fc0f0' },
