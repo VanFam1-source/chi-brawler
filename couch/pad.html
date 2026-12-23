@@ -58,6 +58,16 @@
   #names button{font:bold 12px monospace;padding:9px 0;border:2px solid #3a2a50;border-radius:6px;background:#241838;color:#ccc}
   #names button.on{background:#ffd447;border-color:#ffd447;color:#16101e}
   #names button.gone{opacity:.35;text-decoration:line-through}
+  #names .more{background:#12304a;border-color:#5fd6ff;color:#fff}
+  #names .more b{display:block;color:#ffd447;font-size:15px}
+  /* stage picker: shows once you've locked in */
+  #stage{display:none;align-items:center;gap:14px}
+  #stage .arrow{font:bold 26px monospace;width:56px;height:56px;border-radius:50%;background:#2a2038;border:3px solid rgba(255,255,255,.4);color:#fff}
+  #stCard{width:min(52vw,300px);height:88px;border:3px solid #ffd447;border-radius:12px;background:#4a2a78 center 20%/cover;image-rendering:pixelated;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+  #stLbl{font:bold 12px monospace;color:#ffd447;background:rgba(11,7,20,.75);align-self:flex-start;padding:2px 8px}
+  #stName{font:bold 15px monospace;background:rgba(11,7,20,.75);padding:3px 0}
+  /* short screens (a phone with its address bar showing): everything still fits */
+  @media (max-height:360px){ #pickv{gap:6px;padding:4px 12px} #pickv #card{padding:4px 14px} #pickv #fname{font-size:22px} #pickv #ftag,#pickv #fspec{margin-top:2px} #pickv button.go{padding:7px 22px} #stCard{height:62px} #names button{padding:7px 0} #pickTop{margin-top:22px} #taken:empty{display:none} }
   #msg{position:absolute;left:0;right:0;top:40%;font:bold 26px monospace;color:#ffd447;text-shadow:0 2px 0 #000;pointer-events:none}
   #lat{position:fixed;right:6px;top:6px;font:11px monospace;color:#6a5a80;z-index:5}
   #rotate{position:fixed;inset:0;background:#0b0714;display:none;align-items:center;justify-content:center;flex-direction:column;font:bold 18px monospace;z-index:9;text-align:center}
@@ -80,9 +90,10 @@
 <div class="view" id="waitv"><div class="big" id="waitMsg">CONNECTING...</div><div class="dim" id="waitSub"></div></div>
 
 <div class="view" id="pickv">
-  <div class="dim">PICK YOUR FIGHTER</div>
+  <div class="dim" id="pickTop">PICK YOUR FIGHTER</div>
   <div id="picker"><button class="arrow" id="prev">&lt;</button><div id="card"><div id="fname"></div><div id="ftag"></div><div id="fspec"></div></div><button class="arrow" id="next">&gt;</button></div>
   <div id="names"></div>
+  <div id="stage"><button class="arrow" id="stPrev">&lt;</button><div id="stCard"><div id="stLbl">STAGE</div><div id="stName"></div></div><button class="arrow" id="stNext">&gt;</button></div>
   <div id="taken"></div>
   <div style="display:flex;gap:12px"><button class="go" id="lockBtn">LOCK IN</button><button class="go alt" id="startBtn" disabled>START</button></div>
   <div class="dim" id="pickMsg"></div>
