@@ -76,19 +76,35 @@ function drawPick(){
   $('card').style.borderColor = me ? me.color : '#fff';
   $('taken').textContent = taken && !(lobby && lobby.locked) ? 'SOMEONE ALREADY HAS THIS FIGHTER' : '';
   const locked = lobby && lobby.locked;
-  drawNames(locked);
+  drawNames(locked); drawStage(locked); $('pickTop').textContent = locked ? '\u00a0' : 'PICK YOUR FIGHTER'; // the P1 tag sits up there
   $('lockBtn').textContent = locked ? 'CHANGE' : 'LOCK IN'; $('lockBtn').disabled = !locked && taken;
   $('prev').disabled = $('next').disabled = !!locked;
   $('startBtn').disabled = !(lobby && lobby.canStart);
   $('pickMsg').textContent = lobby ? (lobby.canStart ? 'EVERYONE\'S READY. ANYONE CAN START. CPUS FILL EMPTY SPOTS.' : locked ? 'WAITING FOR THE OTHERS TO LOCK IN (' + lobby.players + ' HERE)' : '') : '';
 }
-// a big roster gets a tap-to-pick name grid under the card, so nobody has to arrow through a dozen fighters
+// a big roster gets a tap-to-pick name grid under the card, so nobody has to arrow through a dozen fighters.
+// Same places as on the TV's fighter select: a couple per column (me.cols), and past 7 columns a tall MORE button
+// that turns to the next page (and moves your pick there).
 function drawNames(locked){
-  const box = $('names'); if (fighters.length <= 6 || locked){ box.innerHTML = ''; return; }
-  if (box.children.length !== fighters.length){ box.innerHTML = ''; box.style.gridTemplateColumns = `repeat(${Math.ceil(fighters.length / 2)},1fr)`;
-    fighters.forEach((f, k) => { const b = document.createElement('button'); b.textContent = f.name; b.addEventListener('click', () => step(k - pick)); box.append(b); }); }
-  [...box.children].forEach((b, k) => { b.classList.toggle('on', k === pick); b.classList.toggle('gone', !!(lobby && lobby.taken.includes(k))); });
+  const box = $('names'); if (fighters.length <= 6 || locked){ box.innerHTML = ''; box.dataset.page = ''; return; }
+  const cols = (me && me.cols) || fighters.map((_, i) => i).filter(i => i % 2 === 0).map(i => [i, i + 1].filter(k => k < fighters.length));
+  const per = cols.length > 7 ? 6 : 7, pages = Math.ceil(cols.length / per), page = Math.floor(Math.max(0, cols.findIndex(c => c.includes(pick))) / per), key = page + '/' + fighters.length;
+  if (box.dataset.page !== key){ box.dataset.page = key; box.innerHTML = '';
+    const here = cols.slice(page * per, (page + 1) * per); box.style.gridTemplateColumns = `repeat(${pages > 1 ? 7 : here.length},1fr)`;
+    const add = (label, col, row, fn) => { const b = document.createElement('button'); b.innerHTML = label; b.style.gridColumn = col; b.style.gridRow = row; b.addEventListener('click', fn); box.append(b); return b; };
+    here.forEach((c, x) => c.forEach((k, y) => { const b = add('', x + 1, y + 1, () => step(k - pick)); b.textContent = fighters[k].name; b.dataset.k = k; }));
+    if (pages > 1){ const next = (page + 1) % pages, rest = cols.slice((page + 1) * per).flat().length;
+      add(next ? `MORE<b>+${rest} &gt;</b>` : 'BACK TO<b>&lt; PAGE 1</b>', 7, '1 / 3', () => step(cols[next * per][0] - pick)).className = 'more'; } }
+  [...box.children].forEach(b => { if (b.dataset.k == null) return; const k = +b.dataset.k; b.classList.toggle('on', k === pick); b.classList.toggle('gone', !!(lobby && lobby.taken.includes(k))); });
 }
+// the stage everyone will fight on: any locked-in phone can change it, the last change wins
+function drawStage(locked){
+  const list = (me && me.stages) || []; $('stage').style.display = locked && list.length ? 'flex' : 'none'; if (!locked || !list.length) return;
+  const st = list[lobby.stage]; $('stName').textContent = st ? st.name : 'RANDOM'; $('stCard').style.backgroundImage = st && st.img ? `url("../${st.img}")` : 'none';
+}
+function stageStep(d){ if (!lobby || !lobby.locked) return; const n = me.stages.length + 1; lobby.stage = (lobby.stage + 1 + d + n) % n - 1; drawStage(true); send({ t:'stage', k:lobby.stage }); buzz(8); }
+$('stPrev').addEventListener('click', () => stageStep(-1));
+$('stNext').addEventListener('click', () => stageStep(1));
 function step(d){ if (lobby && lobby.locked) return; pick = (pick + d + fighters.length) % fighters.length; send({ t:'pick', k:pick }); drawPick(); buzz(8); }
 $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));
