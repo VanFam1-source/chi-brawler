@@ -51,6 +51,7 @@ function send(m){ if (conn && conn.open) try { conn.send(m); } catch (e) {} }
 function onMsg(m){
   if (!m || typeof m !== 'object') return;
   if (m.t === 'pong'){ rtt = Date.now() - m.ts; $('lat').textContent = rtt + ' MS'; return; }
+  if (m.t === 'goto' && m.page === 'bet') return location.replace('../betnight/pad.html?room=' + code + COUCH.passThrough()); // the code belongs to a bet night (betnight/)
   if (m.t === 'full') return wait('THE ROOM IS FULL', 'WAIT FOR THE NEXT ONE');
   if (m.t === 'seat'){ me = m; fighters = m.fighters; const t = $('tag'); t.style.display = 'block'; t.style.background = m.color; t.textContent = 'P' + (m.seat + 1); return; }
   if (m.t === 'lobby'){ lobby = m; hostMode = m.mode; if (fighters[m.k]){ $('who').textContent = fighters[m.k].name; $('who').style.color = me ? me.color : '#fff'; } if (hostMode === 'lobby'){ pick = m.k; drawPick(); show('pickv'); } else if (hostMode === 'intro' || hostMode === 'fight'){ show('padv'); } return; }
