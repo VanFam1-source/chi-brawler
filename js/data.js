@@ -120,13 +120,13 @@ const ROSTER14 = ROSTER6 && !(typeof CB_NOWIVES !== 'undefined' && CB_NOWIVES);
 //     `stealth` ticks: computer fighters lose sight of her, and her first hit out of it lands harder (AMBUSH in sim.js).
 //     Her special: Trent in his visor blasts the whole lane (WIVES kind 'blast'). The stealth rules are Claude's guess.
 const DUO_FIGHTERS = [
-  { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A BIG UPPERCUT.',
+  { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A HUGE OVERHAND RIGHT.',
     special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:195, hw:7, h:40, reachBonus:1, standin:1,
-    chain:['t1','t2','tBody','tHook','tUpper'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
+    chain:['t1','t2','tBody','tHook','tSmash'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
     skin:'#f0c8a8', hair:'#8a5e3a', top:'#1f5a3c', pants:'#7aa6d0', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#4a6ad8', style:'short',
     headR:4, torso:12, torsoW:7, armU:7, armL:6, armW:3, legU:8, legL:8, legW:4, stats:[3,4,3,3] },
   { id:'lacey', herOwn:1, moveset:'vex', name:'LACEY', tag:'NOW YOU SEE HER', desc:'KICKS AND FLIPS. DASH TO VANISH, THEN AMBUSH.',
-    special:'CALL TRENT: OPTIC BLAST', pow:1.0, spd:1.2, hp:155, hw:7, h:32, reachBonus:0, standin:1,
+    special:'CALL TRENT: OPTIC BLAST', pow:1.0, spd:1.2, hp:140, hw:7, h:32, reachBonus:0, standin:1,
     chain:['lSweep','lSide','lHigh','lAxe','lFlash'], dashAtk:'lDive', dash:[4.9, 14, 34], flipDash:1, stealth:100,
     skin:'#f4d0b8', hair:'#6a4028', top:'#7a1c2c', pants:'#15151c', shoes:'#101014', glove:'#15151c', accent:'#ff5a6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,2,3] },
@@ -217,8 +217,9 @@ const MOVES = {
   t1:{su:3, ac:3, rc:9, dmg:4, r0:4, r1:21, z0:16, z1:34, kb:0.6, stun:18, poses:['jabw','jab1','jabw'], sfx:'hit'},
   t2:{su:3, ac:3, rc:10, dmg:4, r0:4, r1:22, z0:16, z1:34, kb:0.6, stun:18, poses:['cross0','cross1','jabw'], sfx:'hit', lunge:0.3},
   tBody:{su:4, ac:3, rc:10, dmg:5, r0:4, r1:20, z0:6, z1:26, kb:0.4, stun:21, poses:['bodyw','body','bodyw'], sfx:'hit', lunge:0.4},
-  tHook:{su:5, ac:4, rc:11, dmg:5, r0:4, r1:22, z0:14, z1:36, kb:0.6, stun:22, poses:['hook0','hook1','jabw'], sfx:'hit', lunge:0.3},
-  tUpper:{su:6, rise:14, ac:5, rc:18, dmg:10, r0:2, r1:24, z0:8, z1:44, kb:2.6, launch:4.0, down:1, heavy:1, ender:1, poses:['upper0','upper1','upper2','land'], sfx:'heavy', lunge:0.8},
+  tHook:{su:5, ac:4, rc:11, dmg:5, r0:4, r1:22, z0:14, z1:36, kb:0.6, stun:25, poses:['hook0','hook1','jabw'], sfx:'hit', lunge:0.3},
+  // feet planted, whole body behind it: they hit the pavement and slide (slam = the extra weight in applyHit). Brandon found the jumping uppercut goofy.
+  tSmash:{su:9, ac:4, rc:20, dmg:11, r0:2, r1:27, z0:0, z1:42, kb:4.6, launch:1.5, down:1, heavy:1, ender:1, slam:1, poses:['smashw','smash','smash2','smash3'], sfx:'heavy', lunge:1.1},
   tDash:{su:2, ac:7, rc:14, dmg:7, r0:2, r1:28, z0:10, z1:34, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dlungew','dlunge','dlunge','jabw'], sfx:'heavy', keepDash:1},
   // Lacey: sweep, side kick, high kick, front-flip heel drop, then a backflip kick that carries her away (flipBack) and hides her
   lSweep:{su:3, ac:3, rc:9, dmg:4, r0:2, r1:25, z0:0, z1:14, kb:0.4, stun:20, poses:['lowkw','lowk','lowkw'], sfx:'hit'},
@@ -230,7 +231,7 @@ const MOVES = {
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
   card:{dmg:7, kb:0.8, stun:22, sfx:'hit'},
   cardlow:{dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},
-  blast:{dmg:16, kb:4.2, launch:2.8, down:1, heavy:1, sfx:'heavy', daze:110},
+  blast:{dmg:11, kb:4.2, launch:2.8, down:1, heavy:1, sfx:'heavy', daze:110},
   // the husband's stand-in assist: one big punch (see WIVES, kind 'tag')
   tag:{dmg:18, kb:4.0, launch:3.2, down:1, heavy:1, sfx:'heavy'},
   // Tina's song: each swirling note that touches a foe (aura:1 = no hit freeze, no meter, so 5 s of it doesn't stutter the fight)

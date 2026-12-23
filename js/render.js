@@ -30,7 +30,6 @@ function poseOf(f){
 const sideDash = f => Math.abs(f.dashVy) > Math.abs(f.dashVx); // up or down the street: a cartwheel instead of a roll
 function flipOf(f, pose){
   const mv = f.mv, up = k => Math.sin(clamp(k, 0, 1) * Math.PI);
-  if (mv && mv.rise && f.state === 'attack' && f.t > mv.su) return { turn:0, lift:up((f.t - mv.su) / (mv.ac + mv.rc * 0.6)) * mv.rise }; // Trent's uppercut leaves the ground
   if (!f.def.flipDash) return null;
   if (f.state === 'dash'){ const n = f.def.dash[1], k = 1 - f.t / n; return { turn:k, lift:up(k) * 16 }; }
   if (f.state !== 'attack' || !mv || !mv.hop) return null;
