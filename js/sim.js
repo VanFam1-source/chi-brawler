@@ -589,7 +589,7 @@ function applyHit(att, t, mv, dirx){
     shake = Math.max(shake, ko ? 7 : mv.heavy ? 3 + dmg * 0.15 : 1.5 + dmg * 0.1); shakeDir = dirx; }
   // Trent's overhand right: a longer freeze, a harder shake, a ring where the fist lands and dust off the street
   if (mv.slam){ hitStop = Math.max(hitStop, 13); shake = Math.max(shake, 8); if (att.isPlayer || t.isPlayer) FX.buzz(50);
-    particles.push({ x:t.x - dirx * 3, y:t.y, z:t.z + t.def.h * 0.7, vx:0, vy:0, vz:0, life:16, col:'#fff2b0', ring:1, nog:1 }); dust(t.x, t.y, 12); }
+    particles.push({ x:t.x - dirx * 3, y:t.y, z:t.z + t.def.h * 0.7, vx:0, vy:0, vz:0, life:9, col:'#fff2b0', ring:1, nog:1 }); dust(t.x, t.y, 12); }
   spark(t.x - dirx * 3, t.y, t.z + t.def.h * 0.6, mv.heavy || ko ? '#ffd447' : '#ffffff', Math.min(20, (mv.heavy ? 8 : 5) + dmg));
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 4, txt:String(dmg), t:0, col: att.isPlayer ? '#ffd447' : t.isPlayer ? '#ff6a6a' : '#ffffff' });
   FX.sfx(ko ? 'kohit' : mv.sfx || 'hit', dmg); if (t.isPlayer || att.isPlayer) FX.buzz(mv.heavy ? 30 : 12);
