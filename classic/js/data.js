@@ -20,7 +20,7 @@ const FIGHTERS = [
     skin:'#e8b48c', hair:'#3a2a1e', top:'#4f6fb0', pants:'#363b45', shoes:'#e8b48c', glove:'#e8b48c', accent:'#dfe6f5', style:'short',
     headR:4, torso:11, torsoW:7, armU:6, armL:6, armW:3, legU:7, legL:7, legW:4, stats:[3,4,3,3] },
   { id:'julio', moveset:'vex', name:'JULIO', tag:'POCKET ROCKET', desc:'SHORT REACH, HEAVY HANDS. HARD TO DROP.',
-    special:'CALL ERIKA: STUN PILL', pow:1.27, spd:1.0, hp:105, hw:7, h:30, reachBonus:-4, poise:1, kbTaken:0.6, shorts:1, poseAlias:{ hook0:'upper0', hook1:'upper1' },
+    special:'CALL ERICA: STUN PILL', pow:1.27, spd:1.0, hp:105, hw:7, h:30, reachBonus:-4, poise:1, kbTaken:0.6, shorts:1, poseAlias:{ hook0:'upper0', hook1:'upper1' },
     skin:'#c98b5e', hair:'#2a1e16', top:'#2f6f9a', pants:'#4a4636', shoes:'#5f6e3c', glove:'#c98b5e', accent:'#e8e8e8', style:'bald',
     headR:4, torso:9, torsoW:9, armU:5, armL:5, armW:4, legU:5, legL:5, legW:4, stats:[5,3,3,1] },
   { id:'drew', moveset:'brick', name:'DREW', tag:'THE LONG ARM', desc:'LONG REACH, BIG THROWS. SLOW FEET.',
@@ -89,7 +89,7 @@ const STAGES = [
 // ---------- wife assists: a full meter + SPECIAL makes the call ----------
 const WIVES = {
   brandon:{ id:'tiffany', name:'TIFFANY', kind:'heal', heal:0.2, col:'#ff8ac8' },
-  julio:  { id:'erika',   name:'ERIKA',   kind:'pill', col:'#5fd6c8' },
+  julio:  { id:'erika',   name:'ERICA',   kind:'pill', col:'#5fd6c8' },
   drew:   { id:'rachel',  name:'RACHEL',  kind:'wine', col:'#b0203a' },
   brian:  { id:'andy',    name:'ANDY',    kind:'hulk', col:'#6ab04a' },
 };

@@ -24,7 +24,7 @@ const until = (pg, fn, arg, ms = 20000) => pg.waitForFunction(fn, arg, { timeout
   const code = await tv.evaluate(() => __bn.room.code);
   async function phone(nm, url){ const ctx = await b.newContext({ viewport:{ width:390, height:664 }, hasTouch:true, isMobile:true }), p = watchErr(await ctx.newPage(), nm);
     await p.goto(url || `${base}/betnight/pad.html?room=${code}&${q}`); await p.waitForSelector('#joinv.on'); await p.fill('#nameIn', nm); await p.fill('#codeIn', code); await p.tap('#joinBtn'); return p; }
-  const names = ['DREW', 'TIFFANY', 'MIKE', 'ISH', 'ROBYN', 'TINA', 'JULIO', 'ERIKA', 'BRIAN', 'ANDY', 'RACHEL', 'BRANDON'];
+  const names = ['DREW', 'TIFFANY', 'MIKE', 'ISH', 'ROBYN', 'TINA', 'JULIO', 'ERICA', 'BRIAN', 'ANDY', 'RACHEL', 'BRANDON'];
   // the first phone types the code on the couch controller page and gets sent over
   { const ctx = await b.newContext({ viewport:{ width:390, height:664 }, hasTouch:true, isMobile:true }), p = watchErr(await ctx.newPage(), 'DREW');
     await p.goto(`${base}/join/?room=${code}&${q}`); ok(await p.waitForURL(/betnight\/pad/, { timeout:15000 }).then(() => true, () => false), '/join with a bet night code lands on the betting page'); await p.close(); }

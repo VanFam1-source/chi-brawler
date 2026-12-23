@@ -88,7 +88,7 @@ function drawAssist(a, c){
     if (a.state === 'act'){ ctx.fillStyle = '#f0c8a0'; ctx.fillRect(x + a.facing * (a.t < 14 ? -8 : 6), y - (a.t < 14 ? 46 : 36), 4, 3); } }
   if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : ''), x, y - 74, a.w.col, 1, 'center');
 }
-// Erika / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
+// Erica / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
 function drawCrosshair(a){
   const t = a.tgt, x = Math.round(t.x - cam), y = Math.round(t.y - t.z - t.def.h * 0.5), k = Math.min(1, a.t / (AIM_T - 10));
   const locked = a.t >= AIM_T - 10, r = Math.round(28 - 16 * k), col = locked ? (gt % 4 < 2 ? '#ffffff' : a.w.col) : a.w.col, L = 6;

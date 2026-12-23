@@ -30,11 +30,11 @@ SETS = {
     'note': ['note1', 'note2', 'note3', 'note4', 'n5', 'n6', 'n7', 'n8'],
     'react': ['hit2', 'dazed', 'jpunch', 'land', 'idle3', 'intro', 'knock', 'ko'],
     'reactk': ['hit2', 'dazed', 'jpunch', 'lowk', 'idle3', 'intro', 'knock', 'ko'],  # Tiffany: low kick in place of the landing
-    'reacte': ['hit2', 'dazed', 'jpunch', 'land', 'idle3', 'lift', 'knock', 'ko'],  # Erika: arms overhead, holding rolled-up Julio
+    'reacte': ['hit2', 'dazed', 'jpunch', 'land', 'idle3', 'lift', 'knock', 'ko'],  # Erica: arms overhead, holding rolled-up Julio
     'ride': ['ridehop', 'ride0', 'ride1', 'ride2', 'ride3', 'ride4', 'rideram', 'ridewin'],  # Rachel on Drew's shoulders
     'kiss': ['kissrun', 'kisshold', 'kisslean', 'kiss', 'kiss2', 'kisshug', 'kissburst', 'kisswin'],  # Brandon and Tiffany
     'lift': ['liftscoop', 'liftup', 'lift0', 'lift1', 'lift2', 'lift3', 'lifthit', 'liftwin'],  # Hulk Brian with Andy overhead
-    'ecarry': ['carryscoop', 'carry0', 'carry1', 'carry2', 'carry3', 'carry4', 'carryhit', 'carrywin'],  # lumberjack Julio carrying Erika
+    'ecarry': ['carryscoop', 'carry0', 'carry1', 'carry2', 'carry3', 'carry4', 'carryhit', 'carrywin'],  # lumberjack Julio carrying Erica
     'piano': ['hold1', 'hold2', 'hold3', 'pianowind', 'pianothrow', 'cheer', 'pianofly', 'pianowreck'],  # Mike and his piano (Tina's special)
     'solo': ['run1', 'run2', 'run3', 'run4', 'strum1', 'strum2', 'shred', 'horns'],  # Ish's encore (Robyn's special)
     'ball': ['ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'ballopen', 'balldizzy', 'ballup'],  # Julio curled up and thrown
