@@ -85,9 +85,9 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#e0b04a', top:'#b0486a', pants:'#2a3040', shoes:'#e8e8e8', glove:'#f0c4a0', accent:'#ff8ac8', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,4,3,3] },
   { id:'erika', herOwn:1, moveset:'vex', name:'ERIKA', tag:'THE QUICK FIX', desc:'FASTEST OF ALL. 5-HIT COMBO, SPINNING BACKFIST.',
-    special:'JULIO: THE CANNONBALL', pow:1.16, spd:1.22, hp:190, hw:7, h:30, reachBonus:0,
+    special:'JULIO: THE LUMBERJACK', pow:1.16, spd:1.22, hp:190, hw:7, h:30, reachBonus:0,
     chain:['a1','a2','a1','eAxe','wBack'], dashAtk:'eSlide', dash:[5.0, 11, 28],
-    skin:'#f0c4a0', hair:'#5a3620', top:'#1f8a86', pants:'#2f4f86', shoes:'#c8c8c8', glove:'#f0c4a0', accent:'#5fd6c8', style:'pony',
+    skin:'#f0c4a0', hair:'#9a6a3a', top:'#4a4a34', pants:'#3a6a9a', shoes:'#6a3a20', glove:'#f0c4a0', accent:'#c8643a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,5,2,3] },
   { id:'rachel', herOwn:1, moveset:'brick', name:'RACHEL', tag:'THE LAST CALL', desc:'KEEPS HER DISTANCE. THE WINE BOTTLE HAS REACH.',
     special:'DREW: THE SHOULDER RIDE', pow:1.05, spd:1.0, hp:186, hw:7, h:30, reachBonus:3, throwPow:1.3,
@@ -289,14 +289,13 @@ const WIVES = {
   lacey:  { id:'trentvisor', alt:'trent', name:'TRENT', kind:'blast', col:'#ffd83a', dur:44 },
   // The couples' specials, as Brandon described them on 2026-12-22 (seconds are his where he gave them; 60 ticks = 1 s):
   //   kiss = spotlight, they lock hands and kiss, a big heart blasts out: she heals a little, everyone else is floored for 1.5 s.
-  //   ball = Erika picks up Julio, curled into a ball, and throws him.
   //   carry = lumberjack Julio picks Erika up: safe for 4 s, and whoever punches him bounces off and gets hurt.
-  //     (It replaces 'ball' the same night; Erika switches over when art/ericarry.png lands. The ball art and rules stay.)
+  //     (It replaced 'ball', where she threw Julio curled up: nobody uses that kind now, its rules and art/julioball.png stay.)
   //   ride = she hops on Drew's shoulders: untouchable for 5 s, whoever they bump flies; the first bump hurts most.
   //   lift = Hulk Brian holds Andy over his head for 3 s: every hit he takes heals her instead.
   // Tina and Robyn still have the STAND-IN ('tag'): he runs in, a crosshair locks on, he lands one big punch and leaves.
   tiffany:{ id:'brandon', name:'BRANDON', kind:'kiss', art:'tifkiss', heal:0.1, floor:90, col:'#7fb0ff' },
-  erika:  { id:'julio',   name:'JULIO',   kind:'ball', art:'julioball', col:'#5fc0f0' },
+  erika:  { id:'juliojack', alt:'julio', name:'JULIO',   kind:'carry', art:'ericarry', dur:240, col:'#e0503a' },
   rachel: { id:'drew',    name:'DREW',    kind:'ride', art:'rachelride', dur:300, taper:[1, 0.6, 0.42, 0.3, 0.25], col:'#ff6a6a' },
   andy:   { id:'brian',   name:'BRIAN',   kind:'lift', art:'andylift', dur:180, col:'#ff9a4a' },
   tina:   { id:'mike',    name:'MIKE',    kind:'tag', col:'#ff8a6a' },
