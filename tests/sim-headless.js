@@ -78,7 +78,7 @@ for (const [what, breaks] of [['p3', false], ['pizza', true], ['pill', true], ['
   if (breaks) ok(!r.duo && r.hurt > 0 && r.daze >= 80, `${what} should make Julio drop Erika and daze her: ${JSON.stringify(r)}`);
   else ok(r.duo && !r.hurt && r.back > 0 && r.bounces === 1, `${what} should bounce off Julio: ${JSON.stringify(r)}`);
 }
-// Tina's meter fills slower than everyone else's (Brandon: a longer runway for the piano)
-{ const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'tina', 'only Tina should have a slower meter'); }
+// Tina's and Rachel's meters fill slower than everyone else's (Brandon: a longer runway for the piano, a longer cycle for the ride)
+{ const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'rachel,tina', 'only Rachel and Tina should have a slower meter'); }
 console.log(fails ? `\n${fails} problem(s)` : '\nall headless checks passed');
 process.exit(fails ? 1 : 0);
