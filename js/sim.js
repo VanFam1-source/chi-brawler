@@ -102,15 +102,16 @@ function togglePause(){
 const canAct = f => f.state === 'idle' || f.state === 'walk';
 // the combo ATTACK runs: Ish swings the guitar while he has it
 const chainOf = f => f.guitar > 0 && f.def.gChain ? f.def.gChain : f.def.chain;
-function callWife(f){ const w = WIVES[f.def.id]; f.state = 'call'; f.t = 36; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 40); FX.sfx('special'); flashT = 3;
-  floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 12, txt:'CALLING ' + w.name + '!', t:-20, col:w.col }); }
+function callWife(f){ const w = WIVES[f.def.id]; if (w.self) FX.sfx('bark'); f.state = 'call'; f.t = 36; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 40); FX.sfx('special'); flashT = 3;
+  floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 12, txt:w.call || 'CALLING ' + w.name + '!', t:-20, col:w.col }); }
 function foesOf(f){ return fighters.filter(o => o.team !== f.team && o.hp > 0); }
-function spawnAssist(f){ const w = WIVES[f.def.id]; const fromLeft = f.x - cam < W / 2;
+function spawnAssist(f){ const w = WIVES[f.def.id]; if (w.self) return dropBall(f, w); const fromLeft = f.x - cam < W / 2;
   assists.push({ w, caller:f, team:f.team, x: fromLeft ? cam - 24 : cam + W + 24, y:f.y, facing: fromLeft ? 1 : -1, state:'run', t:0, anim:0, shots:0 }); FX.sfx('ready'); }
 function updateAssists(){
   for (const a of assists){
     a.t++; if (a.piano && a.piano.wreck > 1) a.piano.wreck--;
     const c = a.caller, foes = foesOf(c);
+    if (a.w.kind === 'fetch'){ fetchTick(a, foes); continue; }
     if (DUO[a.w.kind] && a.state !== 'cheer' && a.state !== 'leave'){ duoAssist(a, c, foes); continue; }
     if (a.state === 'run'){
       let tx;
@@ -171,6 +172,31 @@ function songTick(a, foes){
     }
   }
   if (a.t >= SONG_BREATH + w.dur){ a.state = 'cheer'; a.t = 0; }
+}
+// ---------- Juniper's ball: it bounces along the street and everyone near it drops the fight to chase it ----------
+// The ball sits in `assists` so she can't drop a second one. A chaser is in state 'fetch' (updateFighter): no attacks, no control.
+const FETCH_CATCH = 70; // ticks after the drop in which someone nearby can still fall for it (a foe who was in the air or on the floor)
+function dropBall(f, w){
+  assists.push({ w, caller:f, team:f.team, x:f.x + f.facing * 26, y:f.y, z:14, vx:f.facing * 1.5, vz:2.6, facing:f.facing, state:'act', t:0, anim:0, shots:0, seen:new Set() });
+  shake = Math.max(shake, 3); flashT = Math.max(flashT, 2); slowmo = Math.max(slowmo, 20); }
+const canChase = t => t.z <= 0 && hittable(t) && !['jump', 'call', 'duo', 'dash', 'fetch', 'dazed', 'splat'].includes(t.state);
+function fetchTick(a, foes){
+  const c = a.caller, w = a.w;
+  if (a.t >= w.dur || c.hp <= 0 || !foes.length){ a.dead = 1; for (const t of foes) if (t.state === 'fetch' && t.ball === a){ t.state = 'idle'; t.ball = null; }
+    for (let n = 0; n < 12; n++) particles.push({ x:a.x + rand(-8, 8), y:a.y, z:a.z + rand(0, 16), vx:rand(-1, 1), vy:0, vz:rand(0, 1), life:irand(12, 22), col: n % 2 ? '#ff7a3a' : '#ffffff', s:2, nog:1 });
+    return; }
+  if (a.t < FETCH_CATCH) for (const t of foes){
+    if (a.seen.has(t) || !canChase(t) || Math.abs(t.x - a.x) > w.radius) continue;
+    a.seen.add(t); if (t.held) dropHeld(t); t.stealth = 0; t.mv = null; t.airAtk = null; t.state = 'fetch'; t.ball = a; t.vx = t.vy = 0; if (t.ai) t.ai.queue = [];
+    floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 10, txt:'BALL!', t:-20, col:w.col });
+  }
+  // it hops along by itself, and squirts away from whoever gets a hand on it
+  const near = foes.find(t => t.state === 'fetch' && Math.abs(t.x - a.x) < 16 && Math.abs(t.y - a.y) < 8);
+  if (near && a.z < 10 && !(a.kickT > a.t)){ a.kickT = a.t + 24; a.vx = (Math.sign(a.x - near.x) || near.facing) * rand(1.8, 2.8); a.vy = rand(-0.7, 0.7); a.vz = 2.4; FX.sfx('jump'); }
+  a.x += a.vx; a.y = clamp(a.y + (a.vy || 0), YMIN + 2, YMAX - 2); a.z += a.vz; a.vz -= G * 0.8; a.anim += a.vx;
+  if (a.z <= 0){ a.z = 0; a.vz = a.vz < -1 ? -a.vz * 0.62 : 0; a.vx *= 0.94; }
+  const lo = Math.max(24, cam + 16), hi = Math.min(STAGE_W - 24, cam + W - 16); // it stays where people can see it
+  if (a.x < lo || a.x > hi){ a.vx = Math.abs(a.vx) * (a.x < lo ? 1 : -1); a.x = clamp(a.x, lo, hi); }
 }
 // ---------- the couples' specials: the husband runs to his wife, then the two act as one (her state is 'duo') ----------
 const DUO = { kiss:1, ball:1, carry:1, ride:1, lift:1, encore:1 };
@@ -392,7 +418,7 @@ function updateItems(){
       it.x += it.vx; it.z += it.vz; it.vz -= 0.06;
       for (const t of fighters){
         if (t.team === it.team || !hittable(t)) continue;
-        if (Math.abs(t.x - it.x) < t.def.hw + 6 && Math.abs(t.y - it.y) < 10 && it.z > t.z - 2 && it.z < t.z + t.def.h + 6){ pizzaHit(it.owner, t, Math.sign(it.vx)); it.dead = 1; break; }
+        if (Math.abs(t.x - it.x) < t.def.hw + 6 && Math.abs(t.y - it.y) < 10 && it.z > t.z - 2 && it.z < t.z + tallOf(t) + 6){ pizzaHit(it.owner, t, Math.sign(it.vx)); it.dead = 1; break; }
       }
       if (it.z <= 0 && !it.dead){ splatter(it.x, it.y, 0, 10); FX.sfx('hit'); it.dead = 1; }
       if (it.x < -20 || it.x > STAGE_W + 20) it.dead = 1;
@@ -443,12 +469,15 @@ function bowl(t){
     if (Math.abs(o.x - t.x) < o.def.hw + t.def.hw && Math.abs(o.y - t.y) < 8 && t.z < o.z + o.def.h){ t.hitSet.add(o); applyHit(t.thrownBy, o, MOVES.bowl, Math.sign(t.vx) || 1); }
   }
 }
+// how tall a target counts as when something is swung or thrown at it: people aim down at a dog, so head-height hits still land on her
+const tallOf = t => t.def.low ? Math.max(t.def.h, 62) : t.def.h;
 const hittable = f => !['fall','down','dead','getup','victory'].includes(f.state) && f.invuln <= 0;
 // Tiffany's hair whip: ATTACK with a foe right behind her and nobody in front
 function foeBehind(f){ const d = o => (o.x - f.x) * f.facing, near = foesOf(f).filter(o => hittable(o) && Math.abs(o.y - f.y) < 10);
   return near.some(o => d(o) < 0 && d(o) > -30) && !near.some(o => d(o) >= 0 && d(o) < 34); }
 function startMove(f, key){
   const mv = MOVES[key]; f.state = 'attack'; f.mv = mv; f.mvKey = key; f.t = 0; f.hitSet = new Set(); f.vx = 0; f.vy = 0;
+  if (f.def.rage){ if (!(f.rageT > 0)) FX.sfx('growl'); f.rageT = f.def.rage; }
   if (mv.onStart) mv.onStart(f);
   if (mv.armor) { f.invuln = Math.max(f.invuln, mv.su + 4); FX.sfx('special'); flashT = 4; spark(f.x, f.y, f.z + 20, f.def.accent === '#111111' ? '#ffd447' : f.def.accent, 10); }
   else FX.sfx('whiff');
@@ -498,7 +527,7 @@ function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlaye
 function updateFighter(f){
   if (f.buf.t > 0) f.buf.t--;
   if (f.invuln > 0) f.invuln--; if (f.dashCd > 0) f.dashCd--; if (f.shieldT > 0) f.shieldT--;
-  if (f.dashCh != null && f.dashCh < f.def.dashCharges && --f.dashRe <= 0){ f.dashCh++; if (f.dashCh < f.def.dashCharges) f.dashRe = f.def.dash[2] + f.def.dash[1]; } if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--; if (f.stealth > 0) f.stealth--; if (f.stealthCd > 0) f.stealthCd--;
+  if (f.dashCh != null && f.dashCh < f.def.dashCharges && --f.dashRe <= 0){ f.dashCh++; if (f.dashCh < f.def.dashCharges) f.dashRe = f.def.dash[2] + f.def.dash[1]; } if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--; if (f.stealth > 0) f.stealth--; if (f.stealthCd > 0) f.stealthCd--; if (f.rageT > 0) f.rageT--;
   if (f.lagHp > f.hp) f.lagHp -= Math.max(0.4, (f.lagHp - f.hp) * 0.05); else f.lagHp = f.hp;
   let mx = f.mx, my = f.my;
   if (f.isPlayer){ const p = FX.pad(f); mx = p.mx; my = p.my; }
@@ -523,7 +552,7 @@ function updateFighter(f){
       if (ph === 1){
         if (f.t === mv.su + 1 && mv.onActive) mv.onActive(f);
         if (mv.multi && (f.t - mv.su - 1) % mv.multi === 0) f.hitSet = new Set();
-        if (mv.dmg) checkHits(f, mv, f.mvKey === 'vex' && f.t > mv.su + mv.ac - mv.multi ? { down:1, launch:2.6, kb:2.2 } : null);
+        if (mv.dmg) checkHits(f, mv, mv.last && f.t > mv.su + mv.ac - mv.multi ? mv.last : f.mvKey === 'vex' && f.t > mv.su + mv.ac - mv.multi ? { down:1, launch:2.6, kb:2.2 } : null);
       }
       if (mv.keepDash && ph < 2){ f.vx = f.dashVx * 0.85; f.vy = f.dashVy * 0.85; } else if (mv.keepDash) f.vy *= 0.7;
       if (mv.grab && ph === 1){ const v = grabTarget(f); if (v){ f.mv = null; if (mv.suplex) suplexFoe(f, v); else throwFoe(f, v); break; } }
@@ -556,6 +585,10 @@ function updateFighter(f){
       break; }
     case 'duo': duoTick(f, mx, my); break;
     case 'call': f.vx *= 0.7; if (--f.t <= 0){ f.state = 'idle'; spawnAssist(f); } break;
+    case 'fetch': { // chasing Juniper's ball: the stick and the buttons do nothing until it is over or somebody hits him
+      const b = f.ball; f.buf.t = 0; if (!b || b.dead){ f.state = 'idle'; f.ball = null; break; }
+      const dx = b.x - f.x, dy = b.y - f.y, sp = 1.25; f.vx = Math.abs(dx) > 8 ? Math.sign(dx) * sp : 0; f.vy = Math.abs(dy) > 3 ? Math.sign(dy) * sp * 0.6 : 0;
+      if (f.vx) f.facing = Math.sign(dx); f.anim += sp; break; }
     case 'dazed': f.vx *= 0.8; if (--f.t <= 0) f.state = 'idle'; break;
     case 'grab': f.vx *= 0.6; if (--f.t <= 0) f.state = 'carry'; break;
     case 'carry': {
@@ -609,7 +642,7 @@ function checkHits(att, mv, override){
     if (t.x + t.def.hw < lo || t.x - t.def.hw > hi) continue;
     if (Math.abs(t.y - att.y) > (mv.depth || 10)) continue;
     const z0 = att.z + mv.z0 * k, z1 = att.z + mv.z1 * k;
-    if (t.z + t.def.h < z0 || t.z > z1) continue;
+    if (t.z + tallOf(t) < z0 || t.z > z1) continue;
     att.hitSet.add(t); applyHit(att, t, override ? Object.assign({}, mv, override) : mv, att.facing);
   }
 }
@@ -635,11 +668,13 @@ function applyHit(att, t, mv, dirx){
   if (t.shieldT > 0 && !mv.sure && mv !== MOVES.wine && t.hp > 0){ t.shieldT = 0; hitStop = Math.max(hitStop, 3); spark(t.x - dirx * 4, t.y, t.z + t.def.h * 0.6, '#7ff7ff', 10);
     particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.5, vx:0, vy:0, vz:0, life:14, col:'#7ff7ff', ring:1, nog:1 });
     floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 6, txt:'BLOCKED!', t:0, col:'#7ff7ff' }); FX.sfx('lock'); charge(att, 4); return; }
+  const fooled = t.state === 'fetch' && t.ball && t.ball.caller === att; // Juniper biting someone who is busy with her ball
   const ambush = unseen(att) && att.state === 'attack'; // only her own hits, not Trent's blast
   const scale = att.isPlayer ? 1 : D().dmg + ((att.ai.level || 0) - 1) * 0.12;
-  const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1) * (ambush ? AMBUSH : 1)));
+  const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1) * (ambush ? AMBUSH : 1) * (fooled ? t.ball.w.bonus : 1)));
+  if (fooled) floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'GOTCHA!', t:-10, col:'#ff7a3a' });
   if (ambush){ att.stealth = 0; floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'AMBUSH!', t:-10, col:'#c89aff' }); }
-  t.stealth = 0;
+  t.stealth = 0; if (t.def.rage) t.rageT = t.def.rage;
   t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
   if (!mv.aura){ if (!mv.free) charge(att, 8); charge(t, 6); }
   // hit feel: the freeze and shake grow with the damage, and a knockout lands hardest
@@ -700,7 +735,7 @@ function updateProjectiles(){
     if (p.t % 3 === 0) particles.push({ x:p.x - Math.sign(p.vx) * 4, y:p.y, z:p.z, vx:0, vy:0, vz:0, life:10, col: p.owner.def.id === 'brian' ? '#ffffff' : '#7ff7ff', s:1 });
     for (const t of fighters){
       if (t.team === p.team || !hittable(t)) continue;
-      if (Math.abs(t.x - p.x) < t.def.hw + 4 && Math.abs(t.y - p.y) < 9 && p.z > t.z && p.z < t.z + t.def.h + 4){
+      if (Math.abs(t.x - p.x) < t.def.hw + 4 && Math.abs(t.y - p.y) < 9 && p.z > t.z && p.z < t.z + tallOf(t) + 4){
         const dir = Math.sign(p.vx);
         if (p.kind === 'pill'){ applyHit(p.owner, t, MOVES.pill, dir); if (t.state === 'hurt'){ t.state = 'dazed'; t.t = 130; t.dazeNext = 0; }
           particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.7, vx:0, vy:0, vz:0, life:20, col:'#5fd6c8', ring:1, nog:1 }); spark(t.x, t.y, t.z + t.def.h * 0.8, '#5fd6c8', 14); flashT = Math.max(flashT, 2); floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 12, txt:'STUNNED!', t:-10, col:'#5fd6c8' }); }
@@ -869,7 +904,7 @@ function updateParticles(){
 function applyArtGeometry(){
   for (const id of Object.keys(ARTDATA)){
     const d = FIGHTERS.concat(GOONS).find(f => f.id === id), st = ARTDATA[id].stance;
-    if (d && st){ d.geo = st[3] / d.h; d.h = st[3]; d.hw = Math.round(st[2] * 0.3); }
+    if (d && st){ d.geo = st[3] / d.h; d.h = st[3]; d.hw = Math.round(st[2] * (d.low ? 0.22 : 0.3)); }
   }
 }
 // fighters still waiting for their art (Mike, Ish) are drawn by code at twice size, so they stand as tall as the friends

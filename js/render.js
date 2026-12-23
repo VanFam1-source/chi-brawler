@@ -5,8 +5,8 @@
 // ============================================================
 function poseOf(f){
   switch (f.state){
-    case 'idle': if (unseen(f)) return ['sneak', 1]; return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
-    case 'walk': return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
+    case 'idle': if (f.rageT > 0 && mode !== 'champ') return ['snarl' + (Math.floor(gt / 8) % 2), 1]; if (unseen(f)) return ['sneak', 1]; return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
+    case 'fetch': case 'walk': if (f.rageT > 0) return ['rwalk' + (Math.floor(f.anim / 7) % 4), 1]; return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
     case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; if (!ph && mv.wind2 && f.t > (mv.wind2At || mv.su / 2)) return [mv.wind2, 1]; if (mv.flipBack && ph === 2 && Math.abs((f.t - mv.su - mv.ac) / 14 - 0.5) < 0.22) return ['flash2', 1]; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph === 2 && mv.poses[3] && f.t > mv.su + mv.ac + mv.rc * 0.6 ? 3 : ph], 1]; } // an optional 4th pose = the last part of the follow-through; wind2 = the second half of the wind-up; flash2 = upside down in Lacey's backflip
     case 'jump': if (f.airAtk && f.airAtk.mv) return [airPose(f.airAtk), 1]; return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
     case 'land': return [f.landPose || 'land', 1];
@@ -229,7 +229,19 @@ function assistFrame(a, art){
   const n = (art.frames.stance ? FIGHTERPOSE[a.state](a) : []).find(k => art.frames[k]);
   return (n && art.frames[n]) || art.frames[own] || art.frames.idle || Object.values(art.frames)[0];
 }
+// Juniper's big orange ball: rolls as it goes, squashes when it lands; the ring on the ground is how close is too close
+function drawBall(a, c){
+  const x = Math.round(a.x - c), y = Math.round(a.y), art = ARTIMG.juniper, left = a.w.dur - a.t;
+  if (a.t < 16){ ctx.save(); ctx.globalAlpha = 0.6 * (1 - a.t / 16); ctx.strokeStyle = a.w.col; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, a.w.radius * a.t / 16, a.w.radius * a.t / 40, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  drawShadow(x, y, 9 - Math.min(5, a.z / 10)); if (left < 40 && gt % 6 < 3) return; // blinks before it goes
+  const fr = art && art.frames.ball, r = 10, sq = a.z <= 0 && a.vz > 1 ? 2 : 0;
+  ctx.save(); ctx.translate(x, y - Math.round(a.z) - r); ctx.rotate(a.anim / r); if (sq) ctx.scale(1.12, 0.88);
+  if (fr){ const [sx, sy, w, h] = fr; ctx.drawImage(art.img, sx, sy, w, h, -r - 1, -r - 1, r * 2 + 2, r * 2 + 2); }
+  else { ctx.fillStyle = '#16101e'; ctx.beginPath(); ctx.arc(0, 0, r + 1, 0, 7); ctx.fill(); ctx.fillStyle = '#ff6a2a'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.fillStyle = '#c84416'; ctx.fillRect(-r, -1, r * 2, 1); ctx.fillRect(-1, -r, 1, r * 2); }
+  ctx.restore();
+}
 function drawAssist(a, c){
+  if (a.w.kind === 'fetch') return drawBall(a, c);
   if (a.hide) return; // he's in the couple's own drawing (drawDuo)
   if (a.fly || a.dizzy){ const art = ARTIMG[a.w.art], x = a.x - c; drawShadow(x, a.y, 9);
     const hit = a.fly && a.bounced && Math.abs(a.vx) < 4.1 && a.z < 3, n = a.fly ? (hit ? 'ballhit' : 'ball' + Math.floor(a.anim / 4) % 4) : a.state === 'cheer' ? (a.t < 8 ? 'ballopen' : a.t < 26 ? 'balldizzy' : 'ballup') : null;
@@ -387,7 +399,7 @@ function drawMidnight(st){
   for (let k = 0; k < 90; k++){ ctx.fillStyle = ['#ffd447','#ff5a7a','#5fd6ff','#7fe08a','#fff'][k % 5]; ctx.fillRect(Math.round((k * 47 + Math.sin((gt + k * 9) / 18) * 6) % W), Math.round((k * 61 + gt * (0.6 + k % 4 * 0.2)) % H), 2, 2); }
   text('HAPPY NEW YEAR!', W / 2, 38, gt % 30 < 15 ? '#ffd447' : '#fff', 3, 'center'); text(n.year, W / 2, 58, '#ff8ac8', 4, 'center');
 }
-// Juniper lies by the couch with her chin on her ball. She dozes, looks up when somebody goes down, and wags for the winner and at midnight.
+// Juniper lies by the couch with her chin on her ball (unless she's in the fight). She dozes, looks up when somebody goes down, and wags for the winner and at midnight.
 const juniper = new Image(); juniper.src = 'art/floordog.png'; let dogUp = 0, dogDown = 0;
 function drawDog(st, c){
   if (!st.dog || !juniper.width) return; const [x, y] = st.dog, n = st.tv ? nyeClock() : { left:99, since:-1 };
@@ -417,7 +429,7 @@ function render(){
   if (stageIdx === 2 && !art.painted){ for (let k = 0; k < 14; k++){ const x = ((k * 53 + gt * (0.3 + k % 3 * 0.1)) % (STAGE_W + 40)) - 20 - c * 0.4; ctx.fillStyle = '#5fb8e0'; ctx.fillRect(Math.round(x), 88 + (k * 7) % 22, 6, 1); } }
   if (stageIdx === 3){ for (const x of [101, 231, 366]){ ctx.fillStyle = gt % 10 < 5 ? '#ffd447' : '#ff7a1a'; ctx.fillRect(x - c, 38 - (gt % 6 < 3 ? 1 : 0), 2, 2); } }
   // world
-  const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a })), ...(STAGES[stageIdx].dog ? [{ y:STAGES[stageIdx].dog[1] - 1, dog:1 }] : [])].sort((a, b) => a.y - b.y);
+  const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a })), ...(STAGES[stageIdx].dog && !fighters.some(f => f.def.low) ? [{ y:STAGES[stageIdx].dog[1] - 1, dog:1 }] : [])].sort((a, b) => a.y - b.y);
   for (const o of list) if (o.f && !unseen(o.f)) drawShadow(o.f.x - c, o.f.y, o.f.def.hw * (1 - Math.min(o.f.z, 40) / 80));
   for (const o of list){
     if (o.dog) drawDog(STAGES[stageIdx], c);
@@ -471,7 +483,9 @@ function bar(x, y, w, h, frac, lag, col){
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x, y, Math.round(w * clamp(frac, 0, 1)), 1);
 }
 function headIcon(def, x, y){ const art = ARTIMG[def.id];
-  if (art){ const [sx, sy, w, h, ax] = art.frames.stance || art.frames.idle, s = Math.round(h * 0.26); ctx.drawImage(art.img, sx + ax - s / 2, sy, s, s, x, y, 16, 16); return; }
+  if (art){ const [sx, sy, w, h, ax] = art.frames.stance || art.frames.idle, s = Math.round(h * 0.26);
+    if (def.low){ const q = Math.round(h * 0.56); ctx.drawImage(art.img, sx + w - q, sy, q, q, x, y, 16, 16); return; } // on four legs the head is at the front, not in the middle
+    ctx.drawImage(art.img, sx + ax - s / 2, sy, s, s, x, y, 16, 16); return; }
   const s = getSprite(def, 'idle0'), top = def.legU + def.legL + def.torso + def.headR * 2 + 2; ctx.drawImage(s, OX - 6, OY - top, 12, 12, x, y, 16, 16); }
 function renderHUD(){
   // one panel per fighter across the top, the player first (1P)
@@ -492,7 +506,7 @@ function renderHUD(){
   if (rush){ text('GOON RUSH  WAVE ' + wave + '/' + WAVES.length, W - 4, 3, '#ff8a6a', 1, 'right');
     const boss = fighters.find(f => f.def.boss && f.hp > 0); if (boss){ text(boss.def.name, W - 4, 17, '#ffd447', 1, 'right'); bar(W - 88, 24, 84, 4, boss.hp / boss.maxHp, boss.lagHp / boss.maxHp, '#ff3b3b'); }
     fighters.filter(f => !f.isPlayer && !f.def.boss && f.hp > 0).slice(0, 5).forEach((f, k) => bar(W - 4 - (k + 1) * 30 + 2, 11, 26, 3, f.hp / f.maxHp, f.lagHp / f.maxHp, '#ff5a5a')); }
-  if (player.meter >= 100) text('CALL ' + WIVES[player.def.id].name + '!', 21, 21, gt % 20 < 10 ? '#ffd447' : '#ffb000');
+  if (player.meter >= 100) text(WIVES[player.def.id].ready || 'CALL ' + WIVES[player.def.id].name + '!', 21, 21, gt % 20 < 10 ? '#ffd447' : '#ffb000');
   if (combo > 1 && comboT > 0) text(combo + ' HITS!', 6, 30, gt % 6 < 3 ? '#ffd447' : '#fff', 2);
   document.getElementById('bS').classList.toggle('ready', player.meter >= 100);
   document.getElementById('bK').classList.toggle('cool', player.dashCd > 0);
@@ -564,8 +578,8 @@ function renderTitle(){
   // the friends in a line, the wives (shorter) in a second line in front of them; any roster size fits
   const line = (list, y, off) => { const tn = list.length, tgap = tn > 4 ? Math.min(46, Math.floor((W - 40) / (tn - 1))) : 46;
     list.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap + off; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); }); };
-  const wives = FIGHTERS.filter(d => d.herOwn), two = wives.length > 2; // one or two of them just stand in the line
-  line(two ? FIGHTERS.filter(d => !d.herOwn) : FIGHTERS, two ? 164 : 170, two ? -9 : 0); if (two) line(wives, 174, 9);
+  const front = d => d.herOwn || d.low, wives = FIGHTERS.filter(front), two = wives.length > 2; // one or two of them just stand in the line
+  line(two ? FIGHTERS.filter(d => !front(d)) : FIGHTERS, two ? 164 : 170, two ? -9 : 0); if (two) line(wives, 174, 9);
   if (logoReady) ctx.drawImage(logoArt, Math.round(W / 2 - logoArt.width / 2), 2 + (gt % 120 < 60 ? 0 : 1)); else {
   text('CHI', W / 2, 18, '#ff3b3b', 5, 'center', '#3a0a0a');
   text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
@@ -618,7 +632,7 @@ function renderSelect(){
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, CW, CH); ctx.clip();
     const pose = sel ? (Math.floor(gt / 20) % 2 ? 'idle1' : 'idle0') : 'idle0';
     const art = ARTIMG[d.id], fr = art && (art.frames[sel && Math.floor(gt / 20) % 2 ? 'stance2' : 'stance'] || art.frames.stance || art.frames.idle);
-    if (fr){ const [sx, sy, w, h, ax] = fr; ctx.drawImage(art.img, sx, sy, w, h, Math.round(x + CW / 2 - ax), grid ? y + 11 : y + CH - 2 - h, w, h); }
+    if (fr){ const [sx, sy, w, h, ax] = fr; ctx.drawImage(art.img, sx, sy, w, h, d.low ? Math.round(x + Math.min((CW - w) / 2, CW - 2 - w)) : Math.round(x + CW / 2 - ax), grid ? y + 11 : y + CH - 2 - h, w, h); }
     else { const spr = getSprite(d, pose); ctx.drawImage(spr, 0, 0, SPR, SPR, x + CW / 2 - OX * 2, y + (grid ? 80 : CH - 4) - OY * 2, SPR * 2, SPR * 2); }
     if (!sel){ ctx.fillStyle = 'rgba(16,8,30,.25)'; ctx.fillRect(x, y, CW, CH); }
     ctx.restore();

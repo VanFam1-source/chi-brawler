@@ -78,6 +78,19 @@ for (const [what, breaks] of [['p3', false], ['pizza', true], ['pill', true], ['
   if (breaks) ok(!r.duo && r.hurt > 0 && r.daze >= 80, `${what} should make Julio drop Erika and daze her: ${JSON.stringify(r)}`);
   else ok(r.duo && !r.hurt && r.back > 0 && r.bounces === 1, `${what} should bounce off Julio: ${JSON.stringify(r)}`);
 }
+// Juniper's ball: everyone near it chases it, a bite snaps him out of it and lands harder, and nobody is left chasing when it's gone
+if (names.includes('juniper')){
+  const S = (g => n => vm.runInContext(n, g))(boot(11)); S('FX').sfx = () => {};
+  const r = S(`(() => { pick = FIGHTERS.findIndex(f => f.id === 'juniper'); startRun(1); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; };
+    fighters.forEach((f, k) => { f.x = 200 + k * 25; f.y = 150; }); player.meter = 100; press(player, 'S'); for (let i = 0; i < 300 && !assists.length; i++) step(); for (let i = 0; i < 12; i++) step();
+    const chasing = fighters.filter(f => f.state === 'fetch').length, t = fighters.find(f => f.state === 'fetch'), h = t ? t.hp : 0, n = floaters.length; if (t) applyHit(player, t, MOVES.dogSnap, 1);
+    const out = { chasing, bit: t && h - t.hp, plain: Math.round(MOVES.dogSnap.dmg * player.def.pow), state: t && t.state }; for (let i = 0; i < 900; i++) step();
+    return Object.assign(out, { left: fighters.filter(f => f.state === 'fetch').length, balls: assists.length }); })()`);
+  ok(r.chasing === 3 && r.bit > r.plain && r.state === 'hurt' && !r.left && !r.balls, `Juniper's ball: ${JSON.stringify(r)}`);
+  // attacks swung at a person's head still land on a dog
+  const miss = S(`Object.keys(MOVES).filter(k => MOVES[k].dmg && MOVES[k].r1 > 0 && MOVES[k].z1 > 0).filter(k => { const t = fighters.find(f => f !== player), d = player; t.hitSet = new Set(); d.hp = d.maxHp; d.state = 'idle'; d.invuln = 0; d.z = 0; t.z = 0; t.hulk = 99; d.x = t.x + t.facing * 20; d.y = t.y; checkHits(t, MOVES[k]); t.hulk = 0; return !t.hitSet.has(d); })`);
+  ok(!miss.length, `these moves sail over Juniper: ${miss}`);
+}
 // Tina's and Rachel's meters fill slower than everyone else's (Brandon: a longer runway for the piano, a longer cycle for the ride)
 { const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'rachel,tina', 'only Rachel and Tina should have a slower meter'); }
 console.log(fails ? `\n${fails} problem(s)` : '\nall headless checks passed');

@@ -7,7 +7,7 @@ Writes art/NAME.png (a horizontal strip of frames) and art/NAME.json (frame boxe
 Grid: row 0 = stance, punch wind-up, punch, punch pull-back; row 1 = stance, knee up, kick, kick landing.
 """
 import sys, json
-from PIL import Image
+from PIL import Image, ImageDraw
 import numpy as np
 
 SETS = {
@@ -45,12 +45,44 @@ SETS['lcombo'] = ['lowk', 'round', 'kick2', 'tuck', 'axe', 'flash', 'dash', 'das
 SETS['twind'] = ['jabw', 'crossw', 'bodyw', 'hookw', 'upper2', 'dashw', 'taunt', 'victory2']  # wind-ups and extras
 SETS['tburst'] = ['burstw', 'burst', 'burst2', 'burst3', 'guard', 'jabq', 'slip', 'crossq']  # Trent's combo ender and quick punches
 SETS['lflip'] = ['lowkw', 'roundw', 'axew', 'flashw', 'flash2', 'cart1', 'cart2', 'sneak']
+# Juniper the dog: calm sheets (dog1, dog2) and bristling ones (dog3-dog5)
+SETS['dog1'] = ['stance', 'stance2', 'idle3', 'intro', 'victory', 'phone', 'kneel', 'ball']
+SETS['dog2'] = ['walk1', 'walk2', 'walk3', 'walk4', 'grab', 'carry', 'dazed', 'lie']
+SETS['dog3'] = ['snarl', 'snarl2', 'rwalk1', 'rwalk2', 'rwalk3', 'rwalk4', 'dash', 'air']
+SETS['dog4'] = ['pwind', 'jab', 'cross', 'kwind2', 'round', 'dashatk', 'flykick', 'throw']
+SETS['dog5'] = ['sigw', 'shake0', 'shake1', 'sig', 'hit', 'fallb', 'knock', 'ko']
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
 CENTER_ANCHOR = {'pianofly', 'pianowreck', 'ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'balldizzy', 'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
 # frames where the top of the figure is arms/pizza, so anchor on the torso band instead
 BAND_ANCHOR = {'hold1': (0.45, 0.65), 'hold2': (0.45, 0.65), 'hold3': (0.45, 0.65), 'pianowind': (0.5, 0.7), 'pianothrow': (0.5, 0.75), 'strum1': (0.3, 0.6), 'horns': (0.3, 0.6), 'cheer': (0.3, 0.6), 'act1': (0.3, 0.6), 'act2': (0.3, 0.6), 'carry': (0.45, 0.7), 'throw': (0.35, 0.65), 'victory': (0.3, 0.6), 'grab': (0.2, 0.5)}
+
+# Juniper bristling: Gemini's thin hackles vanish at game size, so bigger spikes are drawn along the back before
+# shrinking. The number is how far across the frame (tail to nose) the ridge runs before it meets her ears.
+HACKLES = {'snarl': 0.58, 'snarl2': 0.58, 'rwalk1': 0.6, 'rwalk2': 0.6, 'rwalk3': 0.62, 'rwalk4': 0.62, 'dash': 0.62, 'air': 0.55,
+           'pwind': 0.63, 'jab': 0.6, 'cross': 0.58, 'kwind2': 0.46, 'round': 0.46, 'dashatk': 0.58, 'flykick': 0.62, 'throw': 0.64,
+           'sigw': 0.6, 'shake0': 0.64, 'shake1': 0.54, 'sig': 0.48, 'hit': 0.48, 'knock': 0.69}
+
+def hackles(a, box, stop):
+    """Spikes standing off the top outline from tail tip to neck, tallest over the shoulders."""
+    x0, y0, x1, y1 = box; xs = np.arange(x0, x0 + int((x1 - x0) * stop))
+    xs = xs[next(i for i, x in enumerate(xs) if a[y0:y0 + int((y1 - y0) * 0.57), x, 3].any()):]  # start at the tail, not a trailing back foot
+    top = np.array([np.argmax(a[y0:y1, x, 3] > 0) + y0 for x in xs]).astype(float)
+    pad = np.pad(top, 8, mode='edge'); sm = np.convolve(pad, np.ones(17) / 17, 'valid')
+    im = Image.fromarray(a); d = ImageDraw.Draw(im)
+    pts, dist, k = [], 0, 0
+    for i in range(1, len(xs)):  # step along the outline, not along x, so steep backs get as many spikes as flat ones
+        dist += np.hypot(1, sm[i] - sm[i - 1])
+        if dist >= 17: dist = 0; pts.append(i)
+    for i in pts:
+        j, l = min(i + 4, len(xs) - 1), max(i - 4, 0); t = np.array([xs[j] - xs[l], sm[j] - sm[l]], float); t /= np.hypot(*t) or 1
+        n = np.array([t[1], -t[0]]); n = n - t * 0.45; n /= np.hypot(*n)  # off the back, swept toward the tail
+        c = np.array([xs[i], sm[i]]); h = (17 + 11 * i / len(xs)) * (1.2 if k % 2 else 0.8); k += 1
+        q = [tuple(c - t * 10 - n * 6), tuple(c + n * h), tuple(c + t * 10 - n * 6)]
+        d.polygon(q, fill=(52, 60, 74, 255), outline=(14, 16, 24, 255))
+        d.line([tuple(c + n * h * 0.1), tuple(c + n * h * 0.7)], fill=(104, 116, 136, 255), width=5)
+    return np.array(im)
 
 def key_bg(a, magenta):
     r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
@@ -94,6 +126,10 @@ def main(path, name, target_h, set_name='base', ref=0):
         top = mask[y0 + int((y1 - y0) * b0):y0 + int((y1 - y0) * b1), x0:x1]
         ax = x0 + np.where(top.any(0))[0].mean()  # head/torso centre = stable anchor
         if NAMES[i].replace('_L', '') in CENTER_ANCHOR: ax = (x0 + x1) / 2
+        if set_name.startswith('dog'): ax = np.where(mask)[1].mean()  # four legs: the middle of her weight, so tail and nose don't shift her
+        if set_name in ('dog3', 'dog4', 'dog5') and NAMES[i] in HACKLES:
+            a = hackles(a, (x0, y0, x1, y1), HACKLES[NAMES[i]]); m = a[..., 3] > 0
+            y0, x0 = min(y0, np.where(m.any(1))[0][0]), min(x0, np.where(m.any(0))[0][0])
         cells.append((Image.fromarray(a), (x0, y0, x1, y1), ax))
     scale = target_h / (cells[ref][1][3] - cells[ref][1][1])
     frames, strip_w, strip_h, outs = {}, 0, 0, []
