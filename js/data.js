@@ -120,9 +120,9 @@ const ROSTER14 = ROSTER6 && !(typeof CB_NOWIVES !== 'undefined' && CB_NOWIVES);
 //     `stealth` ticks: computer fighters lose sight of her, and her first hit out of it lands harder (AMBUSH in sim.js).
 //     Her special: Trent in his visor blasts the whole lane (WIVES kind 'blast'). The stealth rules are Claude's guess.
 const DUO_FIGHTERS = [
-  { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A HUGE OVERHAND RIGHT.',
+  { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A LIGHTNING STRAIGHT RIGHT.',
     special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:195, hw:7, h:40, reachBonus:1, standin:1,
-    chain:['t1','t2','tBody','tHook','tSmash'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
+    chain:['t1','t2','tBody','tHook','tBurst'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
     skin:'#f0c8a8', hair:'#8a5e3a', top:'#1f5a3c', pants:'#7aa6d0', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#4a6ad8', style:'short',
     headR:4, torso:12, torsoW:7, armU:7, armL:6, armW:3, legU:8, legL:8, legW:4, stats:[3,4,3,3] },
   { id:'lacey', herOwn:1, moveset:'vex', name:'LACEY', tag:'NOW YOU SEE HER', desc:'KICKS AND FLIPS. DASH TO VANISH, THEN AMBUSH.',
@@ -213,13 +213,14 @@ const MOVES = {
   ride:{dmg:16, kb:4.4, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1},
   bounce:{dmg:12, kb:4.6, launch:3.0, down:1, heavy:1, sfx:'heavy', sure:1}, // what you get for punching lumberjack Julio
   ball:{dmg:18, kb:3.6, launch:3.4, down:1, heavy:1, sfx:'heavy', sure:1},
-  // Trent: five punches, the last one a rising uppercut
-  t1:{su:3, ac:3, rc:9, dmg:4, r0:4, r1:21, z0:16, z1:34, kb:0.6, stun:18, poses:['jabw','jab1','jabw'], sfx:'hit'},
-  t2:{su:3, ac:3, rc:10, dmg:4, r0:4, r1:22, z0:16, z1:34, kb:0.6, stun:18, poses:['cross0','cross1','jabw'], sfx:'hit', lunge:0.3},
-  tBody:{su:4, ac:3, rc:10, dmg:5, r0:4, r1:20, z0:6, z1:26, kb:0.4, stun:21, poses:['bodyw','body','bodyw'], sfx:'hit', lunge:0.4},
-  tHook:{su:5, ac:4, rc:11, dmg:5, r0:4, r1:22, z0:14, z1:36, kb:0.6, stun:25, poses:['hook0','hook1','jabw'], sfx:'hit', lunge:0.3},
-  // feet planted, whole body behind it: they hit the pavement and slide (slam = the extra weight in applyHit). Brandon found the jumping uppercut goofy.
-  tSmash:{su:9, ac:4, rc:20, dmg:11, r0:2, r1:27, z0:0, z1:42, kb:4.6, launch:1.5, down:1, heavy:1, ender:1, slam:1, poses:['smashw','smash','smash2','smash3'], wind2:'smashw2', sfx:'heavy', lunge:1.1},
+  // Trent: a spurt fighter (Brandon's word). Four quick punches with almost no recovery, then he shoots forward behind a straight
+  // right (burst = the after-images) and hops back out onto his toes (recoil). slam = the extra weight in applyHit.
+  // Tried and dropped after Brandon played them: a jumping uppercut (goofy), a wound-up overhand right (lumbering).
+  t1:{su:2, ac:3, rc:7, dmg:4, r0:4, r1:21, z0:16, z1:34, kb:0.6, stun:18, poses:['guard','jabq','guard'], sfx:'hit', lunge:0.4},
+  t2:{su:2, ac:3, rc:7, dmg:4, r0:4, r1:22, z0:16, z1:34, kb:0.6, stun:18, poses:['guard','crossq','guard'], sfx:'hit', lunge:0.5},
+  tBody:{su:3, ac:3, rc:8, dmg:4, r0:4, r1:20, z0:6, z1:26, kb:0.4, stun:20, poses:['bodyw','body','bodyw'], sfx:'hit', lunge:0.6},
+  tHook:{su:3, ac:3, rc:8, dmg:5, r0:4, r1:22, z0:14, z1:36, kb:0.6, stun:22, poses:['hook0','hook1','guard'], sfx:'hit', lunge:0.5},
+  tBurst:{su:3, ac:5, rc:13, dmg:11, r0:0, r1:27, z0:6, z1:42, kb:6, launch:2, down:1, heavy:1, ender:1, slam:1, burst:1, recoil:1.6, fx:'streak', poses:['burstw','burst','burst2','burst3'], sfx:'heavy', lunge:4.4},
   tDash:{su:2, ac:7, rc:14, dmg:7, r0:2, r1:28, z0:10, z1:34, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dlungew','dlunge','dlunge','jabw'], sfx:'heavy', keepDash:1},
   // Lacey: sweep, side kick, high kick, front-flip heel drop, then a backflip kick that carries her away (flipBack) and hides her
   lSweep:{su:3, ac:3, rc:9, dmg:4, r0:2, r1:25, z0:0, z1:14, kb:0.4, stun:20, poses:['lowkw','lowk','lowkw'], sfx:'hit'},
