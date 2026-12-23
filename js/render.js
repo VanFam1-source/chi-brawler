@@ -382,6 +382,16 @@ function drawMidnight(st){
   for (let k = 0; k < 90; k++){ ctx.fillStyle = ['#ffd447','#ff5a7a','#5fd6ff','#7fe08a','#fff'][k % 5]; ctx.fillRect(Math.round((k * 47 + Math.sin((gt + k * 9) / 18) * 6) % W), Math.round((k * 61 + gt * (0.6 + k % 4 * 0.2)) % H), 2, 2); }
   text('HAPPY NEW YEAR!', W / 2, 38, gt % 30 < 15 ? '#ffd447' : '#fff', 3, 'center'); text(n.year, W / 2, 58, '#ff8ac8', 4, 'center');
 }
+// Juniper lies by the couch with her chin on her ball. She dozes, looks up when somebody goes down, and wags for the winner and at midnight.
+const juniper = new Image(); juniper.src = 'art/juniper.png'; let dogUp = 0, dogDown = 0;
+function drawDog(st, c){
+  if (!st.dog || !juniper.width) return; const [x, y] = st.dog, n = st.tv ? nyeClock() : { left:99, since:-1 };
+  const down = mode === 'fight' ? fighters.filter(f => f.state === 'down' || f.dead || f.hp <= 0).length : 0;
+  if (down > dogDown) dogUp = 100; dogDown = down; if (dogUp > 0) dogUp--;
+  const wag = mode === 'champ' || (n.since >= 0 && n.since < 60) || (n.left > 0 && n.left <= 10), t = gt % 1500;
+  const k = wag ? (gt % 20 < 10 ? 3 : 2) : dogUp ? 2 : t > 1000 || gt % 240 < 8 ? 1 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - c + 4, y - 2, 54, 3); ctx.drawImage(juniper, k * 62, 0, 62, 30, x - c, y - 29, 62, 30);
+}
 function render(){
   uiButtons = [];
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -402,10 +412,11 @@ function render(){
   if (stageIdx === 2 && !art.painted){ for (let k = 0; k < 14; k++){ const x = ((k * 53 + gt * (0.3 + k % 3 * 0.1)) % (STAGE_W + 40)) - 20 - c * 0.4; ctx.fillStyle = '#5fb8e0'; ctx.fillRect(Math.round(x), 88 + (k * 7) % 22, 6, 1); } }
   if (stageIdx === 3){ for (const x of [101, 231, 366]){ ctx.fillStyle = gt % 10 < 5 ? '#ffd447' : '#ff7a1a'; ctx.fillRect(x - c, 38 - (gt % 6 < 3 ? 1 : 0), 2, 2); } }
   // world
-  const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a }))].sort((a, b) => a.y - b.y);
+  const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a })), ...(STAGES[stageIdx].dog ? [{ y:STAGES[stageIdx].dog[1] - 1, dog:1 }] : [])].sort((a, b) => a.y - b.y);
   for (const o of list) if (o.f && !unseen(o.f)) drawShadow(o.f.x - c, o.f.y, o.f.def.hw * (1 - Math.min(o.f.z, 40) / 80));
   for (const o of list){
-    if (o.a) drawAssist(o.a, c);
+    if (o.dog) drawDog(STAGES[stageIdx], c);
+    else if (o.a) drawAssist(o.a, c);
     else if (o.it) drawPizza(o.it, c);
     else if (o.f){
       // TRIAL: a dash leaves a fading after-image trail
