@@ -405,12 +405,13 @@ function assistEffect(a, foes){
 }
 // ---------- pizzas: spawn on the pizza stage, grab with punch, throw with any attack ----------
 function nearItem(f){ return items.find(it => !it.held && !it.flying && it.z <= 0 && Math.abs(it.x - (f.x + f.facing * 6)) < 16 && Math.abs(it.y - f.y) < 9); }
-function spawnPizza(){ items.push({ x:rand(60, STAGE_W - 60), y:rand(YMIN + 4, YMAX - 4), z:90, vz:0, vx:0, held:null, flying:0, t:0 }); FX.sfx('ready'); }
+function spawnPizza(){ items.push({ kind:STAGES[stageIdx].item || 'pizza', x:rand(60, STAGE_W - 60), y:rand(YMIN + 4, YMAX - 4), z:90, vz:0, vx:0, held:null, flying:0, t:0 }); FX.sfx('ready'); }
 function dropHeld(f){ const it = f.held; if (!it) return; f.held = null; it.held = null; it.x = f.x; it.y = f.y; it.z = f.def.h; it.vz = 1.5; it.vx = -f.facing * 0.8; }
-function throwItem(f){ const it = f.held; if (!it) return; f.held = null; it.held = null; const k = f.def.geo || 1;
-  it.flying = 1; it.owner = f; it.team = f.team; it.x = f.x + f.facing * 12 * k; it.y = f.y; it.z = f.z + f.def.h * 0.85; it.vx = f.facing * 4.2; it.vz = 0.9; it.t = 0; }
+// it leaves the hands at 58 or lower: from a tall man's 0.85 it used to sail over the wives and Juniper up close
+function throwItem(f){ const it = f.held; if (!it) return; f.held = null; f.tossed = it.kind; it.held = null; const k = f.def.geo || 1;
+  it.flying = 1; it.owner = f; it.team = f.team; it.x = f.x + f.facing * 12 * k; it.y = f.y; it.z = f.z + Math.min(58, f.def.h * 0.85); it.vx = f.facing * 4.2; it.vz = 0.9; it.t = 0; }
 function updateItems(){
-  if (STAGES[stageIdx].pizza && mode === 'fight' && --pizzaT <= 0){ pizzaT = irand(420, 700); if (items.filter(i => !i.held).length < 2) spawnPizza(); }
+  if (STAGES[stageIdx].item && mode === 'fight' && --pizzaT <= 0){ pizzaT = irand(420, 700); if (items.filter(i => !i.held).length < 2) spawnPizza(); }
   for (const it of items){
     it.t++;
     if (it.held){ const h = it.held; it.x = h.x; it.y = h.y; it.z = h.z + h.def.h + 2; if (h.hp <= 0 || !['grab','carry','toss'].includes(h.state)) dropHeld(h); continue; }
@@ -418,9 +419,9 @@ function updateItems(){
       it.x += it.vx; it.z += it.vz; it.vz -= 0.06;
       for (const t of fighters){
         if (t.team === it.team || !hittable(t)) continue;
-        if (Math.abs(t.x - it.x) < t.def.hw + 6 && Math.abs(t.y - it.y) < 10 && it.z > t.z - 2 && it.z < t.z + tallOf(t) + 6){ pizzaHit(it.owner, t, Math.sign(it.vx)); it.dead = 1; break; }
+        if (Math.abs(t.x - it.x) < t.def.hw + 6 && Math.abs(t.y - it.y) < 10 && it.z > t.z - 2 && it.z < t.z + tallOf(t) + 6){ pizzaHit(it.owner, t, Math.sign(it.vx), it.kind); it.dead = 1; break; }
       }
-      if (it.z <= 0 && !it.dead){ splatter(it.x, it.y, 0, 10); FX.sfx('hit'); it.dead = 1; }
+      if (it.z <= 0 && !it.dead){ it.dead = 1; if (it.kind === 'pizza'){ splatter(it.x, it.y, 0, 10); FX.sfx('hit'); } else { shed(it.kind, it.x, it.y, 2, it.vx * 0.35); dust(it.x, it.y, 4); FX.sfx(THROWABLES[it.kind].sfx || 'hit'); } }
       if (it.x < -20 || it.x > STAGE_W + 20) it.dead = 1;
       continue;
     }
@@ -430,12 +431,18 @@ function updateItems(){
   }
   items = items.filter(i => !i.dead);
 }
-function splatter(x, y, z, n){ for (let k = 0; k < n; k++){ const a = rand(0, Math.PI * 2), s = rand(0.6, 2.2); particles.push({ x, y, z, vx:Math.cos(a) * s, vy:0, vz:Math.abs(Math.sin(a)) * s + 0.5, life:irand(18, 30), col: k % 3 ? '#c8281e' : (k % 2 ? '#ffe08a' : '#d89a4a'), s:2 }); } }
-function pizzaHit(att, t, dirx){
-  splatter(t.x, t.y, t.z + t.def.h * 0.8, 18); flashT = 2;
-  floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:'DEEP DISH!', t:-10, col:'#ffd447' });
+// what is left of a volleyball, cone or chair once it has hit: tumbles off, lies there a moment and fades (looks only)
+function shed(kind, x, y, z, vx){ const T = THROWABLES[kind]; if (T.off) particles.push({ x, y, z, vx, vy:0, vz:kind === 'vball' ? 3 : 1.6, life:kind === 'vball' ? 70 : 60, col:T.bits[0], junk:T.off, spin:T.spin }); }
+function splatter(x, y, z, n, bits = THROWABLES.pizza.bits){ for (let k = 0; k < n; k++){ const a = rand(0, Math.PI * 2), s = rand(0.6, 2.2); particles.push({ x, y, z, vx:Math.cos(a) * s, vy:0, vz:Math.abs(Math.sin(a)) * s + 0.5, life:irand(18, 30), col: k % 3 ? bits[0] : (k % 2 ? bits[1] : bits[2]), s:2 }); } }
+function pizzaHit(att, t, dirx, kind = 'pizza'){
+  const T = THROWABLES[kind];
+  splatter(t.x, t.y, t.z + t.def.h * 0.8, kind === 'pizza' ? 18 : 8, T.bits); flashT = 2;
+  floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:T.txt, t:-10, col:'#ffd447' });
+  if (T.sfx) FX.sfx(T.sfx);
   applyHit(att, t, MOVES.pizza, dirx);
-  if (t.state === 'hurt'){ t.state = 'splat'; t.t = Math.max(48, t.dazeNext || 0); t.dazeNext = 0; } // longer if it knocked her out of Julio's arms
+  const stuck = t.state === 'hurt';
+  if (!stuck || !T.worn) shed(kind, t.x - dirx * 8, t.y, t.z + t.def.h * 0.8, -dirx * 1.4); // the ball bounces off; a cone or chair stays on till the stun ends
+  if (stuck){ t.state = 'splat'; t.splat = kind; t.splatT = 0; t.t = Math.max(48, t.dazeNext || 0); t.dazeNext = 0; } // longer if it knocked her out of Julio's arms
 }
 // ---------- throws: Punch next to a reeling foe hurls him; he bowls over whoever he lands on ----------
 function throwable(f){
@@ -448,14 +455,14 @@ function throwable(f){
   return null;
 }
 function throwFoe(f, t){
-  f.facing = Math.sign(t.x - f.x) || f.facing; f.state = 'toss'; f.t = 0; f.vx = f.vy = 0;
+  f.facing = Math.sign(t.x - f.x) || f.facing; f.state = 'toss'; f.tossed = null; f.t = 0; f.vx = f.vy = 0;
   const p = f.def.throwPow || 1, mv = Object.assign({}, MOVES.throw, { dmg: MOVES.throw.dmg * p, kb: MOVES.throw.kb * p, launch: MOVES.throw.launch + (p - 1) });
   t.thrownBy = f; t.thrownT = 40; t.hitSet = new Set(); applyHit(f, t, mv, f.facing);
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt: p > 1.2 ? 'BIG THROW!' : 'THROW!', t:-10, col:'#ffd447' });
 }
 // Brian's bear hug finisher: lifts the victim and throws him over his head, behind him
 function suplexFoe(f, t){
-  f.facing = Math.sign(t.x - f.x) || f.facing; f.state = 'toss'; f.t = 0; f.vx = f.vy = 0; f.suplex = 22;
+  f.facing = Math.sign(t.x - f.x) || f.facing; f.state = 'toss'; f.tossed = null; f.t = 0; f.vx = f.vy = 0; f.suplex = 22;
   const p = f.def.throwPow || 1, mv = Object.assign({}, MOVES.suplex, { dmg: MOVES.suplex.dmg * p });
   t.x = f.x; t.thrownBy = f; t.thrownT = 40; t.hitSet = new Set(); applyHit(f, t, mv, -f.facing); quakeLite(f);
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'SUPLEX!', t:-10, col:'#ffd447' });
@@ -592,13 +599,13 @@ function updateFighter(f){
     case 'dazed': f.vx *= 0.8; if (--f.t <= 0) f.state = 'idle'; break;
     case 'grab': f.vx *= 0.6; if (--f.t <= 0) f.state = 'carry'; break;
     case 'carry': {
-      if (take(f, 'P') || take(f, 'S')){ if (mx) f.facing = Math.sign(mx); f.state = 'toss'; f.t = 0; f.vx = f.vy = 0; FX.sfx('whiff'); break; }
+      if (take(f, 'P') || take(f, 'S')){ if (mx) f.facing = Math.sign(mx); f.state = 'toss'; f.tossed = f.held ? f.held.kind : null; f.t = 0; f.vx = f.vy = 0; FX.sfx('whiff'); break; }
       if (take(f, 'J') || take(f, 'D')){ /* too heavy to jump or dash */ }
       const sp = moveSpeed(f) * 0.75; f.vx = mx * sp; f.vy = my * sp * 0.62; if (mx) f.facing = Math.sign(mx);
       if (mx || my) f.anim += Math.max(Math.abs(mx), Math.abs(my)) * sp * 0.9;
       f.carryMove = !!(mx || my); break; }
     case 'toss': f.t++; if (f.t === 6) throwItem(f); if (f.t >= 18) f.state = 'idle'; break;
-    case 'splat': f.vx *= 0.85; if (gt % 6 === 0) particles.push({ x:f.x + rand(-4, 4), y:f.y, z:f.z + f.def.h * 0.85, vx:rand(-0.3, 0.3), vy:0, vz:rand(0, 0.6), life:24, col: Math.random() < 0.6 ? '#c8281e' : '#ffe08a', s:1 }); if (--f.t <= 0) f.state = 'idle'; break;
+    case 'splat': f.vx *= 0.85; f.splatT++; if (f.splat === 'pizza' && gt % 6 === 0) particles.push({ x:f.x + rand(-4, 4), y:f.y, z:f.z + f.def.h * 0.85, vx:rand(-0.3, 0.3), vy:0, vz:rand(0, 0.6), life:24, col: Math.random() < 0.6 ? '#c8281e' : '#ffe08a', s:1 }); if (--f.t <= 0){ f.state = 'idle'; if (THROWABLES[f.splat].worn) shed(f.splat, f.x, f.y, f.def.h * 0.7, -f.facing * 1.2); } break;
     case 'hurt': f.vx *= 0.85; if (Math.abs(f.vx) > 1.4 && gt % 3 === 0) dust(f.x - f.facing * 4, f.y, 1); if (--f.t <= 0) f.state = 'idle'; break;
     case 'fall':
       bowl(f);

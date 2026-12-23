@@ -245,6 +245,8 @@ const ARTPOSE = {
   sigw:['pwind', -0.1], sig:['punch', 0.12], // the wives' own finishers, until a wife's signature sheet is in
   // Ish with the guitar: art/ishguitar.png uses its base frames this way (agreed with the art thread)
   gwind:['pwind'], gswing:['punch'], gback:['pback'], graise:['kwind'], gsmash:['kick'],
+  // a stage's own throwable (tools/add_throw.py), until a fighter's sheet is in
+  scoop:['kland', 0, 3], hold:['stance2'], hurl:['punch'], vball1:['stance', -0.3], vball2:['stance', -0.15], cone1:['stance', -0.2], cone2:['stance', -0.1], chair1:['stance', -0.3], chair2:['stance', -0.15],
   dazed:['stance', -0.15], grab:['kland', 0, 3], carry:['stance2'], carrywalk:['stance2'], toss:['punch'], tossed:['punch'], splat:['stance', -0.3], call:['stance2'],
 };
 // richer frames from the move/act sheets; used when a fighter's art has them
@@ -264,6 +266,7 @@ const ARTPOSE_HI = {
   longw:['longw'], long:['long'], sweepw:['sweepw'], sweep:['sweep'],
   jump:['air'], jkick:['flykick'], victory:['victory'], call:['phone'],
   ja1:['ja1'], ja2:['ja2'], ja3:['ja3'], // tools/add_jump.py
+  scoop:['kneel'], hold:['hold'], hurl:['hurl'], vball1:['vball1'], vball2:['vball2'], cone1:['cone1'], cone2:['cone2'], chair1:['chair1'], chair2:['chair2'],
   grab:['grab'], carry:['carry'], carrywalk:['carry'], toss:['throw'], splat:['splat'],
 };
 
@@ -273,6 +276,7 @@ const GOONPOSE = {
   jab0:['pwind'], jab1:['punch'], cross1:['punch'], hook0:['pwind'], hook1:['punch'], kick0:['pwind'], kick1:['kick'],
   dash:['walk1', 0.22], dkick:['kick'], dgrab:['punch'], cross0:['pwind'], lowk:['kick'], kick2:['kick'], elbow:['punch'], haymw:['pwind'], haym:['punch'], headbutt:['punch'], hugw:['pwind'], hug:['stance'], suplex:['punch'], dlunge:['punch'],
   jump:['walk1'], jkick:['kick'], jpunch:['punch'], hurt:['hit'], dazed:['hit'], fall:['fallb'], down:['lie'], getup:['hit', 0, 3], land:['stance'],
+  scoop:['pwind', 0, 3], hold:['stance'], hurl:['punch'], vball1:['hit'], vball2:['hit'], cone1:['hit'], cone2:['hit'], chair1:['hit'], chair2:['hit'],
   victory:['stance'], grab:['pwind', 0, 3], carry:['stance'], carrywalk:['walk1'], toss:['punch'], tossed:['punch'], splat:['hit'], call:['stance'],
 };
 
