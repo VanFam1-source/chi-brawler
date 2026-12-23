@@ -29,6 +29,12 @@ SETS = {
     'wcombo': ['jab', 'cross', 'sigw', 'sig', 'kwind2', 'round', 'dash', 'dashatk'],
     'note': ['note1', 'note2', 'note3', 'note4', 'n5', 'n6', 'n7', 'n8'],
     'react': ['hit2', 'dazed', 'jpunch', 'land', 'idle3', 'intro', 'knock', 'ko'],
+    'reactk': ['hit2', 'dazed', 'jpunch', 'lowk', 'idle3', 'intro', 'knock', 'ko'],  # Tiffany: low kick in place of the landing
+    'reacte': ['hit2', 'dazed', 'jpunch', 'land', 'idle3', 'lift', 'knock', 'ko'],  # Erika: arms overhead, holding rolled-up Julio
+    'ride': ['ridehop', 'ride0', 'ride1', 'ride2', 'ride3', 'ride4', 'rideram', 'ridewin'],  # Rachel on Drew's shoulders
+    'kiss': ['kissrun', 'kisshold', 'kisslean', 'kiss', 'kiss2', 'kisshug', 'kissburst', 'kisswin'],  # Brandon and Tiffany
+    'lift': ['liftscoop', 'liftup', 'lift0', 'lift1', 'lift2', 'lift3', 'lifthit', 'liftwin'],  # Hulk Brian with Andy overhead
+    'ball': ['ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'ballopen', 'balldizzy', 'ballup'],  # Julio curled up and thrown
 }
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
