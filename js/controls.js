@@ -83,8 +83,11 @@ function menuKey(code){
       if (ok) { selLocked = false; startRun(null, selMode === 1); }
       if (back) { selLocked = false; sfx('select'); }
     }
-    if (code === 'ArrowUp' || code === 'KeyW') { setDiff((diff + 2) % 3); sfx('select'); }
-    if (code === 'ArrowDown' || code === 'KeyS') { setDiff((diff + 1) % 3); sfx('select'); }
+    // up/down: with two rows of fighters it changes row while picking; otherwise (or once locked in) it sets the difficulty
+    const up = code === 'ArrowUp' || code === 'KeyW', down = code === 'ArrowDown' || code === 'KeyS', cols = selectCols();
+    if ((up || down) && !selLocked && FIGHTERS.length > cols) { const q = pick + (pick < cols ? cols : -cols); pick = Math.min(q, FIGHTERS.length - 1); sfx('select'); }
+    else if (up) { setDiff((diff + 2) % 3); sfx('select'); }
+    else if (down) { setDiff((diff + 1) % 3); sfx('select'); }
   } else if ((mode === 'over' || mode === 'champ') && !paused){
     // end of fight (Brandon's ask): arrows pick PLAY AGAIN / FIGHTERS like the select screen, Z or Enter confirms, X goes to fighters
     const ready = mode === 'over' ? modeT > 30 : modeT > 60;

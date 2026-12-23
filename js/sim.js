@@ -130,6 +130,7 @@ function updateAssists(){
       if (a.t === AIM_T - 12){ FX.sfx('lock'); slowmo = Math.max(slowmo, 30); flashT = Math.max(flashT, 2); } // the whole fight slows while she locks on
       if (a.t >= AIM_T){ a.state = 'act'; a.t = 0; }
     } else if (a.state === 'act' && a.w.kind === 'song'){ songTick(a, foes); }
+    else if (a.state === 'act' && a.w.kind === 'tag'){ tagTick(a, foes); }
     else if (a.state === 'act'){
       if (a.w.kind === 'heal' || a.w.kind === 'hulk' || a.w.kind === 'guitar') a.facing = Math.sign(c.x - a.x) || 1;
       else { if (!a.tgt || a.tgt.hp <= 0) a.tgt = pickAssistTarget(a, foes); const t = a.tgt; if (t) a.facing = Math.sign(t.x - a.x) || a.facing; }
@@ -163,6 +164,15 @@ function songTick(a, foes){
     }
   }
   if (a.t >= SONG_BREATH + w.dur){ a.state = 'cheer'; a.t = 0; }
+}
+// STAND-IN husband assist: he charges the foe the crosshair locked onto and lands one big punch
+function tagTick(a, foes){
+  if (a.hit){ if (a.t > 26){ a.state = 'cheer'; a.t = 0; } return; }
+  if (!a.tgt || a.tgt.hp <= 0) a.tgt = pickAssistTarget(a, foes);
+  const t = a.tgt; if (!t || a.t > 150){ a.state = 'cheer'; a.t = 0; return; }
+  const dx = t.x - a.x, dy = t.y - a.y; a.facing = Math.sign(dx) || a.facing; a.anim++;
+  a.x += clamp(dx, -4.2, 4.2); a.y += clamp(dy, -2.4, 2.4);
+  if (Math.abs(dx) < 20 && Math.abs(dy) < 8 && hittable(t)){ a.x = t.x - a.facing * 18; a.hit = 1; a.t = 0; applyHit(a.caller, t, MOVES.tag, a.facing); shake = Math.max(shake, 7); flashT = Math.max(flashT, 3); }
 }
 function pickAssistTarget(a, foes){ return foes.filter(hittable).sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0] || foes[0] || null; }
 function assistEffect(a, foes){

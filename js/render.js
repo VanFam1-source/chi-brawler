@@ -95,6 +95,20 @@ function drawGuitar(pose, d){
   else if (pose === 'gwind'){ neck(-2, H0 + 4, -14, H0 - 4); body(-20, H0 - 8); }
   else { neck(-4, H0 + 10, 8, H0 - 6); body(-8, H0 + 8); }
 }
+// the wives' finishers: a small effect while the hit is out (mv.fx)
+function drawSigFx(f, x, y){
+  const mv = f.mv, k = (f.t - mv.su) / mv.ac; if (k <= 0 || k > 1.6) return;
+  const d = f.facing, hy = y - f.def.h * 0.68; ctx.save(); ctx.globalAlpha = clamp(1.6 - k, 0, 1);
+  if (mv.fx === 'glow'){ // Andy: a burst of green light off her palms
+    const cx = x + d * 26, r = 5 + k * 14; ctx.fillStyle = 'rgba(154,255,106,.45)'; ctx.beginPath(); ctx.arc(cx, hy + 6, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f4ffd8'; ctx.beginPath(); ctx.arc(cx, hy + 6, r * 0.45, 0, Math.PI * 2); ctx.fill();
+  } else if (mv.fx === 'note'){ // Tina: rings of sound roll out in front of her
+    ctx.lineWidth = 2; for (let n = 0; n < 3; n++){ const r = 10 + k * 34 - n * 9; if (r < 4) continue; ctx.strokeStyle = n % 2 ? '#ffffff' : '#ff9ad8';
+      ctx.beginPath(); ctx.arc(x + d * 8, hy, r, d > 0 ? -0.8 : Math.PI - 0.8, d > 0 ? 0.8 : Math.PI + 0.8); ctx.stroke(); }
+  } else if (mv.fx === 'wine'){ // Rachel: a red streak behind the bottle
+    ctx.strokeStyle = '#b0203a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + d * 6, hy + 8, 26, d > 0 ? -1.3 : Math.PI + 1.3 - k * 1.5, d > 0 ? -1.3 + k * 1.5 : Math.PI + 1.3); ctx.stroke(); }
+  ctx.restore();
+}
 // Tina's song: musical notes swirl around her; the ground ring shows the reach of the swirl
 const NOTE_PX = [[0,1,1],[0,1,0],[0,1,0],[1,1,0],[1,1,0]];
 function drawSong(a, c){
@@ -111,10 +125,23 @@ function drawSong(a, c){
   }
 }
 const WIFEPOSE = { run:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), leave:a => 'run' + (Math.floor(a.anim / 6) % 4 + 1), act:a => a.t < 14 ? 'act1' : 'act2', cheer:() => 'cheer', aim:a => a.t < AIM_T - 14 ? 'idle' : 'act1' };
+// a fighter running in as someone's assist (the husbands): use his fight frames, best one first
+const FIGHTERPOSE = {
+  run:a => ['walk' + (Math.floor(a.anim / 5) % 4 + 1), 'stance'], leave:a => ['walk' + (Math.floor(a.anim / 5) % 4 + 1), 'stance'],
+  aim:a => a.t < AIM_T - 14 ? ['intro', 'stance'] : ['hookw', 'pwind', 'stance'],
+  act:a => a.hit ? ['upper', 'haym', 'hook', 'cross', 'punch', 'stance'] : ['dash', 'walk' + (Math.floor(a.anim / 3) % 4 + 1), 'stance'],
+  cheer:() => ['victory', 'stance2', 'stance'],
+};
+function assistFrame(a, art){
+  const own = WIFEPOSE[a.state](a);
+  if (a.w.kind !== 'tag' && art.frames[own]) return art.frames[own];
+  const n = (art.frames.stance ? FIGHTERPOSE[a.state](a) : []).find(k => art.frames[k]);
+  return (n && art.frames[n]) || art.frames[own] || art.frames.idle || Object.values(art.frames)[0];
+}
 function drawAssist(a, c){
   const x = Math.round(a.x - c), y = Math.round(a.y), art = ARTIMG[a.w.id];
   drawShadow(a.x - c, a.y, 7);
-  if (art){ const fname = WIFEPOSE[a.state](a), fr = art.frames[fname] || art.frames.idle || Object.values(art.frames)[0];
+  if (art){ const fr = assistFrame(a, art);
     const [sx, sy, w, h, ax, ay] = fr; ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1);
     // a glowing outline in her colour so she reads clearly in a crowd
     if (art.white && a.state !== 'leave'){ ctx.globalAlpha = 0.55 + 0.25 * Math.sin(gt / 4); for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(art.white, sx, sy, w, h, -ax + ox, -ay + oy, w, h); ctx.globalAlpha = 1; }
@@ -129,7 +156,7 @@ function drawAssist(a, c){
   // Robyn carries Ish's guitar in, until she hands it over
   if (a.w.kind === 'guitar' && !art && (a.state === 'run' || (a.state === 'act' && a.t < 14))){ ctx.save(); ctx.translate(x, y); if (a.facing < 0) ctx.scale(-1, 1); ctx.translate(2, 0); drawGuitar('carry', { legU:11, legL:11, torso:19 }); ctx.restore(); }
   if (a.w.kind === 'song') drawSong(a, c);
-  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - 74, a.w.col, 1, 'center');
+  if (a.state !== 'leave') text(a.w.name + (a.state === 'run' ? '!' : a.w.kind === 'song' && a.state === 'act' ? ' ~' : ''), x, y - (a.w.kind === 'tag' ? 92 : 74), a.w.col, 1, 'center');
 }
 // Erika / Rachel / Tiffany: a crosshair closes in on the target, then locks (blinks white) just before she acts
 function drawCrosshair(a){
@@ -220,6 +247,7 @@ function render(){
       tr.forEach(([gx, gy], i) => { ctx.globalAlpha = 0.12 + i * 0.07; drawFighter(o.f, gx - c, gy); });
       ctx.globalAlpha = 1;
       drawFighter(o.f, o.f.x - c, o.f.y - o.f.z);
+      if (o.f.state === 'attack' && o.f.mv && o.f.mv.fx) drawSigFx(o.f, Math.round(o.f.x - c), Math.round(o.f.y - o.f.z));
       if (o.f.shieldT > 0) drawShield(o.f, o.f.x - c, o.f.y - o.f.z); }
     else { const p = o.p, x = Math.round(p.x - c), y = Math.round(p.y - p.z); drawShadow(p.x - c, p.y, 4);
       if (p.kind === 'pill'){ ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); ctx.translate(-x, -y); const s = p.t % 8 < 4; ctx.fillStyle = '#fff'; ctx.fillRect(x - (s ? 3 : 1), y - (s ? 1 : 3), s ? 3 : 3, s ? 3 : 3); ctx.fillStyle = '#3aa0ff'; ctx.fillRect(x + (s ? 0 : -1), y + (s ? -1 : 0), 3, 3); ctx.restore(); if (p.t % 2) { ctx.fillStyle = '#5fd6c8'; ctx.fillRect(x - Math.sign(p.vx) * 6, y, 2, 1); } }
@@ -342,8 +370,11 @@ function renderTitle(){
   const art = stageArt[0]; const c = Math.round((Math.sin(gt / 300) * 0.5 + 0.5) * (STAGE_W - W));
   if (titleReady) ctx.drawImage(titleArt, -c, 0); else if (art.painted) ctx.drawImage(art.painted, -c, 0); else { ctx.drawImage(art.far, -Math.round(c * 0.4), 0); ctx.drawImage(art.near, -c, 0); }
   ctx.fillStyle = titleReady ? 'rgba(11,7,20,.38)' : 'rgba(11,7,20,.62)'; ctx.fillRect(0, 0, W, H);
-  const tn = FIGHTERS.length, tgap = tn > 4 ? Math.min(46, Math.floor((W - 40) / (tn - 1))) : 46;
-  FIGHTERS.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap, y = 170; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); });
+  // the friends in a line, the wives (shorter) in a second line in front of them; any roster size fits
+  const line = (list, y, off) => { const tn = list.length, tgap = tn > 4 ? Math.min(46, Math.floor((W - 40) / (tn - 1))) : 46;
+    list.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap + off; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); }); };
+  const wives = FIGHTERS.filter(d => d.herOwn);
+  line(FIGHTERS.filter(d => !d.herOwn), wives.length ? 164 : 170, wives.length ? -9 : 0); if (wives.length) line(wives, 174, 9);
   if (logoReady) ctx.drawImage(logoArt, Math.round(W / 2 - logoArt.width / 2), 2 + (gt % 120 < 60 ? 0 : 1)); else {
   text('CHI', W / 2, 18, '#ff3b3b', 5, 'center', '#3a0a0a');
   text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
@@ -373,6 +404,7 @@ function renderTitle(){
 function titleFrame(x, y, w, h){ ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
   ctx.fillRect(x - 2, y - 2, w + 4, 1); ctx.fillRect(x - 2, y + h + 1, w + 4, 1); ctx.fillRect(x - 2, y - 2, 1, h + 4); ctx.fillRect(x + w + 1, y - 2, 1, h + 4); }
 const CARD_W = 66, CARD_H = 92;
+const selectCols = () => FIGHTERS.length > 7 ? Math.ceil(FIGHTERS.length / 2) : FIGHTERS.length;
 // champion crown (won a brawl / cleared Goon Rush with this fighter on this device); Brandon picked a crown over the old '*'
 const CROWN = ['1.1.1', '11111', '11111', '22222'];
 function drawCrown(x, y){
@@ -383,24 +415,25 @@ function drawCrown(x, y){
 function renderSelect(){
   band(ctx, 0, H, ['#120a22','#160c2a','#1a0e32','#1e1038'], W);
   text('CHOOSE YOUR FIGHTER', W / 2, 6, '#fff', 2, 'center');
-  // six fighters (the /six/ roster): narrower cards so all of them fit
-  const n = FIGHTERS.length, gap = n > 4 ? 5 : 8, CW = n > 4 ? Math.min(CARD_W, Math.floor((W - 10 - gap * (n - 1)) / n)) : CARD_W;
-  const total = CW * n + gap * (n - 1), x0 = Math.round((W - total) / 2), y0 = 22;
+  // up to seven fighters: one row of tall cards. More: two rows of head-and-shoulders cards (selectCols() per row).
+  const n = FIGHTERS.length, cols = selectCols(), rows = Math.ceil(n / cols), grid = rows > 1, gap = grid ? 4 : n > 4 ? 5 : 8;
+  const CW = Math.min(CARD_W, Math.floor((W - 10 - gap * (cols - 1)) / cols)), CH = grid ? Math.floor((CARD_H + 4 - gap * (rows - 1)) / rows) : CARD_H;
+  const total = CW * cols + gap * (cols - 1), x0 = Math.round((W - total) / 2), y0 = grid ? 20 : 22;
   FIGHTERS.forEach((d, k) => {
-    const x = x0 + k * (CW + gap), sel = k === pick, CARD_W = CW;
-    ctx.fillStyle = sel ? d.top : '#241838'; ctx.fillRect(x - 2, y0 - 2, CARD_W + 4, CARD_H + 4);
-    ctx.fillStyle = sel ? shade(d.top, 0.35) : '#2c2040'; ctx.fillRect(x, y0, CARD_W, CARD_H);
-    for (let yy = y0 + 4; yy < y0 + CARD_H; yy += 6){ ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(x, yy, CARD_W, 2); }
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y0, CARD_W, CARD_H); ctx.clip();
+    const x = x0 + (k % cols) * (CW + gap), y = y0 + Math.floor(k / cols) * (CH + gap), sel = k === pick;
+    ctx.fillStyle = sel ? (grid ? '#ffd447' : d.top) : '#241838'; ctx.fillRect(x - 2, y - 2, CW + 4, CH + 4);
+    ctx.fillStyle = sel ? shade(d.top, 0.35) : '#2c2040'; ctx.fillRect(x, y, CW, CH);
+    for (let yy = y + 4; yy < y + CH; yy += 6){ ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(x, yy, CW, 2); }
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, CW, CH); ctx.clip();
     const pose = sel ? (Math.floor(gt / 20) % 2 ? 'idle1' : 'idle0') : 'idle0';
-    const art = ARTIMG[d.id];
-    if (art){ const [sx, sy, w, h, ax] = art.frames[sel && Math.floor(gt / 20) % 2 ? 'stance2' : 'stance']; ctx.drawImage(art.img, sx, sy, w, h, Math.round(x + CARD_W / 2 - ax), y0 + CARD_H - 2 - h, w, h); }
-    else { const spr = getSprite(d, pose); ctx.drawImage(spr, 0, 0, SPR, SPR, x + CARD_W / 2 - OX * 2, y0 + CARD_H - 4 - OY * 2, SPR * 2, SPR * 2); }
-    if (!sel){ ctx.fillStyle = 'rgba(16,8,30,.25)'; ctx.fillRect(x, y0, CARD_W, CARD_H); }
+    const art = ARTIMG[d.id], fr = art && (art.frames[sel && Math.floor(gt / 20) % 2 ? 'stance2' : 'stance'] || art.frames.stance || art.frames.idle);
+    if (fr){ const [sx, sy, w, h, ax] = fr; ctx.drawImage(art.img, sx, sy, w, h, Math.round(x + CW / 2 - ax), grid ? y + 11 : y + CH - 2 - h, w, h); }
+    else { const spr = getSprite(d, pose); ctx.drawImage(spr, 0, 0, SPR, SPR, x + CW / 2 - OX * 2, y + (grid ? 80 : CH - 4) - OY * 2, SPR * 2, SPR * 2); }
+    if (!sel){ ctx.fillStyle = 'rgba(16,8,30,.25)'; ctx.fillRect(x, y, CW, CH); }
     ctx.restore();
-    text(d.name, x + CARD_W / 2, y0 + 4, sel ? '#ffd447' : '#ccc', 1, 'center');
-    if (localStorage.getItem('cb_champ_' + d.id)) drawCrown(x + CARD_W - 10, y0 + 3);
-    uiButtons.push({ x, y:y0, w:CARD_W, h:CARD_H, fn:() => { if (pick === k && modeT > 20) startRun(); else { pick = k; } } });
+    text(d.name, x + CW / 2, y + 4, sel ? '#ffd447' : '#ccc', 1, 'center');
+    if (localStorage.getItem('cb_champ_' + d.id)) drawCrown(x + CW - (grid ? 6 : 10), y + (grid ? CH - 6 : 3));
+    uiButtons.push({ x, y, w:CW, h:CH, fn:() => { if (pick === k && modeT > 20) startRun(); else { pick = k; } } });
   });
   const d = FIGHTERS[pick], iy = y0 + CARD_H + 8;
   text(d.name + ' - ' + d.tag, x0, iy, d.top === '#1c1c2a' ? '#fff' : shade(d.top, 1.5), 1);
@@ -418,5 +451,5 @@ function renderSelect(){
   if (selLocked){ const bx = selMode ? x0 + total - 166 : x0 + total - 80; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
     ctx.fillRect(bx - 2, iy + 24, 84, 1); ctx.fillRect(bx - 2, iy + 48, 84, 1); ctx.fillRect(bx - 2, iy + 24, 1, 25); ctx.fillRect(bx + 81, iy + 24, 1, 25);
     text(d.name + ' LOCKED IN', x0 + total, iy, '#ffd447', 1, 'right'); }
-  if (!('ontouchstart' in window)) text(selLocked ? 'ARROWS: MODE  Z: FIGHT  X: BACK' : 'ARROWS: PICK  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
+  if (!('ontouchstart' in window)) text(selLocked ? (n > 7 ? 'L/R: MODE  U/D: LEVEL  Z: FIGHT  X: BACK' : 'ARROWS: MODE  Z: FIGHT  X: BACK') : 'ARROWS: PICK  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
 }

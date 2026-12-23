@@ -73,12 +73,20 @@ function drawPick(){
   const d = fighters[pick] || { name:'?', tag:'', special:'', color:'#fff' }, taken = lobby && lobby.taken.includes(pick);
   $('fname').textContent = d.name; $('ftag').textContent = d.tag; $('fspec').textContent = d.special;
   $('card').style.borderColor = me ? me.color : '#fff';
-  $('taken').textContent = taken && !(lobby && lobby.locked) ? 'SOMEONE ALREADY HAS HIM' : '';
+  $('taken').textContent = taken && !(lobby && lobby.locked) ? 'SOMEONE ALREADY HAS THIS FIGHTER' : '';
   const locked = lobby && lobby.locked;
+  drawNames(locked);
   $('lockBtn').textContent = locked ? 'CHANGE' : 'LOCK IN'; $('lockBtn').disabled = !locked && taken;
   $('prev').disabled = $('next').disabled = !!locked;
   $('startBtn').disabled = !(lobby && lobby.canStart);
   $('pickMsg').textContent = lobby ? (lobby.canStart ? 'EVERYONE\'S READY. ANYONE CAN START. CPUS FILL EMPTY SPOTS.' : locked ? 'WAITING FOR THE OTHERS TO LOCK IN (' + lobby.players + ' HERE)' : '') : '';
+}
+// a big roster gets a tap-to-pick name grid under the card, so nobody has to arrow through a dozen fighters
+function drawNames(locked){
+  const box = $('names'); if (fighters.length <= 6 || locked){ box.innerHTML = ''; return; }
+  if (box.children.length !== fighters.length){ box.innerHTML = ''; box.style.gridTemplateColumns = `repeat(${Math.ceil(fighters.length / 2)},1fr)`;
+    fighters.forEach((f, k) => { const b = document.createElement('button'); b.textContent = f.name; b.addEventListener('click', () => step(k - pick)); box.append(b); }); }
+  [...box.children].forEach((b, k) => { b.classList.toggle('on', k === pick); b.classList.toggle('gone', !!(lobby && lobby.taken.includes(k))); });
 }
 function step(d){ if (lobby && lobby.locked) return; pick = (pick + d + fighters.length) % fighters.length; send({ t:'pick', k:pick }); drawPick(); buzz(8); }
 $('prev').addEventListener('click', () => step(-1));
