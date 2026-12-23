@@ -29,8 +29,9 @@ function poseOf(f){
 // Lacey's flips: how far round she is (0..1 of a turn, forwards) and how high she hops while she spins; the picture only, no rules
 const sideDash = f => Math.abs(f.dashVy) > Math.abs(f.dashVx); // up or down the street: a cartwheel instead of a roll
 function flipOf(f, pose){
-  if (!f.def.flipDash) return null;
   const mv = f.mv, up = k => Math.sin(clamp(k, 0, 1) * Math.PI);
+  if (mv && mv.rise && f.state === 'attack' && f.t > mv.su) return { turn:0, lift:up((f.t - mv.su) / (mv.ac + mv.rc * 0.6)) * mv.rise }; // Trent's uppercut leaves the ground
+  if (!f.def.flipDash) return null;
   if (f.state === 'dash'){ const n = f.def.dash[1], k = 1 - f.t / n; return { turn:k, lift:up(k) * 16 }; }
   if (f.state !== 'attack' || !mv || !mv.hop) return null;
   const hit = mv.su + mv.ac;
@@ -442,8 +443,8 @@ function renderTitle(){
   // the friends in a line, the wives (shorter) in a second line in front of them; any roster size fits
   const line = (list, y, off) => { const tn = list.length, tgap = tn > 4 ? Math.min(46, Math.floor((W - 40) / (tn - 1))) : 46;
     list.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap + off; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); }); };
-  const wives = FIGHTERS.filter(d => d.herOwn);
-  line(FIGHTERS.filter(d => !d.herOwn), wives.length ? 164 : 170, wives.length ? -9 : 0); if (wives.length) line(wives, 174, 9);
+  const wives = FIGHTERS.filter(d => d.herOwn), two = wives.length > 2; // one or two of them just stand in the line
+  line(two ? FIGHTERS.filter(d => !d.herOwn) : FIGHTERS, two ? 164 : 170, two ? -9 : 0); if (two) line(wives, 174, 9);
   if (logoReady) ctx.drawImage(logoArt, Math.round(W / 2 - logoArt.width / 2), 2 + (gt % 120 < 60 ? 0 : 1)); else {
   text('CHI', W / 2, 18, '#ff3b3b', 5, 'center', '#3a0a0a');
   text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
