@@ -53,12 +53,15 @@ cv.addEventListener('pointerdown', e => {
   for (const b of uiButtons) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h){ sfx('select'); b.fn(); return; }
 });
 function goFullscreen(){
+  if (typeof FULL !== 'undefined'){ FULL.enter(); return; } // pages without the button skip fullscreen.js
   const el = document.documentElement;
   try { const p = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el, { navigationUI:'hide' }); if (p && p.then) p.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
 }
 
 function menuKey(code){
   if (mode === 'title'){
+    // UP from the top row highlights the FULL SCREEN button (fullscreen.js takes it from there)
+    if ((code === 'ArrowUp' || code === 'KeyW') && !(titleOpen && titleSel === 3) && typeof FULL !== 'undefined') return FULL.focus();
     // hub: LEFT/RIGHT across SOLO / COUCH / BETS, DOWN to the small "other couch way" under COUCH, UP back
     if (!titleOpen){ if (code === 'Enter' || code === 'Space' || code === 'KeyZ' || code === 'KeyJ'){ sfx('select'); openTitle(); } return; }
     if (code === 'KeyX' || code === 'Escape' || code === 'Backspace'){ titleOpen = false; sfx('select'); return; }
@@ -106,7 +109,9 @@ const IS_PHONE = (() => { try { return matchMedia('(pointer:coarse)').matches &&
 let titleSel = 0; // keyboard: 0 SOLO, 1 COUCH, 2 BETS, 3 the other couch way
 let titleOpen = false, titleOpenT = 0; // START pressed: the three choices fan out
 function openTitle(){ titleOpen = true; titleOpenT = 0; titleSel = 0; }
-function goPage(p){ try { FX.song(null); } catch (e) {} location.href = p; }
+function goPage(p){ try { FX.song(null); } catch (e) {}
+  if (typeof FULL !== 'undefined' && !IS_PHONE && p !== 'join/' && FULL.open(p)) return; // stay in full screen
+  location.href = p; }
 function titleItems(){
   const host = { label:'HOST ON TV', col:'#2f6fd0', go:() => goPage('couch/') }, join = { label:'JOIN A GAME', col:'#2f6fd0', go:() => goPage('join/') };
   const solo = { label:'SOLO', col:'#c8323a', go:() => goSelect() }, bets = { label:'BETS', col:'#3f8f45', go:() => goPage('bet/') };

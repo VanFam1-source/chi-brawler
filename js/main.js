@@ -10,6 +10,7 @@ let last = performance.now(), acc = 0;
 const perf = { frames:0, t0:last, fps:60, worst:0, worstNow:0, errors:0, lastErr:'' };
 let showFps = localStorage.getItem('cb_fps') !== '0';
 function frame(now){
+  if (typeof FULL !== 'undefined' && FULL.left) return; // another page is playing on top of this one
   requestAnimationFrame(frame);
   const dt = now - last;
   perf.frames++; perf.worstNow = Math.max(perf.worstNow, dt);
