@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- BET NIGHT (PLAY MONEY ONLY): the TV shows three computer-only brawls, friends bet from their phones, most money wins.
+     No real money, no payments, no accounts. TV side; phones open betnight/pad.html (or /join and the code). -->
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0714">
+<title>Chi Brawlers: Bet Night (play money)</title>
+<style>
+  :root{--u:min(1vw,1.78vh)} /* one unit = 1% of a 16:9 screen, so it scales from laptop to TV */
+  html,body{margin:0;height:100%;background:#0b0714;overflow:hidden;color:#fff;font:bold calc(var(--u)*1.5) monospace}
+  canvas#c{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+  #ui{display:none!important}
+  .scr{position:fixed;inset:0;display:none;box-sizing:border-box;padding:calc(var(--u)*2.2);background:rgba(11,7,20,.84)}
+  .scr.on{display:flex}
+  .pm{background:#ffd447;color:#000;padding:.1em .5em;border-radius:.3em}
+  .gold{color:#ffd447}.green{color:#7fd06a}.dim{color:#9a8aa8}.red{color:#ff6a6a}
+  #badge{position:fixed;right:calc(var(--u)*1);top:calc(var(--u)*.8);z-index:5;font-size:calc(var(--u)*1.3)}
+  .fighting #badge{top:calc(var(--arena) - var(--u)*2.6)} /* off the health bars */
+  .qr{background:#fff;border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.4);box-sizing:border-box}
+  .qr svg{width:100%;height:100%;display:block}
+  .code{letter-spacing:.18em;text-shadow:0 .08em 0 #c8323a;line-height:1}
+  .status{color:#ff8a6a;text-align:center}
+  /* lobby */
+  #lobby{gap:calc(var(--u)*4);align-items:center;justify-content:center}
+  #lobL{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.2);width:calc(var(--u)*34)}
+  #lobL img{width:calc(var(--u)*26);image-rendering:pixelated}
+  #lobL .code{font-size:calc(var(--u)*8)}
+  #lobL .qr{width:calc(var(--u)*19);height:calc(var(--u)*19)}
+  #lobR{width:calc(var(--u)*52);display:flex;flex-direction:column;gap:calc(var(--u)*1.6)}
+  #lobR h1{margin:0;font-size:calc(var(--u)*4.6);color:#ffd447}
+  #lobPlayers{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*.8);min-height:calc(var(--u)*14);align-content:start}
+  .chip{border-radius:calc(var(--u)*.6);padding:calc(var(--u)*.6) calc(var(--u)*.8);color:#000;font-size:calc(var(--u)*1.55);white-space:nowrap;overflow:hidden}
+  .away{opacity:.35}
+  /* betting */
+  #bets{flex-direction:column;gap:calc(var(--u)*1.2)}
+  #betTop{display:flex;align-items:center;gap:calc(var(--u)*2);font-size:calc(var(--u)*2.4)}
+  #clock{margin-left:auto;margin-right:calc(var(--u)*13);font-size:calc(var(--u)*5);line-height:1}
+  #betMain{display:flex;gap:calc(var(--u)*2);flex:1;min-height:0}
+  #tiles{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*1)}
+  .tile{background:#1c1328;border:calc(var(--u)*.3) solid #3a2a50;border-radius:calc(var(--u)*1);display:flex;flex-direction:column;align-items:center;padding:calc(var(--u)*.8);position:relative;min-width:0;min-height:0}
+  .tile canvas{flex:1;min-height:0;width:100%;image-rendering:pixelated;object-fit:contain}
+  .tile .nm{font-size:calc(var(--u)*2.4);margin:.2em 0}
+  .tile table{width:100%;font-size:calc(var(--u)*1.55);border-spacing:0 .25em}.tile td:last-child{text-align:right;color:#ffd447}
+  .form{position:absolute;top:calc(var(--u)*.6);left:calc(var(--u)*.6);padding:.1em .5em;border-radius:.3em}
+  .form.HOT{background:#ff5a2a}.form.COLD{background:#3a8ad0}
+  #side{width:calc(var(--u)*25);display:flex;flex-direction:column;gap:calc(var(--u)*.5)}
+  .line{display:flex;align-items:center;gap:.5em;white-space:nowrap;font-size:calc(var(--u)*1.6)}
+  .line b{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .dot{width:.7em;height:.7em;border-radius:50%;flex:none}
+  #late{margin-top:auto;display:flex;gap:calc(var(--u)*1);align-items:center;font-size:calc(var(--u)*1.3)}
+  #late .qr{width:calc(var(--u)*9);height:calc(var(--u)*9);flex:none}
+  #late .code{font-size:calc(var(--u)*2.6)}
+  /* under the arena while they fight */
+  #panel{position:fixed;left:0;right:0;bottom:0;display:none;gap:calc(var(--u)*.6);padding:calc(var(--u)*.6) calc(var(--u)*1);box-sizing:border-box;grid-auto-rows:1fr;background:#0b0714}
+  #panel.on{display:grid}
+  .pc{border:calc(var(--u)*.25) solid #fff;border-radius:calc(var(--u)*.6);padding:calc(var(--u)*.4) calc(var(--u)*.7);background:#140d1e;overflow:hidden;font-size:calc(var(--u)*1.12);min-width:0;line-height:1.3}
+  .pc .hd{display:flex;justify-content:space-between;font-size:1.25em}
+  .pc div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .few .pc{font-size:calc(var(--u)*1.45)}.few .pc div{white-space:normal}.few .pc .hd{font-size:1.2em}
+  .lost{color:#8a6a78;text-decoration:line-through}.won{color:#7fd06a}
+  /* results + final */
+  #res,#fin{flex-direction:column;align-items:center;gap:calc(var(--u)*1.2)}
+  #res h1,#fin h1{margin:0;color:#ffd447;font-size:calc(var(--u)*5)}
+  .board{width:calc(var(--u)*76);font-size:calc(var(--u)*2.1);border-spacing:0 .18em}
+  .board td{padding:.1em .5em;background:rgba(40,26,58,.8);white-space:nowrap}
+  .board td:nth-child(3),.board td:nth-child(4){text-align:right}
+  .board .bs{font-size:.62em;white-space:normal;color:#c8b8d8;line-height:1.35}
+  .many{font-size:calc(var(--u)*1.55);width:calc(var(--u)*92)}.many .bs{font-size:.68em}.many .bs div{display:inline-block;margin-right:1.4em}
+  #fin .crown{font-size:calc(var(--u)*7);line-height:1.1}
+  .foot{margin-top:auto;color:#bfe0ff}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<!-- the normal game's on-screen controls; kept hidden (the game code expects them to exist) -->
+<div id="ui"><div id="stickZone"><div id="stickHint"></div><div id="stickBase"><div id="stickKnob"></div></div></div>
+  <div class="btn" id="bS" data-b="S"></div><div class="btn" id="bP" data-b="P"></div><div class="btn" id="bK" data-b="D"></div><div class="btn" id="bJ" data-b="J"></div><div class="small" id="bPause"></div></div>
+
+<div class="scr" id="lobby">
+  <div id="lobL"><img src="art/logo.png" alt="Chi Brawlers"><div class="dim">ROOM CODE</div><div class="code" id="code">....</div><div class="qr" id="qr"></div><div id="url" style="color:#bfe0ff"></div><div class="status" id="status"></div></div>
+  <div id="lobR">
+    <h1>BET NIGHT</h1>
+    <div>THREE FIGHTS. EVERYONE STARTS WITH <span class="green">$100</span> IN PLAY MONEY.<br>BET FROM YOUR PHONE, WATCH THE TV, MOST MONEY WINS.</div>
+    <div class="gold">SCAN WITH YOUR PHONE CAMERA, OR OPEN THE LINK AND TYPE THE CODE</div>
+    <div id="lobPlayers"></div>
+    <div class="gold" id="lobHint"></div>
+    <div class="dim" id="lobKeys"></div>
+  </div>
+</div>
+
+<div class="scr" id="bets">
+  <div id="betTop"><span class="gold" id="roundTxt"></span><span id="stageTxt"></span><span id="clock"></span></div>
+  <div id="betMain"><div id="tiles"></div>
+    <div id="side"><div id="who" style="display:flex;flex-direction:column;gap:.25em"></div>
+      <div id="late"><div class="qr" id="qr2"></div><div><div class="dim">JOIN ANY TIME</div><div class="code" id="code2"></div></div></div></div></div>
+</div>
+<div id="panel"></div>
+<div class="scr" id="res"></div>
+<div class="scr" id="fin"></div>
+<div id="badge" class="pm">PLAY MONEY</div>
+
+<script src="art/frames.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/render.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/main.js"></script>
+<script src="couch/vendor/peerjs.min.js"></script>
+<script src="couch/vendor/qrcode.js"></script>
+<script src="couch/net.js"></script>
+<script src="bet/book.js"></script>
+<script src="bet/ring.js"></script>
+<script src="bet/oddsroom.js"></script>
+<script src="betnight/host.js"></script>
+</body>
+</html>

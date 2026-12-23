@@ -8,21 +8,24 @@
 //  in its own screens, HUD and keys, the way couch/host.js does.
 // ============================================================
 const $ = id => document.getElementById(id);
-const ROUNDS = 5, START_BANK = 100, MIN_BET = 5, FIGHT_CAP = 60 * 180; // 3 minutes, then NO CONTEST (stakes back)
+const ROUNDS = 5, START_BANK = 100, MIN_BET = 5;
 const NAME = id => FIGHTERS.find(f => f.id === id).name;
 const sess = { round:1, bank:START_BANK, history:[] };
-let card = null, px = null, bets = [], type = 'win', sel = null, tri = [], stake = 10, fast = false, fightTicks = 0, dealt = {}, result = undefined, shown = false;
+const deal = BOOK.dealer(FIGHTERS.map(f => f.id));
+let card = null, px = null, job = null, nextJob = null, // job = the odds being worked out for this card, nextJob = the one after
+   bets = [], type = 'win', sel = null, tri = [], stake = 10, fast = false, fightTicks = 0, result = undefined, shown = false;
 let best = +(localStorage.getItem('cb_bet_best') || 0);
 
 // ---------- screens ----------
 function show(id){ ['betScr', 'resScr'].forEach(s => $(s).classList.toggle('on', s === id)); const w = id === null; $('watch').classList.toggle('on', w); $('watchPm').classList.toggle('on', w); }
 
 function newRound(){
-  card = BOOK.dealCard(); px = BOOK.prices(card.key); bets = []; sel = null; tri = []; type = 'win';
+  job = nextJob || ODDSROOM.make(deal()); nextJob = null; card = job.card; px = null; bets = []; sel = null; tri = []; type = 'win';
   stageIdx = Math.floor(Math.random() * STAGES.length);
   stake = Math.min(Math.max(MIN_BET, 10), sess.bank);
   mode = 'bet'; modeT = 0; FX.song(MENU_SONG);
   buildSlip(); show('betScr');
+  const mine = job; mine.ready.then(odds => { if (job === mine){ px = BOOK.prices(odds, card.ids); buildSlip(); } });
 }
 
 const TYPES = [['win', 'WINNER'], ['out', 'FIRST OUT'], ['dmg', 'MOST DAMAGE'], ['tri', 'TRIFECTA']];
@@ -33,10 +36,11 @@ function buildSlip(){
   $('roundTxt').textContent = 'ROUND ' + sess.round + ' OF ' + ROUNDS;
   $('stageTxt').textContent = 'AT ' + STAGES[stageIdx].name;
   const left = sess.bank - committed();
+  $('nightLink').style.display = sess.round === 1 && !bets.length ? '' : 'none';
   $('bankTxt').textContent = '$' + left + (bets.length ? ' (+$' + committed() + ' BET)' : '');
   // fighter tiles
   const T = $('tiles'); T.innerHTML = '';
-  for (const id of BOOK.IDS){
+  for (const id of card.ids){
     const d = document.createElement('div'); d.className = 'tile' + (type !== 'tri' && sel === id ? ' sel' : '') + (type === 'tri' && tri.includes(id) ? ' sel' : '');
     const f = BOOK.FORM[card.level[id]];
     if (f) { const s = document.createElement('span'); s.className = 'form ' + f; s.textContent = f; d.appendChild(s); }
@@ -44,7 +48,7 @@ function buildSlip(){
     d.appendChild(portrait(id));
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = NAME(id); d.appendChild(nm);
     const p = document.createElement('div'); p.className = 'px';
-    p.textContent = type === 'tri' ? 'WIN ' + px.win[id] + 'X' : px[type][id] + 'X'; d.appendChild(p);
+    p.textContent = !px ? '...' : type === 'tri' ? 'WIN ' + px.win[id] + 'X' : px[type][id] + 'X'; d.appendChild(p);
     d.addEventListener('click', () => { initAudio(); sfx('select');
       if (type === 'tri'){ const k = tri.indexOf(id); if (k >= 0) tri.splice(k, 1); else if (tri.length < 3) tri.push(id); }
       else sel = sel === id ? null : id;
@@ -55,10 +59,10 @@ function buildSlip(){
   const Y = $('types'); Y.innerHTML = '';
   for (const [k, lab] of TYPES){ const b = document.createElement('button'); b.textContent = lab; b.className = type === k ? 'on' : '';
     b.addEventListener('click', () => { type = k; sel = null; tri = []; sfx('select'); buildSlip(); }); Y.appendChild(b); }
-  const triX = tri.length === 3 ? px.triPrice(tri) : null;
-  const ids = BOOK.IDS, hot = ids.find(i => card.level[i] === 2), cold = ids.find(i => card.level[i] === 0);
+  const triX = px && tri.length === 3 ? px.triPrice(tri) : null;
+  const ids = card.ids, hot = ids.find(i => card.level[i] === 2), cold = ids.find(i => card.level[i] === 0);
   $('stageTxt').textContent = 'AT ' + STAGES[stageIdx].name + (hot ? '.  ' + NAME(hot) + ' IS HOT, ' + NAME(cold) + ' IS COLD.' : '.  EVEN CARD: NOBODY HOT OR COLD.');
-  $('pickHint').textContent = HINT[type] + (type === 'tri' && triX ? '  THIS ORDER PAYS ' + triX + 'X.' : '');
+  $('pickHint').textContent = !px ? 'THE BOOKIE IS WORKING OUT THE ODDS...' : HINT[type] + (type === 'tri' && triX ? '  THIS ORDER PAYS ' + triX + 'X.' : '');
   // stake chips + add
   const C = $('chips'); C.innerHTML = '';
   stake = Math.min(stake, left);
@@ -66,9 +70,9 @@ function buildSlip(){
     b.addEventListener('click', () => { stake = v; buildSlip(); }); C.appendChild(b); }
   const all = document.createElement('button'); all.textContent = 'ALL IN $' + left; all.className = stake === left && left > 0 ? 'on' : ''; all.disabled = left < MIN_BET;
   all.addEventListener('click', () => { stake = left; buildSlip(); }); C.appendChild(all);
-  const ready = (type === 'tri' ? tri.length === 3 : !!sel) && stake >= MIN_BET && stake <= left;
+  const ready = px && (type === 'tri' ? tri.length === 3 : !!sel) && stake >= MIN_BET && stake <= left;
   const add = document.createElement('button'); add.className = 'add'; add.disabled = !ready;
-  const x = type === 'tri' ? triX : sel ? px[type][sel] : null;
+  const x = type === 'tri' ? triX : px && sel ? px[type][sel] : null;
   add.textContent = ready ? 'BET $' + stake + ' TO WIN $' + Math.floor(stake * x) : 'ADD BET';
   add.addEventListener('click', () => { if (!ready) return;
     bets.push({ type, pick: type === 'tri' ? tri.slice() : sel, stake, x }); sfx('lock'); sel = null; tri = []; buildSlip(); });
@@ -98,21 +102,15 @@ $('goBtn').addEventListener('click', () => { initAudio(); startBetFight(); });
 // ---------- the fight ----------
 function startBetFight(){
   sess.bank -= committed();
-  pick = Math.floor(Math.random() * FIGHTERS.length); // same deal as tests/bet-odds.js
-  const st = stageIdx;
-  startSim(st); // deals everyone a random one of the four equal corners (EVEN_SPAWNS)
-  fighters.forEach(f => { f.ai.level = card.level[f.def.id]; });
-  dealt = {}; BOOK.IDS.forEach(i => dealt[i] = 0);
+  RING.start(card, stageIdx);
+  if (sess.round < ROUNDS) nextJob = ODDSROOM.make(deal()); // next round's odds get worked out while this fight plays
   fightTicks = 0; result = undefined; shown = false; fast = false; $('fastBtn').textContent = 'SPEED 1X';
   show(null);
 }
-// count damage dealt for the MOST DAMAGE bet (same count tests/bet-odds.js keeps)
-const gameApplyHit = applyHit;
-applyHit = function(att, t, mv, d){ const b = t.hp; gameApplyHit(att, t, mv, d); if (att && att.def && att.def.id in dealt && b - t.hp > 0) dealt[att.def.id] += b - t.hp; };
 const simStep = step;
 function oneTick(){
   simStep();
-  if (mode === 'fight' && ++fightTicks >= FIGHT_CAP && result === undefined){ result = null; mode = 'champ'; modeT = 0; winner = null; }
+  if (mode === 'fight' && !paused && ++fightTicks >= RING.CAP && result === undefined){ result = null; mode = 'champ'; modeT = 0; winner = null; }
 }
 step = function(){
   if (mode !== 'intro' && mode !== 'fight' && mode !== 'champ') return simStep();
@@ -125,26 +123,19 @@ function skipToEnd(){
   if (mode !== 'intro' && mode !== 'fight') return;
   const s = FX.sfx, b = FX.buzz; FX.sfx = () => {}; FX.buzz = () => {};
   if (mode === 'intro'){ mode = 'fight'; modeT = 0; }
-  let n = 0; while (mode === 'fight' && n++ < FIGHT_CAP) oneTick();
+  paused = false; let n = 0; while (mode === 'fight' && n++ < RING.CAP) oneTick();
   FX.sfx = s; FX.buzz = b; modeT = 100;
 }
-function finish(){
-  if (result === null || !winner) return null;
-  const byPlace = fighters.filter(f => f.place).sort((a, b) => a.place - b.place).map(f => f.def.id);
-  const top = Math.max(...BOOK.IDS.map(i => dealt[i]));
-  return { order:[winner.def.id, ...byPlace], out:byPlace[byPlace.length - 1], dmg:BOOK.IDS.find(i => dealt[i] === top) };
-}
-
 // ---------- after the fight ----------
 function settle(){
-  shown = true; const r = finish();
+  shown = true; const r = result === null ? null : RING.result();
   let back = 0; const lines = bets.map(b => { const p = BOOK.payout(b, r); back += p; return { b, p }; });
   sess.bank += back;
   sess.history.push({ round:sess.round, stake:committed(), back });
   const R = $('resBody'); R.innerHTML = '';
   const h = document.createElement('h1'); h.textContent = r ? NAME(r.order[0]) + ' WINS!' : 'NO CONTEST: STAKES RETURNED'; R.appendChild(h);
   if (r){
-    const p = document.createElement('div'); p.textContent = 'FINISH: ' + r.order.map((id, k) => (k + 1) + '. ' + NAME(id)).join('   ') + '     MOST DAMAGE: ' + NAME(r.dmg) + ' (' + Math.round(dealt[r.dmg]) + ')'; R.appendChild(p);
+    const p = document.createElement('div'); p.textContent = 'FINISH: ' + r.order.map((id, k) => (k + 1) + '. ' + NAME(id)).join('   ') + '     MOST DAMAGE: ' + NAME(r.dmg) + ' (' + Math.round(RING.dealt[r.dmg]) + ')'; R.appendChild(p);
   }
   const t = document.createElement('table');
   if (!lines.length){ const tr = t.insertRow(); tr.insertCell().textContent = 'NO BETS THIS ROUND.'; }
@@ -210,7 +201,7 @@ renderHUD = function(){
     if (betOn(id)) text('BET', x + sw - 20, 3, '#ffd447', 1);
     bar(x + 18, 10, sw - 24, 4, f.hp / f.maxHp, f.lagHp / f.maxHp, betOn(id) ? '#ffd447' : '#ff5a5a');
     if (out) text('OUT', x + 18 + (sw - 24) / 2, 9, '#ff3b3b', 1, 'center');
-    text('DMG ' + Math.round(dealt[id] || 0), x + 18, 17, '#c8b8d8');
+    text('DMG ' + Math.round(RING.dealt[id] || 0), x + 18, 17, '#c8b8d8');
   });
 };
 const gameOverlay = renderOverlay;
@@ -237,7 +228,7 @@ addEventListener('keydown', e => {
 }, true);
 
 // test hook
-window.__bet = { sess, get bets(){ return bets; }, get card(){ return card; }, get px(){ return px; }, get mode(){ return mode; }, get dealt(){ return dealt; },
+window.__bet = { sess, get bets(){ return bets; }, get card(){ return card; }, get px(){ return px; }, get mode(){ return mode; }, get dealt(){ return RING.dealt; },
   skipToEnd, startBetFight, addBet: b => { bets.push(b); buildSlip(); } };
 
 newRound();
