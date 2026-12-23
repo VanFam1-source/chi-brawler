@@ -139,7 +139,7 @@ const DUO_FIGHTERS = [
 //   low:1 = four legs: attacks thrown at head height still land on her (tallOf in sim.js), her hit box is narrower than her
 //   drawing (tail and nose stick out), and she stands in the front row on the title screen. Every number is Claude's guess.
 const DOG_FIGHTERS = [
-  { id:'juniper', low:1, moveset:'vex', name:'JUNIPER', tag:'THE GOOD GIRL', desc:"SWEET UNTIL SHE ISN'T. BITES, GRABS ON AND SHAKES. DASH TO POUNCE.",
+  { id:'juniper', low:1, moveset:'vex', name:'JUNIPER', tag:'THE HOOCH', desc:"SWEET UNTIL SHE ISN'T. BITES, GRABS ON AND SHAKES. DASH TO POUNCE.",
     special:'DROPS HER BALL. EVERYONE CHASES IT', pow:1.1, spd:1.28, hp:190, hw:7, h:21, reachBonus:0, throwPow:0.9,
     chain:['dogSnap','dogSnap2','dogPaws','dogShake'], dashAtk:'dogPounce', dash:[5.2, 11, 28],
     rage:80, poseAlias:{ splat:'dazed', tossed:'toss' },
