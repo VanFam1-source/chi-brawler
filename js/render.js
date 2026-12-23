@@ -7,10 +7,10 @@ function poseOf(f){
   switch (f.state){
     case 'idle': if (unseen(f)) return ['sneak', 1]; return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
     case 'walk': return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
-    case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph === 2 && mv.poses[3] && f.t > mv.su + mv.ac + mv.rc * 0.6 ? 3 : ph], 1]; } // an optional 4th pose = the last part of the follow-through
+    case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; if (!ph && mv.wind2 && f.t > (mv.wind2At || mv.su / 2)) return [mv.wind2, 1]; if (mv.flipBack && ph === 2 && Math.abs((f.t - mv.su - mv.ac) / 14 - 0.5) < 0.22) return ['flash2', 1]; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph === 2 && mv.poses[3] && f.t > mv.su + mv.ac + mv.rc * 0.6 ? 3 : ph], 1]; } // an optional 4th pose = the last part of the follow-through; wind2 = the second half of the wind-up; flash2 = upside down in Lacey's backflip
     case 'jump': return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
     case 'land': return ['land', 1];
-    case 'dash': return [f.def.flipDash ? (sideDash(f) ? (f.t > f.def.dash[1] / 2 ? 'cart1' : 'cart2') : 'tuck') : 'dash', 1];
+    case 'dash': return [f.def.flipDash ? (sideDash(f) ? (Math.abs(f.t / f.def.dash[1] - 0.5) < 0.2 ? 'cart2' : 'cart1') : 'tuck') : 'dash', 1];
     case 'hurt': return [f.hurtHeavy ? 'hurt2' : 'hurt', 1];
     case 'fall': return [f.vz > 0 || Math.abs(f.vx) > 1.5 ? 'fallup' : 'fall', 1];
     case 'down': return ['down', 1];
@@ -31,11 +31,12 @@ const sideDash = f => Math.abs(f.dashVy) > Math.abs(f.dashVx); // up or down the
 function flipOf(f, pose){
   const mv = f.mv, up = k => Math.sin(clamp(k, 0, 1) * Math.PI);
   if (!f.def.flipDash) return null;
-  if (f.state === 'dash'){ const n = f.def.dash[1], k = 1 - f.t / n; return { turn:k, lift:up(k) * 16 }; }
+  if (f.state === 'dash'){ const n = f.def.dash[1], k = 1 - f.t / n; if (pose === 'cart1' || pose === 'cart2') return { turn:0, lift:0 }; return { turn:k, lift:up(k) * 16 }; }
   if (f.state !== 'attack' || !mv || !mv.hop) return null;
   const hit = mv.su + mv.ac;
-  if (mv.flipBack){ if (f.t <= mv.su) return null; if (f.t <= hit) return { turn:0, lift:8 }; const k = (f.t - hit) / 14; return k < 1 ? { turn:-k, lift:8 + up(k) * 10 } : null; }
-  return f.t <= mv.su ? { turn:f.t / mv.su, lift:up(f.t / (hit + 4)) * 18 } : f.t <= hit + 4 ? { turn:0, lift:up(f.t / (hit + 4)) * 18 } : null;
+  if (mv.flipBack){ if (f.t <= mv.su) return null; if (f.t <= hit) return { turn:0, lift:8 }; const k = (f.t - hit) / 14; if (pose === 'flash2') return { turn:0.5 - k, lift:8 + up(k) * 10 }; return k < 1 ? { turn:-k, lift:8 + up(k) * 10 } : null; }
+  if (mv.wind2 && pose === mv.wind2) return { turn:0, lift:up(f.t / (hit + 4)) * 18 };
+  return f.t <= mv.su ? { turn:f.t / (mv.wind2At || mv.su), lift:up(f.t / (hit + 4)) * 18 } : f.t <= hit + 4 ? { turn:0, lift:up(f.t / (hit + 4)) * 18 } : null;
 }
 // frames a fighter may have in two strengths: try the richer one first
 const POSE_HI2 = { hurt2:'hit2', fallup:'knock', dead:'ko', dazed:'dazed' };
@@ -52,7 +53,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   if (f.hulk > 0 && f.hulk <= 520 && f.hulk >= 20 && ARTIMG[f.def.id + 'hulk']){ art = ARTIMG[f.def.id + 'hulk']; hulkArt = true; }
   if (f.guitar > 0 && ARTIMG[f.def.id + 'guitar']){ art = ARTIMG[f.def.id + 'guitar']; hulkArt = true; } // Ish holding Robyn's guitar
   if (art){
-    if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
+    if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
     if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
     let ent = POSE_HI2[pose] && art.frames[POSE_HI2[pose]] ? [POSE_HI2[pose]] : ARTPOSE_HI[pose];
     if (!ent || !art.frames[ent[0]]) ent = ARTPOSE[pose] || ['stance'];
@@ -83,7 +84,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   const sx = sx_, sy = sy_, spr = getSprite(f.def, pose, white);
   const dirx = f.facing * flip;
   const x = Math.round(sx), y = Math.round(sy);
-  if (f.invuln > 0 && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
+  if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && Math.floor(gt / 3) % 2) return;
   if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
   // stand-ins for fighters still waiting on art (Mike, Ish) are drawn at their fight size (geo 2)
   const g = f.def.standin ? f.def.geo || 1 : 1;
@@ -362,7 +363,7 @@ function render(){
       if (!o.f.def.flipDash) tr.forEach(([gx, gy], i) => { ctx.globalAlpha = 0.12 + i * 0.07; drawFighter(o.f, gx - c, gy); });
       ctx.globalAlpha = 1;
       // Lacey in stealth: a faint shimmer, so whoever plays her can still follow her
-      if (unseen(o.f)) ctx.globalAlpha = o.f.stealth < 14 ? 0.8 - o.f.stealth * 0.04 : (o.f.isPlayer ? 0.36 : 0.2) + 0.06 * Math.sin(gt / 5);
+      if (unseen(o.f)) ctx.globalAlpha = o.f.state === 'dash' ? 0.3 + 0.6 * o.f.t / o.f.def.dash[1] : o.f.stealth < 14 ? 0.8 - o.f.stealth * 0.04 : (o.f.isPlayer ? 0.36 : 0.2) + 0.06 * Math.sin(gt / 5); // she fades as she flips, so the flip itself can be seen
       drawFighter(o.f, o.f.x - c, o.f.y - o.f.z); ctx.globalAlpha = 1;
       if (o.f.state === 'attack' && o.f.mv && o.f.mv.fx) drawSigFx(o.f, Math.round(o.f.x - c), Math.round(o.f.y - o.f.z));
       if (o.f.blast > 0) drawHeartBlast(o.f, o.f.x - c, o.f.y);
@@ -472,10 +473,12 @@ function endButtons(y, h, again, fn){
   button(xs[0], y, END_BW, h, again, '#c8323a', fn);
   button(xs[1], y, END_BW, h, 'FIGHTERS', '#3a2a50', () => goSelect());
   button(xs[2], y, END_BW, h, 'MENU', '#2f6fd0', () => goMenu());
+  const qw = 38, qh = 13, qx = W - qw - 6, qy = H - qh - 6; // small QUIT in the bottom right corner: out of full screen, back to START
+  button(qx, qy, qw, qh, 'QUIT', '#3a2a50', () => goQuit());
   if ('ontouchstart' in window && endSel == null) return;
-  const bx = xs[endSel || 0], w = END_BW; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
-  ctx.fillRect(bx - 3, y - 3, w + 6, 1); ctx.fillRect(bx - 3, y + h + 2, w + 6, 1); ctx.fillRect(bx - 3, y - 3, 1, h + 6); ctx.fillRect(bx + w + 2, y - 3, 1, h + 6);
-  text('ARROWS: CHOOSE  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
+  const [bx, by, w, bh] = endSel === 3 ? [qx, qy, qw, qh] : [xs[endSel || 0], y, END_BW, h]; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
+  ctx.fillRect(bx - 3, by - 3, w + 6, 1); ctx.fillRect(bx - 3, by + bh + 2, w + 6, 1); ctx.fillRect(bx - 3, by - 3, 1, bh + 6); ctx.fillRect(bx + w + 2, by - 3, 1, bh + 6);
+  text('ARROWS: CHOOSE  Z: OK', qx - 8, H - 15, '#8a7aa8', 1, 'right');
 }
 function button(x, y, w, h, label, col, fn){
   ctx.fillStyle = '#16101e'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);

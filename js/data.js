@@ -219,13 +219,13 @@ const MOVES = {
   tBody:{su:4, ac:3, rc:10, dmg:5, r0:4, r1:20, z0:6, z1:26, kb:0.4, stun:21, poses:['bodyw','body','bodyw'], sfx:'hit', lunge:0.4},
   tHook:{su:5, ac:4, rc:11, dmg:5, r0:4, r1:22, z0:14, z1:36, kb:0.6, stun:25, poses:['hook0','hook1','jabw'], sfx:'hit', lunge:0.3},
   // feet planted, whole body behind it: they hit the pavement and slide (slam = the extra weight in applyHit). Brandon found the jumping uppercut goofy.
-  tSmash:{su:9, ac:4, rc:20, dmg:11, r0:2, r1:27, z0:0, z1:42, kb:4.6, launch:1.5, down:1, heavy:1, ender:1, slam:1, poses:['smashw','smash','smash2','smash3'], sfx:'heavy', lunge:1.1},
+  tSmash:{su:9, ac:4, rc:20, dmg:11, r0:2, r1:27, z0:0, z1:42, kb:4.6, launch:1.5, down:1, heavy:1, ender:1, slam:1, poses:['smashw','smash','smash2','smash3'], wind2:'smashw2', sfx:'heavy', lunge:1.1},
   tDash:{su:2, ac:7, rc:14, dmg:7, r0:2, r1:28, z0:10, z1:34, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dlungew','dlunge','dlunge','jabw'], sfx:'heavy', keepDash:1},
   // Lacey: sweep, side kick, high kick, front-flip heel drop, then a backflip kick that carries her away (flipBack) and hides her
   lSweep:{su:3, ac:3, rc:9, dmg:4, r0:2, r1:25, z0:0, z1:14, kb:0.4, stun:20, poses:['lowkw','lowk','lowkw'], sfx:'hit'},
   lSide:{su:3, ac:3, rc:10, dmg:4, r0:4, r1:26, z0:6, z1:28, kb:0.5, stun:20, poses:['roundw','kick1','kick0'], sfx:'hit', lunge:0.4},
   lHigh:{su:4, ac:3, rc:10, dmg:4, r0:4, r1:25, z0:14, z1:38, kb:0.5, stun:22, poses:['kick0','kick2','kick0'], sfx:'hit', lunge:0.4},
-  lAxe:{su:7, ac:4, rc:11, dmg:6, r0:2, r1:26, z0:4, z1:40, kb:0.5, stun:26, poses:['tuck','axe','axe'], sfx:'heavy', lunge:1.2, hop:1},
+  lAxe:{su:7, ac:4, rc:11, dmg:6, r0:2, r1:26, z0:4, z1:40, kb:0.5, stun:26, poses:['tuck','axe','axe'], wind2:'axew', wind2At:5, sfx:'heavy', lunge:1.2, hop:1},
   lFlash:{su:4, ac:5, rc:18, dmg:9, r0:0, r1:25, z0:6, z1:46, kb:3.0, launch:3.4, down:1, heavy:1, ender:1, poses:['flashw','flash','tuck','land'], sfx:'heavy', lunge:0.4, flipBack:2.4, hop:1},
   lDive:{su:2, ac:8, rc:14, dmg:7, r0:2, r1:27, z0:4, z1:32, kb:2.6, launch:2.2, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
