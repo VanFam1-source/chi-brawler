@@ -20,6 +20,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const tapAt = async (pg, x, y) => { const p = await pg.evaluate(([x, y]) => { const r = cv.getBoundingClientRect(); return [r.left + x / W * r.width, r.top + y / H * r.height]; }, [x, y]); await (pg.touch ? pg.touchscreen.tap(...p) : pg.mouse.click(...p)); await sleep(120); };
   const mid = (pg, e) => pg.evaluate(`(() => { const b = ${e}; return [b.x + b.w / 2, b.y + b.h / 2]; })()`);
 
+  console.log('title'); { const t = await open('/?crowd=30', PC); const c = await S(t, 'titleCasts().map(c => c.map(d => d.name))');
+    ok(c.every(g => g.length <= 6) && new Set(c.flat()).size === 30, 'never more than 6 on the title, and all 30 get a turn (' + c.length + ' groups)'); }
   console.log('PC, today\'s roster'); let pg = await open('/', PC);
   const n = await S(pg, 'FIGHTERS.length'); await shot(pg, 'pc-today');
   ok(await S(pg, 'roster().pages') === (n > 14 ? 2 : 1), n + ' fighters, pages: ' + await S(pg, 'roster().pages'));

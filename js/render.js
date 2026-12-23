@@ -570,16 +570,23 @@ function button(x, y, w, h, label, col, fn){
 }
 
 // ---------- title & select ----------
+const TITLE_TURN = 480; // ticks each group stays on the title (8 s)
+function titleCasts(){ // three columns of the fighter select at a time; a short last group is topped up from the front
+  const cols = rosterCols(), out = []; if (cols.length <= 3) return [cols.flat().map(i => FIGHTERS[i])];
+  for (let a = 0; a < cols.length; a += 3) out.push([0, 1, 2].flatMap(b => cols[(a + b) % cols.length]).map(i => FIGHTERS[i]));
+  return out;
+}
 function renderTitle(){
   if (titleOpen) titleOpenT++;
   const art = stageArt[0]; const c = Math.round((Math.sin(gt / 300) * 0.5 + 0.5) * (STAGE_W - W));
   if (titleReady) ctx.drawImage(titleArt, -c, 0); else if (art.painted) ctx.drawImage(art.painted, -c, 0); else { ctx.drawImage(art.far, -Math.round(c * 0.4), 0); ctx.drawImage(art.near, -c, 0); }
   ctx.fillStyle = titleReady ? 'rgba(11,7,20,.38)' : 'rgba(11,7,20,.62)'; ctx.fillRect(0, 0, W, H);
-  // the friends in a line, the wives (shorter) in a second line in front of them; any roster size fits
-  const line = (list, y, off) => { const tn = list.length, tgap = tn > 4 ? Math.min(46, Math.floor((W - 40) / (tn - 1))) : 46;
-    list.forEach((d, k) => { const x = W / 2 + (k - (tn - 1) / 2) * tgap + off; drawShadow(x, y, d.hw); drawFighter({ def:d, facing: k < tn / 2 ? 1 : -1, state:'idle', x:k * 9, invuln:0, flash:0 }, x, y); }); };
-  const front = d => d.herOwn || d.low, wives = FIGHTERS.filter(front), two = wives.length > 2; // one or two of them just stand in the line
-  line(two ? FIGHTERS.filter(d => !front(d)) : FIGHTERS, two ? 164 : 170, two ? -9 : 0); if (two) line(wives, 174, 9);
+  // six at a time, however big the roster gets (Brandon 12-23: the title was getting crowded). Couples stay together;
+  // every few seconds this group walks off and the next one walks in.
+  const casts = titleCasts(), T = gt % TITLE_TURN, turn = Math.floor(gt / TITLE_TURN), cast = casts[turn % casts.length], n = cast.length;
+  const out = casts.length < 2 ? 0 : T > TITLE_TURN - 60 ? (T - TITLE_TURN + 60) / 60 : turn && T < 60 ? 1 - T / 60 : 0, leaving = T > 60;
+  cast.forEach((d, k) => { const side = k < n / 2 ? -1 : 1, x = W / 2 + (k - (n - 1) / 2) * 48 + side * out * (W / 2 + 40);
+    drawShadow(x, 170, d.hw); drawFighter({ def:d, facing:out && leaving ? side : -side, state:out ? 'walk' : 'idle', anim:gt, x:k * 9, invuln:0, flash:0 }, x, 170); });
   if (logoReady) ctx.drawImage(logoArt, Math.round(W / 2 - logoArt.width / 2), 2 + (gt % 120 < 60 ? 0 : 1)); else {
   text('CHI', W / 2, 18, '#ff3b3b', 5, 'center', '#3a0a0a');
   text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
