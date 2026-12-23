@@ -1,4 +1,4 @@
-"""Draws Juniper, the dog on the NYE House Party stage: python3 tools/draw_juniper.py -> art/juniper.png
+"""Draws Juniper, the dog on the NYE House Party stage: python3 tools/draw_juniper.py -> art/floordog.png
 Four 62 x 30 cells: 0 chin on her ball, 1 asleep, 2 head up, 3 head up and panting, tail in the air."""
 from PIL import Image, ImageDraw
 C = {'K':'#0c0c13','B':'#23232d','L':'#3a3b49','H':'#5f6478','G':'#8f929d','W':'#cfcfd2','E':'#c98a45','P':'#f0808a','O':'#f2591f','D':'#b53a12','Y':'#ff9556'}
@@ -50,4 +50,4 @@ def cell(kind):
 if __name__ == '__main__':
     s = Image.new('RGBA', (CW * 4, CH))
     for k in range(4): s.paste(cell(k), (k * CW, 0))
-    s.save('art/juniper.png', optimize=True); print(s.size)
+    s.save('art/floordog.png', optimize=True); print(s.size)

@@ -5,8 +5,8 @@
 // ============================================================
 function poseOf(f){
   switch (f.state){
-    case 'idle': if (unseen(f)) return ['sneak', 1]; return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
-    case 'fetch': case 'walk': return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
+    case 'idle': if (f.rageT > 0 && mode !== 'champ') return ['snarl' + (Math.floor(gt / 8) % 2), 1]; if (unseen(f)) return ['sneak', 1]; return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
+    case 'fetch': case 'walk': if (f.rageT > 0) return ['rwalk' + (Math.floor(f.anim / 7) % 4), 1]; return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
     case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; if (!ph && mv.wind2 && f.t > (mv.wind2At || mv.su / 2)) return [mv.wind2, 1]; if (mv.flipBack && ph === 2 && Math.abs((f.t - mv.su - mv.ac) / 14 - 0.5) < 0.22) return ['flash2', 1]; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph === 2 && mv.poses[3] && f.t > mv.su + mv.ac + mv.rc * 0.6 ? 3 : ph], 1]; } // an optional 4th pose = the last part of the follow-through; wind2 = the second half of the wind-up; flash2 = upside down in Lacey's backflip
     case 'jump': return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
     case 'land': return ['land', 1];
@@ -394,8 +394,8 @@ function drawMidnight(st){
   for (let k = 0; k < 90; k++){ ctx.fillStyle = ['#ffd447','#ff5a7a','#5fd6ff','#7fe08a','#fff'][k % 5]; ctx.fillRect(Math.round((k * 47 + Math.sin((gt + k * 9) / 18) * 6) % W), Math.round((k * 61 + gt * (0.6 + k % 4 * 0.2)) % H), 2, 2); }
   text('HAPPY NEW YEAR!', W / 2, 38, gt % 30 < 15 ? '#ffd447' : '#fff', 3, 'center'); text(n.year, W / 2, 58, '#ff8ac8', 4, 'center');
 }
-// Juniper lies by the couch with her chin on her ball. She dozes, looks up when somebody goes down, and wags for the winner and at midnight.
-const juniper = new Image(); juniper.src = 'art/juniper.png'; let dogUp = 0, dogDown = 0;
+// Juniper lies by the couch with her chin on her ball (unless she's in the fight). She dozes, looks up when somebody goes down, and wags for the winner and at midnight.
+const juniper = new Image(); juniper.src = 'art/floordog.png'; let dogUp = 0, dogDown = 0;
 function drawDog(st, c){
   if (!st.dog || !juniper.width) return; const [x, y] = st.dog, n = st.tv ? nyeClock() : { left:99, since:-1 };
   const down = mode === 'fight' ? fighters.filter(f => f.state === 'down' || f.dead || f.hp <= 0).length : 0;
@@ -424,7 +424,7 @@ function render(){
   if (stageIdx === 2 && !art.painted){ for (let k = 0; k < 14; k++){ const x = ((k * 53 + gt * (0.3 + k % 3 * 0.1)) % (STAGE_W + 40)) - 20 - c * 0.4; ctx.fillStyle = '#5fb8e0'; ctx.fillRect(Math.round(x), 88 + (k * 7) % 22, 6, 1); } }
   if (stageIdx === 3){ for (const x of [101, 231, 366]){ ctx.fillStyle = gt % 10 < 5 ? '#ffd447' : '#ff7a1a'; ctx.fillRect(x - c, 38 - (gt % 6 < 3 ? 1 : 0), 2, 2); } }
   // world
-  const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a })), ...(STAGES[stageIdx].dog ? [{ y:STAGES[stageIdx].dog[1] - 1, dog:1 }] : [])].sort((a, b) => a.y - b.y);
+  const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a })), ...(STAGES[stageIdx].dog && !fighters.some(f => f.def.low) ? [{ y:STAGES[stageIdx].dog[1] - 1, dog:1 }] : [])].sort((a, b) => a.y - b.y);
   for (const o of list) if (o.f && !unseen(o.f)) drawShadow(o.f.x - c, o.f.y, o.f.def.hw * (1 - Math.min(o.f.z, 40) / 80));
   for (const o of list){
     if (o.dog) drawDog(STAGES[stageIdx], c);

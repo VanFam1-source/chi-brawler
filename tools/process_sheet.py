@@ -45,6 +45,12 @@ SETS['lcombo'] = ['lowk', 'round', 'kick2', 'tuck', 'axe', 'flash', 'dash', 'das
 SETS['twind'] = ['jabw', 'crossw', 'bodyw', 'hookw', 'upper2', 'dashw', 'taunt', 'victory2']  # wind-ups and extras
 SETS['tburst'] = ['burstw', 'burst', 'burst2', 'burst3', 'guard', 'jabq', 'slip', 'crossq']  # Trent's combo ender and quick punches
 SETS['lflip'] = ['lowkw', 'roundw', 'axew', 'flashw', 'flash2', 'cart1', 'cart2', 'sneak']
+# Juniper the dog: calm sheets (dog1, dog2) and bristling ones (dog3-dog5)
+SETS['dog1'] = ['stance', 'stance2', 'idle3', 'intro', 'victory', 'phone', 'kneel', 'ball']
+SETS['dog2'] = ['walk1', 'walk2', 'walk3', 'walk4', 'grab', 'carry', 'dazed', 'lie']
+SETS['dog3'] = ['snarl', 'snarl2', 'rwalk1', 'rwalk2', 'rwalk3', 'rwalk4', 'dash', 'air']
+SETS['dog4'] = ['pwind', 'jab', 'cross', 'kwind2', 'round', 'dashatk', 'flykick', 'throw']
+SETS['dog5'] = ['sigw', 'shake0', 'shake1', 'sig', 'hit', 'fallb', 'knock', 'ko']
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
@@ -94,6 +100,7 @@ def main(path, name, target_h, set_name='base', ref=0):
         top = mask[y0 + int((y1 - y0) * b0):y0 + int((y1 - y0) * b1), x0:x1]
         ax = x0 + np.where(top.any(0))[0].mean()  # head/torso centre = stable anchor
         if NAMES[i].replace('_L', '') in CENTER_ANCHOR: ax = (x0 + x1) / 2
+        if set_name.startswith('dog'): ax = np.where(mask)[1].mean()  # four legs: the middle of her weight, so tail and nose don't shift her
         cells.append((Image.fromarray(a), (x0, y0, x1, y1), ax))
     scale = target_h / (cells[ref][1][3] - cells[ref][1][1])
     frames, strip_w, strip_h, outs = {}, 0, 0, []

@@ -195,7 +195,8 @@ function fetchTick(a, foes){
   if (near && a.z < 10 && !(a.kickT > a.t)){ a.kickT = a.t + 24; a.vx = (Math.sign(a.x - near.x) || near.facing) * rand(1.8, 2.8); a.vy = rand(-0.7, 0.7); a.vz = 2.4; FX.sfx('jump'); }
   a.x += a.vx; a.y = clamp(a.y + (a.vy || 0), YMIN + 2, YMAX - 2); a.z += a.vz; a.vz -= G * 0.8; a.anim += a.vx;
   if (a.z <= 0){ a.z = 0; a.vz = a.vz < -1 ? -a.vz * 0.62 : 0; a.vx *= 0.94; }
-  if (a.x < 24 || a.x > STAGE_W - 24){ a.x = clamp(a.x, 24, STAGE_W - 24); a.vx *= -1; }
+  const lo = Math.max(24, cam + 16), hi = Math.min(STAGE_W - 24, cam + W - 16); // it stays where people can see it
+  if (a.x < lo || a.x > hi){ a.vx = Math.abs(a.vx) * (a.x < lo ? 1 : -1); a.x = clamp(a.x, lo, hi); }
 }
 // ---------- the couples' specials: the husband runs to his wife, then the two act as one (her state is 'duo') ----------
 const DUO = { kiss:1, ball:1, carry:1, ride:1, lift:1, encore:1 };
@@ -476,6 +477,7 @@ function foeBehind(f){ const d = o => (o.x - f.x) * f.facing, near = foesOf(f).f
   return near.some(o => d(o) < 0 && d(o) > -30) && !near.some(o => d(o) >= 0 && d(o) < 34); }
 function startMove(f, key){
   const mv = MOVES[key]; f.state = 'attack'; f.mv = mv; f.mvKey = key; f.t = 0; f.hitSet = new Set(); f.vx = 0; f.vy = 0;
+  if (f.def.rage){ if (!(f.rageT > 0)) FX.sfx('growl'); f.rageT = f.def.rage; }
   if (mv.onStart) mv.onStart(f);
   if (mv.armor) { f.invuln = Math.max(f.invuln, mv.su + 4); FX.sfx('special'); flashT = 4; spark(f.x, f.y, f.z + 20, f.def.accent === '#111111' ? '#ffd447' : f.def.accent, 10); }
   else FX.sfx('whiff');
@@ -524,7 +526,7 @@ function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlaye
 function updateFighter(f){
   if (f.buf.t > 0) f.buf.t--;
   if (f.invuln > 0) f.invuln--; if (f.dashCd > 0) f.dashCd--; if (f.shieldT > 0) f.shieldT--;
-  if (f.dashCh != null && f.dashCh < f.def.dashCharges && --f.dashRe <= 0){ f.dashCh++; if (f.dashCh < f.def.dashCharges) f.dashRe = f.def.dash[2] + f.def.dash[1]; } if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--; if (f.stealth > 0) f.stealth--; if (f.stealthCd > 0) f.stealthCd--;
+  if (f.dashCh != null && f.dashCh < f.def.dashCharges && --f.dashRe <= 0){ f.dashCh++; if (f.dashCh < f.def.dashCharges) f.dashRe = f.def.dash[2] + f.def.dash[1]; } if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--; if (f.stealth > 0) f.stealth--; if (f.stealthCd > 0) f.stealthCd--; if (f.rageT > 0) f.rageT--;
   if (f.lagHp > f.hp) f.lagHp -= Math.max(0.4, (f.lagHp - f.hp) * 0.05); else f.lagHp = f.hp;
   let mx = f.mx, my = f.my;
   if (f.isPlayer){ const p = FX.pad(f); mx = p.mx; my = p.my; }
@@ -653,7 +655,7 @@ function applyHit(att, t, mv, dirx){
   const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1) * (ambush ? AMBUSH : 1) * (fooled ? t.ball.w.bonus : 1)));
   if (fooled) floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'GOTCHA!', t:-10, col:'#ff7a3a' });
   if (ambush){ att.stealth = 0; floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'AMBUSH!', t:-10, col:'#c89aff' }); }
-  t.stealth = 0;
+  t.stealth = 0; if (t.def.rage) t.rageT = t.def.rage;
   t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
   if (!mv.aura){ if (!mv.free) charge(att, 8); charge(t, 6); }
   // hit feel: the freeze and shake grow with the damage, and a knockout lands hardest

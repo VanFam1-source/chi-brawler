@@ -134,13 +134,16 @@ const DUO_FIGHTERS = [
 ];
 // ---------- JUNIPER (Brandon 2026-12-23): his dog. Low and fast, a bite combo, and nobody to call: her special is her own ----------
 //   She drops her big orange ball and everyone nearby has to chase it (WIVES kind 'fetch', fetchTick in sim.js).
+//   Brandon: cutesy at rest, but attacking she turns into a vicious beast with her hair standing up all along her back. So she has
+//   two sets of frames, and `rage` keeps her bristling for that many ticks after she attacks or gets hit (the look only, no rules).
 //   low:1 = four legs: attacks thrown at head height still land on her (tallOf in sim.js), her hit box is narrower than her
 //   drawing (tail and nose stick out), and she stands in the front row on the title screen. Every number is Claude's guess.
 const DOG_FIGHTERS = [
-  { id:'juniper', low:1, moveset:'vex', name:'JUNIPER', tag:'THE GOOD GIRL', desc:'LOW AND FAST. BITES, THEN GRABS ON AND SHAKES. DASH TO POUNCE.',
-    special:'DROPS HER BALL. EVERYONE CHASES IT', pow:1.0, spd:1.28, hp:176, hw:7, h:21, reachBonus:0, throwPow:0.9,
+  { id:'juniper', low:1, moveset:'vex', name:'JUNIPER', tag:'THE GOOD GIRL', desc:"SWEET UNTIL SHE ISN'T. BITES, GRABS ON AND SHAKES. DASH TO POUNCE.",
+    special:'DROPS HER BALL. EVERYONE CHASES IT', pow:1.1, spd:1.28, hp:190, hw:7, h:21, reachBonus:0, throwPow:0.9,
     chain:['dogSnap','dogSnap2','dogPaws','dogShake'], dashAtk:'dogPounce', dash:[5.2, 11, 28],
-    skin:'#2a2a34', hair:'#16161e', top:'#3a3f52', pants:'#1c1c24', shoes:'#16161e', glove:'#2a2a34', accent:'#ff6a2a', style:'short',
+    rage:80, poseAlias:{ splat:'dazed', tossed:'toss' },
+    skin:'#2a2a34', hair:'#16161e', top:'#b8481a', pants:'#1c1c24', shoes:'#16161e', glove:'#2a2a34', accent:'#ff6a2a', style:'short',
     headR:4, torso:5, torsoW:8, armU:4, armL:3, armW:3, legU:3, legL:3, legW:3, stats:[3,5,2,3] },
 ];
 // select-screen order: the husbands and Trent on the top row, each wife right under hers, Lacey last

@@ -240,7 +240,7 @@ const ARTPOSE = {
   jabw:['pwind'], bodyw:['pwind', 0.15, 3], upper2:['punch', -0.9], dlungew:['pwind'], win2:['pback'],
   lowkw:['kwind'], roundw:['kwind'], axew:['kwind'], flashw:['kwind', -0.3], flash2:['kick', -1.2], cart1:['kneel'], cart2:['kneel'], sneak:['stance2'],
   body:['punch', 0.22, 3], tuck:['kneel'], axe:['kick', 0.25], flash:['kick', -0.7], // Trent's body shot, Lacey's flips, until their signature sheets are in
-  shake0:['kwind'], shake1:['kick'], // Juniper's sheets keep the two halves of her shake where people keep their kicks
+  shake0:['shake0'], shake1:['shake1'], snarl0:['snarl'], snarl1:['snarl2'], rwalk0:['rwalk1'], rwalk1:['rwalk2'], rwalk2:['rwalk3'], rwalk3:['rwalk4'], // Juniper, bristling
   sigw:['pwind', -0.1], sig:['punch', 0.12], // the wives' own finishers, until a wife's signature sheet is in
   // Ish with the guitar: art/ishguitar.png uses its base frames this way (agreed with the art thread)
   gwind:['pwind'], gswing:['punch'], gback:['pback'], graise:['kwind'], gsmash:['kick'],
