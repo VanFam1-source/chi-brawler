@@ -56,6 +56,7 @@ function onMsg(conn, m){
     else if (!m.on) s.locked = false;
     return lobbyChanged();
   }
+  if (m.t === 'stage' && mode === 'lobby') return chooseStage(+m.k);
   if (m.t === 'start' && canStart()) return startCouch();
   if (m.t === 'again' && mode === 'champ' && modeT > 60) return startCouch(true);
   if (m.t === 'lobby' && (mode === 'champ' || mode === 'lobby')) return backToLobby();
@@ -75,7 +76,8 @@ function join(conn, token){
   if (s.conn && s.conn !== conn) try { s.conn.close(); } catch (e) {}
   s.conn = conn; s.connected = true; s.pad = { mx:0, my:0 }; s.seen = Date.now();
   const f = fighterOf(n); if (f && f.hp > 0 && mode !== 'lobby') f.isPlayer = true; // back in control of his fighter
-  send(s, { t:'seat', seat:n, color:COUCH.SEAT_COLORS[n], fighters:FIGHTERS.map(d => ({ name:d.name, tag:d.tag, color:d.top, special:d.special })) });
+  send(s, { t:'seat', seat:n, color:COUCH.SEAT_COLORS[n], fighters:FIGHTERS.map(d => ({ name:d.name, tag:d.tag, color:d.top, special:d.special })),
+    cols:rosterCols(), stages:STAGES.map(st => ({ name:st.name, img:st.img || '', tint:st.tint })) });
   FX.sfx('ready'); lobbyChanged();
 }
 function onClose(conn){
@@ -91,11 +93,23 @@ function onClose(conn){
 setInterval(() => { const now = Date.now(); room.seats.forEach(s => { if (s.connected && now - (s.seen || now) > 6000){ const c = s.conn; onClose(c); try { c.close(); } catch (e) {} } }); }, 1000);
 
 // ---------- lobby ----------
+// the stage for the next fight, shared by everyone: any phone (or Left / Right here) changes it, the last change wins.
+// -1 = RANDOM. Nobody touched it yet: the first fight is at Lou's and random after that, as before.
+let stageTouched = false; stagePick = 0;
+function chooseStage(k){ if (!Number.isInteger(k)) return; const n = STAGES.length + 1; stagePick = ((k + 1) % n + n) % n - 1; stageTouched = true; sfx('select'); lobbyChanged(); }
+function drawStage(){
+  const st = STAGES[stagePick], c = $('stagePic'), g = c.getContext('2d');
+  $('stageName').textContent = st ? st.name : 'RANDOM';
+  g.imageSmoothingEnabled = false; g.fillStyle = '#4a2a78'; g.fillRect(0, 0, c.width, c.height);
+  if (st){ const a = stageArt[stagePick]; g.drawImage(a.painted || a.near, 90, 0, 300, 112, 0, 0, c.width, c.height);
+    if (st.img && !a.painted) setTimeout(() => { if (mode === 'lobby') drawStage(); }, 400); } // its picture is still loading
+  else drawText(g, '?', c.width / 2 - 9, 13, '#ffd447', 6);
+}
 function humansReady(){ return room.seats.filter(s => s.connected); }
 function canStart(){ const c = humansReady(); return mode === 'lobby' && c.length > 0 && c.every(s => s.locked); }
 function lobbyChanged(){
   const used = room.seats.map((s, n) => s.connected && s.locked ? s.k : -1);
-  room.seats.forEach((s, n) => send(s, { t:'lobby', mode, k:s.k, locked:!!s.locked, taken:used.filter((k, i) => k >= 0 && i !== n), canStart:canStart(), players:humansReady().length }));
+  room.seats.forEach((s, n) => send(s, { t:'lobby', mode, k:s.k, locked:!!s.locked, taken:used.filter((k, i) => k >= 0 && i !== n), canStart:canStart(), stage:stagePick, players:humansReady().length }));
   drawLobby();
 }
 function drawLobby(){
@@ -120,6 +134,7 @@ function drawLobby(){
   $('seats').innerHTML = cards.join('');
   const c = humansReady();
   $('hint').textContent = !c.length ? 'WAITING FOR PHONES' : canStart() ? 'EVERYONE\'S READY: PRESS START ON ANY PHONE (OR ENTER HERE)' : 'LOCK IN YOUR FIGHTER ON YOUR PHONE';
+  drawStage();
   $('diff').textContent = 'CPU FIGHTERS: ' + ['EASY', 'NORMAL', 'HARD'][diff] + '  (UP / DOWN KEYS)';
 }
 
@@ -135,7 +150,8 @@ function startCouch(rematch){
   for (let i = free.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
   for (const i of free) if (seats.length < Math.min(FIGHT_N, FIGHTERS.length, SPAWNS.length)) seats.push({ k:i, human:false, owner:-1 });
   room.probes = [];
-  startRun(null, false); // first fight of the night is at Lou's, then a random stage (same as the normal game)
+  startRun(stageFor(), false);
+  if (!stageTouched) stagePick = -1; // first fight of the night is at Lou's, then random until somebody picks a stage
   broadcast({ t:'fight' }); drawLobby();
 }
 function backToLobby(){ mode = 'lobby'; modeT = 0; seats = null; fighters = []; room.seats.forEach(s => { s.locked = false; }); FX.song(MENU_SONG); lobbyChanged(); }
@@ -223,6 +239,7 @@ addEventListener('keydown', e => {
   if (mode === 'lobby'){
     if (e.code === 'Enter' && canStart()) startCouch();
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown'){ setDiff((diff + (e.code === 'ArrowUp' ? 2 : 1)) % 3); sfx('select'); drawLobby(); }
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') chooseStage(stagePick + (e.code === 'ArrowLeft' ? -1 : 1));
   } else if (mode === 'champ'){
     if (e.code === 'Enter' && modeT > 60) startCouch(true);
     if (e.code === 'Escape') backToLobby();

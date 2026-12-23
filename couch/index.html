@@ -27,6 +27,9 @@
   .sub{font:bold min(1.5vw,17px) monospace;color:#bbb}
   .sub.rdy{color:#4fe07a}
   .dim{opacity:.45}
+  #stageRow{display:flex;gap:1.4vw;align-items:center;border:4px solid #3a2a50;border-radius:12px;background:rgba(20,12,34,.85);padding:1vh 1vw}
+  #stagePic{height:11vh;image-rendering:pixelated;border-radius:6px}
+  #stageName{font:bold min(2.4vw,30px) monospace}
   #hint{font:bold min(2vw,24px) monospace;text-align:center;color:#ffd447}
   #diff{font:min(1.4vw,15px) monospace;text-align:center;color:#9a8aa8}
   #status{font:bold min(1.6vw,18px) monospace;color:#ff8a6a;text-align:center;max-width:30vw}
@@ -53,6 +56,7 @@
   <div id="right">
     <div class="lbl" style="text-align:center">SCAN WITH YOUR PHONE CAMERA, OR OPEN THE LINK AND TYPE THE CODE</div>
     <div id="seats"></div>
+    <div id="stageRow"><canvas id="stagePic" width="150" height="56"></canvas><div><div class="lbl">STAGE</div><div id="stageName"></div><div class="sub">CHANGE IT ON ANY PHONE, OR LEFT / RIGHT HERE</div></div></div>
     <div id="hint"></div>
     <div id="menuLink" style="text-align:center;font:bold min(1.5vw,16px) monospace;color:#bfe0ff;cursor:pointer">X OR ESC: MAIN MENU</div>
     <div id="diff"></div>
@@ -68,6 +72,7 @@
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
 <script src="js/render.js"></script>
+<script src="js/select.js"></script>
 <script src="js/controls.js"></script>
 <script src="js/main.js"></script>
 <script src="couch/vendor/peerjs.min.js"></script>

@@ -362,6 +362,7 @@ function render(){
   ctx.fillStyle = '#0b0714'; ctx.fillRect(0, 0, W, H);
   if (mode === 'title') return renderTitle();
   if (mode === 'select') return renderSelect();
+  if (mode === 'stage') return renderStage();
   // shake: mostly sideways, kicked in the direction of the last hit, then jitter
   const sh = shake ? [Math.round(rand(-shake, shake) * 0.7 + shakeDir * shake * 0.5), Math.round(rand(-shake, shake) * 0.45)] : [0, 0];
   ctx.translate(sh[0], sh[1]);
@@ -476,7 +477,7 @@ function renderOverlay(){
     ctx.fillStyle = 'rgba(10,4,20,.45)'; ctx.fillRect(0, 30, W, 70);
     text(rush ? 'STREETS CLEARED!' : 'WINNER TAKES ALL!', W / 2, 38, gt % 10 < 5 ? '#ffd447' : '#fff', 4, 'center');
     text(player.def.name + ' RULES CHICAGO', W / 2, 66, '#fff', 1, 'center');
-    if (modeT > 60) endButtons(80, 22, 'PLAY AGAIN', () => startRun(null, rush));
+    if (modeT > 60) endButtons(80, 22, 'PLAY AGAIN', playAgain);
   }
   if (paused){
     ctx.fillStyle = 'rgba(10,4,20,.75)'; ctx.fillRect(0, 0, W, H);
@@ -551,7 +552,6 @@ function renderTitle(){
 function titleFrame(x, y, w, h){ ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
   ctx.fillRect(x - 2, y - 2, w + 4, 1); ctx.fillRect(x - 2, y + h + 1, w + 4, 1); ctx.fillRect(x - 2, y - 2, 1, h + 4); ctx.fillRect(x + w + 1, y - 2, 1, h + 4); }
 const CARD_W = 66, CARD_H = 92;
-const selectCols = () => FIGHTERS.length > 7 ? Math.ceil(FIGHTERS.length / 2) : FIGHTERS.length;
 // champion crown (won a brawl / cleared Goon Rush with this fighter on this device); Brandon picked a crown over the old '*'
 const CROWN = ['1.1.1', '11111', '11111', '22222'];
 function drawCrown(x, y){
@@ -562,12 +562,13 @@ function drawCrown(x, y){
 function renderSelect(){
   band(ctx, 0, H, ['#120a22','#160c2a','#1a0e32','#1e1038'], W);
   text('CHOOSE YOUR FIGHTER', W / 2, 6, '#fff', 2, 'center');
-  // up to seven fighters: one row of tall cards. More: two rows of head-and-shoulders cards (selectCols() per row).
-  const n = FIGHTERS.length, cols = selectCols(), rows = Math.ceil(n / cols), grid = rows > 1, gap = grid ? 4 : n > 4 ? 5 : 8;
-  const CW = Math.min(CARD_W, Math.floor((W - 10 - gap * (cols - 1)) / cols)), CH = grid ? Math.floor((CARD_H + 4 - gap * (rows - 1)) / rows) : CARD_H;
-  const total = CW * cols + gap * (cols - 1), x0 = Math.round((W - total) / 2), y0 = grid ? 20 : 22;
-  FIGHTERS.forEach((d, k) => {
-    const x = x0 + (k % cols) * (CW + gap), y = y0 + Math.floor(k / cols) * (CH + gap), sel = k === pick;
+  // up to seven fighters: one row of tall cards. More: two rows of head-and-shoulders cards, a couple per column,
+  // and past 14 a second page (js/select.js decides who stands where).
+  const n = FIGHTERS.length, grid = n > 7, r = grid ? roster() : { cols:FIGHTERS.map((_, k) => [k]), per:n, pages:1, page:0 }, cols = grid ? ROSTER_MAX : n, gap = grid ? 4 : n > 4 ? 5 : 8;
+  const CW = Math.min(CARD_W, Math.floor((W - 10 - gap * (cols - 1)) / cols)), CH = grid ? Math.floor((CARD_H + 4 - gap) / 2) : CARD_H;
+  const total = CW * cols + gap * (cols - 1), x0 = Math.round((W - total) / 2), y0 = grid ? 20 : 22, step_ = CW + gap;
+  const card = (k, x, y) => {
+    const d = FIGHTERS[k], sel = k === pick;
     ctx.fillStyle = sel ? (grid ? '#ffd447' : d.top) : '#241838'; ctx.fillRect(x - 2, y - 2, CW + 4, CH + 4);
     ctx.fillStyle = sel ? shade(d.top, 0.35) : '#2c2040'; ctx.fillRect(x, y, CW, CH);
     for (let yy = y + 4; yy < y + CH; yy += 6){ ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(x, yy, CW, 2); }
@@ -580,8 +581,21 @@ function renderSelect(){
     ctx.restore();
     text(d.name, x + CW / 2, y + 4, sel ? '#ffd447' : '#ccc', 1, 'center');
     if (localStorage.getItem('cb_champ_' + d.id)) drawCrown(x + CW - (grid ? 6 : 10), y + (grid ? CH - 6 : 3));
-    uiButtons.push({ x, y, w:CW, h:CH, fn:() => { if (pick === k && modeT > 20) startRun(); else { pick = k; } } });
-  });
+    uiButtons.push({ x, y, w:CW, h:CH, fn:() => { if (pick === k && modeT > 20) goStage(false); else { pick = k; } } });
+  };
+  const drawPage = (pg, off) => r.cols.slice(pg * r.per, (pg + 1) * r.per).forEach((c, q) => c.forEach((k, row) => card(k, x0 + q * step_ + off, y0 + row * (CH + gap))));
+  if (r.pages === 1) drawPage(0, 0);
+  else {
+    const k = slideOf(slide, r.page), span = r.per * step_, dir = slide.page > slide.from ? 1 : -1, next = (r.page + 1) % r.pages;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, y0 - 2, span, CARD_H + 8); ctx.clip();
+    if (k > 0) { drawPage(slide.from, Math.round((k - 1) * span) * dir); uiButtons = []; } // cards sliding away can't be tapped
+    drawPage(r.page, Math.round(k * span) * dir); ctx.restore();
+    const more = r.cols.slice(next * r.per, (next + 1) * r.per).flat(), w = FIGHTERS[more[Math.floor(gt / 50) % more.length]], art = ARTIMG[w.id];
+    moreTile(x0 + span, y0, CW, CH * 2 + gap, r.cols.slice((r.page + 1) * r.per).flat().length, next === 0, r.pages, r.page, nextFighters, () => {
+      const fr = art && (art.frames.stance || art.frames.idle); if (!fr) return; const [sx, sy, fw, fh, ax] = fr;
+      ctx.globalAlpha = 0.75; ctx.drawImage(art.img, sx, sy, fw, fh, Math.round(x0 + span + CW / 2 - ax), y0 + 25, fw, fh); ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(18,48,74,.35)'; ctx.fillRect(x0 + span, y0, CW, CH * 2 + gap); ctx.fillStyle = 'rgba(18,48,74,.9)'; ctx.fillRect(x0 + span, y0 + CH * 2 + gap - 25, CW, 25); });
+  }
   const d = FIGHTERS[pick], iy = y0 + CARD_H + 8;
   text(d.name + ' - ' + d.tag, x0, iy, d.top === '#1c1c2a' ? '#fff' : shade(d.top, 1.5), 1);
   text(d.desc, x0, iy + 8, '#ccc', 1);
@@ -591,12 +605,12 @@ function renderSelect(){
   button(W - 84, 4, 80, 12, 'LEVEL: ' + DIFFS[diff].name, ['#3f8f45', '#b07a1a', '#c8323a'][diff], () => setDiff((diff + 1) % 3));
   if (!('ontouchstart' in window) && n <= 4) text('UP/DOWN', W - 44, 19, '#8a7aa8', 1, 'center');
   ['POW','SPD','HP','REACH'].forEach((s, k) => { const bx = x0 + (k > 1 ? 50 : 0), by = iy + 26 + (k % 2) * 8, lw = k > 1 ? 22 : 15; text(s, bx, by, '#aaa'); for (let j = 0; j < 5; j++){ ctx.fillStyle = j < (d.stats[k] || 0) ? '#ffd447' : '#3a2a50'; ctx.fillRect(bx + lw + j * 6, by, 5, 5); } });
-  button(x0 + total - 80, iy + 26, 80, 22, 'BRAWL!', '#c8323a', () => startRun());
-  button(x0 + total - 166, iy + 26, 80, 22, 'GOON RUSH', '#7a3ab0', () => startRun(null, true));
+  button(x0 + total - 80, iy + 26, 80, 22, 'BRAWL!', '#c8323a', () => goStage(false));
+  button(x0 + total - 166, iy + 26, 80, 22, 'GOON RUSH', '#7a3ab0', () => goStage(true));
   if (localStorage.getItem('cb_rush_' + d.id)) drawCrown(x0 + total - 96, iy + 27);
   // keyboard flow (PC): after Z locks the friend in, a blinking frame marks the chosen mode
   if (selLocked){ const bx = selMode ? x0 + total - 166 : x0 + total - 80; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
     ctx.fillRect(bx - 2, iy + 24, 84, 1); ctx.fillRect(bx - 2, iy + 48, 84, 1); ctx.fillRect(bx - 2, iy + 24, 1, 25); ctx.fillRect(bx + 81, iy + 24, 1, 25);
     text(d.name + ' LOCKED IN', x0 + total, iy, '#ffd447', 1, 'right'); }
-  if (!('ontouchstart' in window)) text(selLocked ? (n > 7 ? 'L/R: MODE  U/D: LEVEL  Z: FIGHT  X: BACK' : 'ARROWS: MODE  Z: FIGHT  X: BACK') : 'ARROWS: PICK  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
+  if (!('ontouchstart' in window)) text(selLocked ? (n > 7 ? 'L/R: MODE  U/D: LEVEL  Z: STAGES  X: BACK' : 'ARROWS: MODE  Z: STAGES  X: BACK') : 'ARROWS: PICK  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
 }

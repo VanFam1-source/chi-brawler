@@ -72,23 +72,24 @@ function menuKey(code){
     else if (code === 'Enter' || code === 'Space' || code === 'KeyZ' || code === 'KeyJ'){ sfx('select'); titleItems()[titleSel].go(); }
     return;
   }
+  if (mode === 'stage') return stageKey(code);
   if (mode === 'select'){
     // keyboard (PC): pick a friend, Z locks him in, then pick the mode; X steps back (Brandon's ask)
     const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
     const ok = code === 'KeyZ' || code === 'Enter' || code === 'Space' || code === 'KeyJ', back = code === 'KeyX' || code === 'KeyK' || code === 'Escape' || code === 'Backspace';
     if (!selLocked){
-      if (left) { pick = (pick + FIGHTERS.length - 1) % FIGHTERS.length; sfx('select'); }
-      if (right) { pick = (pick + 1) % FIGHTERS.length; sfx('select'); }
+      if (left) moveFighter(-1, 0);
+      if (right) moveFighter(1, 0);
       if (ok && modeT > 10) { selLocked = true; selMode = 0; FX.sfx('lock'); }
       if (back) { mode = 'title'; modeT = 0; titleOpen = false; }
     } else {
       if (left || right) { selMode = 1 - selMode; sfx('select'); }
-      if (ok) { selLocked = false; startRun(null, selMode === 1); }
+      if (ok) { goStage(selMode === 1, true); sfx('select'); return; }
       if (back) { selLocked = false; sfx('select'); }
     }
     // up/down: with two rows of fighters it changes row while picking; otherwise (or once locked in) it sets the difficulty
-    const up = code === 'ArrowUp' || code === 'KeyW', down = code === 'ArrowDown' || code === 'KeyS', cols = selectCols();
-    if ((up || down) && !selLocked && FIGHTERS.length > cols) { const q = pick + (pick < cols ? cols : -cols); pick = Math.min(q, FIGHTERS.length - 1); sfx('select'); }
+    const up = code === 'ArrowUp' || code === 'KeyW', down = code === 'ArrowDown' || code === 'KeyS';
+    if ((up || down) && !selLocked && FIGHTERS.length > 7) moveFighter(0, 1);
     else if (up) { setDiff((diff + 2) % 3); sfx('select'); }
     else if (down) { setDiff((diff + 1) % 3); sfx('select'); }
   } else if ((mode === 'over' || mode === 'champ') && !paused){
@@ -99,7 +100,7 @@ function menuKey(code){
     else if (code === 'ArrowDown' || code === 'KeyS'){ endSel = 3; sfx('select'); }
     else if ((code === 'ArrowUp' || code === 'KeyW') && endSel === 3){ endSel = 2; sfx('select'); }
     else if ((code === 'Enter' || code === 'KeyZ' || code === 'Space' || code === 'KeyJ') && ready){ const go = endSel || 0; endSel = null;
-      if (go === 3) goQuit(); else if (go === 2) goMenu(); else if (go === 1) goSelect(); else if (mode === 'over') startFight(); else startRun(null, rush); }
+      if (go === 3) goQuit(); else if (go === 2) goMenu(); else if (go === 1) goSelect(); else if (mode === 'over') startFight(); else playAgain(); }
     else if (code === 'KeyX' && modeT > 30){ endSel = null; goSelect(); }
   }
 }

@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const { PeerServer } = require('peer');
 const http = require('http'), fs = require('fs'), path = require('path');
 
-const ROOT = path.join(__dirname, '..'), PHONES = +(process.argv[2] || 4), PORT_BROKER = 9123;
+const ROOT = path.join(__dirname, '..'), PHONES = +(process.argv[2] || 4), CROWD = +(process.argv[3] || 0), PORT_BROKER = 9123 + CROWD * 10 + PHONES; // a second number = pretend the roster is that big
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function serve(dir){ return new Promise(res => { const types = { '.html':'text/html', '.js':'text/javascript', '.png':'image/png', '.json':'application/json' };
   const srv = http.createServer((req, rsp) => { const f = path.join(dir, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -25,7 +25,7 @@ async function until(page, fn, arg, ms = 15000){ const t0 = Date.now(); while (D
   const q = `broker=127.0.0.1:${PORT_BROKER}`;
   const tvB = await chromium.launch({ args }); const tv = await (await tvB.newContext({ viewport:{ width:1280, height:720 } })).newPage();
   const errors = []; tv.on('pageerror', e => errors.push('TV: ' + e.message));
-  await tv.goto(`${base}/couch/?${q}&room=TEST`);
+  await tv.goto(`${base}/couch/?${q}&room=TEST&crowd=${CROWD}`);
   ok(await until(tv, () => window.__couch.room.status === 'open'), 'TV opened room TEST on the broker');
   await tv.screenshot({ path:'/tmp/couch-lobby-empty.png' });
 
@@ -57,6 +57,17 @@ async function until(page, fn, arg, ms = 15000){ const t0 = Date.now(); while (D
   if (PHONES >= 2){ await phones[1].p.evaluate(() => { window.__pad.send({ t:'lock', on:false }); window.__pad.send({ t:'pick', k:0 }); window.__pad.send({ t:'lock', on:true }); }); await sleep(300);
     ok(await tv.evaluate(() => !window.__couch.room.seats[1].locked), 'two phones can\'t lock the same fighter');
     await phones[1].p.evaluate(() => { window.__pad.send({ t:'pick', k:1 }); window.__pad.send({ t:'lock', on:true }); }); }
+  // a roster too big for one page: the phone gets a MORE button that turns the page
+  if (CROWD > 14){ const p = phones[0].p; await p.evaluate(() => window.__pad.send({ t:'lock', on:false })); await until(p, () => !!document.querySelector('#names .more')); await p.screenshot({ path:'/tmp/couch-phone-more.png' });
+    const names = () => p.evaluate(() => [...document.querySelectorAll('#names button')].map(b => b.textContent).join()); const before = await names(); await p.tap('#names .more'); await sleep(300);
+    ok(before !== await names() && await p.evaluate(() => !!document.querySelector('#names button.on')), 'MORE on the phone shows the next fighters'); await p.screenshot({ path:'/tmp/couch-phone-more2.png' });
+    await p.evaluate(() => { window.__pad.send({ t:'pick', k:0 }); window.__pad.send({ t:'lock', on:true }); }); }
+  // the stage: starts on Lou's; a locked-in phone changes it for everyone
+  await until(phones[0].p, () => document.getElementById('stage').style.display === 'flex');
+  ok(await tv.evaluate(() => stagePick) === 0, 'stage starts on Lou\'s'); await phones[0].p.tap('#stNext'); await phones[0].p.tap('#stNext');
+  const stage = await tv.evaluate(() => new Promise(r => setTimeout(() => r([stagePick, document.getElementById('stageName').textContent]), 300)));
+  ok(stage[0] === 2, 'phone 1 changed the stage to ' + stage[1]);
+  if (PHONES >= 2) ok(await until(phones[1].p, n => document.getElementById('stName').textContent === n, stage[1]), 'the other phones show it too');
   ok(await until(phones[0].p, () => !document.getElementById('startBtn').disabled), 'START lights up once everyone is locked in');
   await tv.screenshot({ path:'/tmp/couch-lobby-full.png' });
   await phones[0].p.screenshot({ path:'/tmp/couch-phone-pick.png' });
@@ -64,6 +75,7 @@ async function until(page, fn, arg, ms = 15000){ const t0 = Date.now(); while (D
   ok(await until(tv, () => window.__couch.mode === 'fight'), 'fight starts on the TV');
   const roster = await tv.evaluate(() => window.__couch.fighters.map((f, i) => ({ name:f.def.name, human:f.isPlayer, owner:window.__couch.seats[i].owner })));
   console.log('       roster: ' + roster.map(r => r.name + (r.human ? '(P' + (r.owner + 1) + ')' : '(CPU)')).join(', '));
+  ok(await tv.evaluate(() => stageIdx) === stage[0], 'the fight is on that stage');
   ok(roster.length === 4 && roster.filter(r => r.human).length === PHONES, `${PHONES} humans + ${4 - PHONES} CPUs`);
   ok(await until(phones[0].p, () => document.getElementById('padv').classList.contains('on')), 'phones switch to the controller pad');
 
