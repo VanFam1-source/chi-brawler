@@ -8,8 +8,8 @@ function poseOf(f){
     case 'idle': if (unseen(f)) return ['sneak', 1]; return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
     case 'walk': return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
     case 'attack': { const mv = f.mv, ph = f.t <= mv.su ? 0 : f.t <= mv.su + mv.ac ? 1 : 2; if (!ph && mv.wind2 && f.t > (mv.wind2At || mv.su / 2)) return [mv.wind2, 1]; if (mv.flipBack && ph === 2 && Math.abs((f.t - mv.su - mv.ac) / 14 - 0.5) < 0.22) return ['flash2', 1]; return mv.poseFn ? mv.poseFn(f, ph) : [mv.poses[ph === 2 && mv.poses[3] && f.t > mv.su + mv.ac + mv.rc * 0.6 ? 3 : ph], 1]; } // an optional 4th pose = the last part of the follow-through; wind2 = the second half of the wind-up; flash2 = upside down in Lacey's backflip
-    case 'jump': return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
-    case 'land': return ['land', 1];
+    case 'jump': if (f.airAtk && f.airAtk.mv) return [airPose(f.airAtk), 1]; return [f.airAtk && !f.airAtk.done && f.airAtk.t < 26 ? f.airAtk.pose : 'jump', 1];
+    case 'land': return [f.landPose || 'land', 1];
     case 'dash': return [f.def.flipDash ? (sideDash(f) ? (Math.abs(f.t / f.def.dash[1] - 0.5) < 0.2 ? 'cart2' : 'cart1') : 'tuck') : 'dash', 1];
     case 'hurt': return [f.hurtHeavy ? 'hurt2' : 'hurt', 1];
     case 'fall': return [f.vz > 0 || Math.abs(f.vx) > 1.5 ? 'fallup' : 'fall', 1];
@@ -25,6 +25,11 @@ function poseOf(f){
     case 'splat': return ['splat', 1];
   }
   return ['idle0', 1];
+}
+// a jump attack of his own: wind-up, then the hit frame (a fast one steps through several), held till he lands
+function airPose(a){
+  const mv = a.mv, n = a.t - mv.su - 1; if (n < 0) return mv.poses[0];
+  return mv.poses[1 + (mv.multi ? Math.min(mv.poses.length - 3, Math.floor(n / mv.multi)) : 0)];
 }
 // Lacey's flips: how far round she is (0..1 of a turn, forwards) and how high she hops while she spins; the picture only, no rules
 const sideDash = f => Math.abs(f.dashVy) > Math.abs(f.dashVx); // up or down the street: a cartwheel instead of a roll
