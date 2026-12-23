@@ -1,4 +1,4 @@
-"""Cut a Gemini 4x2 green-screen sprite sheet into game frames.
+"""Cut a Gemini 4x2 green-screen (or magenta-screen) sprite sheet into game frames.
 
 Usage: python3 tools/process_sheet.py SHEET.jpeg NAME TARGET_HEIGHT [SET] [REF_FRAME_INDEX]
 SET is base|move|act; REF_FRAME_INDEX is the upright frame whose height is scaled to TARGET_HEIGHT.
@@ -36,6 +36,11 @@ SETS = {
     'lift': ['liftscoop', 'liftup', 'lift0', 'lift1', 'lift2', 'lift3', 'lifthit', 'liftwin'],  # Hulk Brian with Andy overhead
     'ball': ['ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'ballopen', 'balldizzy', 'ballup'],  # Julio curled up and thrown
 }
+# Trent (five punches) and Lacey (kicks and flips): signature sheets
+SETS['tcombo'] = ['jab', 'cross', 'body', 'hook', 'upperw', 'upper', 'dash', 'dashatk']
+SETS['lcombo'] = ['lowk', 'round', 'kick2', 'tuck', 'axe', 'flash', 'dash', 'dashatk']
+SETS['twind'] = ['jabw', 'crossw', 'bodyw', 'hookw', 'upper2', 'dashw', 'taunt', 'victory2']  # wind-ups and extras
+SETS['lflip'] = ['lowkw', 'roundw', 'axew', 'flashw', 'flash2', 'cart1', 'cart2', 'sneak']
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
@@ -43,8 +48,13 @@ CENTER_ANCHOR = {'ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'balldizzy', 'li
 # frames where the top of the figure is arms/pizza, so anchor on the torso band instead
 BAND_ANCHOR = {'cheer': (0.3, 0.6), 'act1': (0.3, 0.6), 'act2': (0.3, 0.6), 'carry': (0.45, 0.7), 'throw': (0.35, 0.65), 'victory': (0.3, 0.6), 'grab': (0.2, 0.5)}
 
-def key_green(a):
+def key_bg(a, magenta):
     r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+    if magenta:  # sheets drawn on #FF00FF, for anyone who wears green (Trent's jacket)
+        lo = np.minimum(r, b)
+        bg = (lo > 110) & (lo > g * 1.6)
+        over = np.where(~bg & (lo > g), lo - g, 0)  # despill: take the pink out of the edge pixels that remain
+        return np.dstack([(r - over).astype(np.uint8), a[..., 1], (b - over).astype(np.uint8), np.where(bg, 0, 255).astype(np.uint8)])
     bg = (g > 120) & (g > r * 1.35) & (g > b * 1.35)
     out = np.dstack([a[..., :3], np.where(bg, 0, 255).astype(np.uint8)])
     # despill: pull green down on the edge pixels that remain
@@ -56,10 +66,11 @@ def main(path, name, target_h, set_name='base', ref=0):
     NAMES = SETS[set_name]
     im = Image.open(path).convert('RGB')
     W, H = im.size; cw, ch = W // 4, H // 2
+    c0 = np.array(im.crop((0, 0, 12, 12))).reshape(-1, 3).mean(0); magenta = c0[1] < c0[0] * 0.5 and c0[1] < c0[2] * 0.5
     cells = []
     for i in range(8):
         r, c = divmod(i, 4)
-        a = key_green(np.array(im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))))
+        a = key_bg(np.array(im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))), magenta)
         mask = a[..., 3] > 0
         # drop small blobs that touch the cell's side edges (a neighbour's pizza poking in)
         try:

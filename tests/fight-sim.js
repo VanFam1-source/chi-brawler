@@ -1,7 +1,7 @@
 // Fight simulator: plays many computer-only four-way brawls (all four friends are CPUs at the
 // same skill, nobody is singled out) with no browser, and reports how often each friend wins.
 // Target from Brandon's plan: every friend wins roughly 20-30% of the time.
-//   node tests/fight-sim.js [fights=1000] [stage=all|0..8] [--json] [--four] [--size 4|6]
+//   node tests/fight-sim.js [fights=1000] [stage=all|0..8] [--json] [--four] [--nowives] [--size 4|6]
 // The roster of six is the default; --four runs the old four friends only. --size sets how many fight at once.
 // With six on the roster and four per fight, each friend sits out a third of the fights, so the table also shows
 // wins per fight ENTERED; fair share there is 1 / size (25% in a four-way fight, 16.7% in a six-way fight).
@@ -21,7 +21,7 @@ function mulberry(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
 const scripts = SRC.map(([f, code]) => new vm.Script(code, { filename: f }));
 
 function oneFight(seed, rot, stage){
-  const ctx = vm.createContext({ console, CB_ROSTER4: !SIX, CB_WIVES: WIVES_ON }); ctx.window = ctx;
+  const ctx = vm.createContext({ console, CB_ROSTER4: !SIX, CB_NOWIVES: !WIVES_IN }); ctx.window = ctx;
   ctx.Math = Object.create(Math); ctx.Math.random = mulberry(seed);
   vm.runInContext('Math = globalThis.Math;', ctx);
   for (const s of scripts) s.runInContext(ctx);
@@ -44,14 +44,15 @@ function oneFight(seed, rot, stage){
 }
 
 const args = process.argv.slice(2);
-const SIX = !args.includes('--four'), WIVES_ON = args.includes('--wives'); // --wives: the six wives fight too
+const SIX = !args.includes('--four');
+const WIVES_IN = !args.includes('--nowives'); // --nowives leaves the six wives out
 const SIZE = args.includes('--size') ? +args[args.indexOf('--size') + 1] : 4;
 // --set "JS" runs a tuning tweak before every fight, e.g. --set "FIGHTERS.find(f => f.id === 'julio').hp = 120"
 const SET = args.includes('--set') ? args[args.indexOf('--set') + 1] : '';
 const N = +(args.find(a => /^\d+$/.test(a)) || 1000);
 const stArg = args.find(a => a.startsWith('stage='));
 const stages = stArg && stArg !== 'stage=all' ? [+stArg.split('=')[1]] : [0, 1, 2, 4];
-const ids = [...(() => { const ctx = vm.createContext({ console, CB_ROSTER4: !SIX, CB_WIVES: WIVES_ON }); ctx.window = ctx; for (const s of scripts) s.runInContext(ctx); return vm.runInContext('FIGHTERS.map(f => f.id)', ctx).slice(); })()]; // whoever is on the roster
+const ids = vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'art/frames.js'), 'utf8') + SRC[1][1] + SRC[2][1] + ';FIGHTERS.map(f => f.id)', { window:{}, CB_ROSTER4:!SIX, CB_NOWIVES:!WIVES_IN });
 const R = { entered: {}, wins: {}, firstOut: {}, dealt: {}, taken: {}, hpLeft: {}, draws: 0, secs: 0 };
 ids.forEach(i => { R.entered[i] = 0; R.wins[i] = 0; R.firstOut[i] = 0; R.dealt[i] = 0; R.taken[i] = 0; R.hpLeft[i] = 0; });
 const t0 = Date.now();
