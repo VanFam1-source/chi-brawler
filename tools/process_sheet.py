@@ -60,8 +60,8 @@ SETS['mdspin'] = ['cycw', 'cyc0', 'cyc1', 'cyc2', 'cyc3', 'cyckick', 'curtsy', '
 SETS['mdreact'] = ['hit2', 'dazed', 'x3', 'swept', 'x5', 'x6', 'knock', 'ko']  # her own idle3/intro/land come from mdturn
 SETS['mdturn'] = ['turn0', 'turn1', 'turn2', 'dash', 'jpunch', 'land', 'idle3', 'intro']
 # Bryn, all fists: her combo and flurry, then the ricochet and the dash
-SETS['brcombo'] = ['jab', 'cross', 'body', 'hook', 'flur0', 'flur1', 'flur2', 'flurend']
-SETS['brspec'] = ['coil', 'rocket', 'tuck', 'rhit', 'bland', 'dash', 'dashatk', 'hookw']
+SETS['brcombo'] = ['jab', 'cross', 'body', 'hookw', 'flur0', 'flur1', 'flur2', 'flurend']
+SETS['brspec'] = ['coil', 'rocket', 'tuck', 'rhit', 'bland', 'dash', 'dashatk', 'hook']
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash', 'scombo', 'super']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
