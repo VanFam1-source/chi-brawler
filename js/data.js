@@ -152,7 +152,7 @@ const DOG_FIGHTERS = [
 //   The moves and the special are Brandon's; the tag, the jumping attack and every number are Claude's guesses.
 const LINE_FIGHTERS = [
   { id:'sean', moveset:'brick', name:'SEAN', tag:'THE LINEMAN', desc:'THREE HUGE HOOKS. SHORT, HEAVY DASH. ALL IMPACT.',
-    special:'FOOTBALL TACKLE: OFF THE WALL, OFF THE CEILING', pow:1.05, spd:0.86, hp:206, hw:10, h:40, reachBonus:2, throwPow:1.3,
+    special:'FOOTBALL TACKLE: OFF THE WALL, OFF THE CEILING', pow:1.1, spd:0.86, hp:210, hw:10, h:40, reachBonus:2, throwPow:1.3,
     chain:['sHook','sHook2','sHook3'], dashAtk:'sRam', dash:[3.2, 9, 54],
     skin:'#f0c4a0', hair:'#2e2018', top:'#5b2d86', pants:'#1e1e24', shoes:'#141418', glove:'#f0c4a0', accent:'#ffc62a', style:'short',
     headR:5, torso:13, torsoW:12, armU:7, armL:7, armW:5, legU:7, legL:7, legW:6, stats:[5,1,4,3] },
@@ -274,7 +274,7 @@ const MOVES = {
   sHook3:{su:11, ac:6, rc:22, dmg:16, r0:0, r1:31, z0:6, z1:46, depth:13, kb:5.2, launch:3.2, down:1, heavy:1, ender:1, slam:1, poses:['upper0','upper1','upper1'], sfx:'heavy', lunge:1.1},
   sRam:{su:2, ac:8, rc:17, dmg:9, r0:0, r1:25, z0:6, z1:38, kb:3.4, launch:2.0, down:1, heavy:1, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
   // his special: the hit itself (pinTick in sim.js then sends the victim off the wall and the ceiling; daze = ticks he stays stunned on his feet)
-  tackle:{breaks:1, free:1, dmg:24, kb:4, launch:3, down:1, heavy:1, sfx:'tackle', sure:1, slam:1, daze:110},
+  tackle:{breaks:1, free:1, dmg:30, kb:4, launch:3, down:1, heavy:1, sfx:'tackle', sure:1, slam:1, daze:110},
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
   card:{free:1, dmg:7, kb:0.8, stun:22, sfx:'hit'},
   cardlow:{free:1, dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},

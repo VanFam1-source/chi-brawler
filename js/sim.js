@@ -203,9 +203,11 @@ function fetchTick(a, foes){
 // Sean is in state 'super' (f.sup = { ph, t, tgt }): set -> run -> leap -> after. Nothing touches him until the hit has landed.
 // The victim is in state 'pin' (t.pin): wall -> ceiling -> drop. The walls are the edges of the screen, so everyone sees the bounce.
 const inSuper = f => f.state === 'super' && f.sup.ph !== 'after';
+// he wants room to run: the nearest foe with some distance on him, or failing that the farthest one
+function tackleTarget(f){ const far = t => Math.abs(t.x - f.x), up = foesOf(f).filter(hittable).sort((p, q) => far(p) - far(q)); return up.find(t => far(t) >= 120) || up[up.length - 1] || pickAssistTarget(f, foesOf(f)); }
 function startTackle(f, w){
   if (f.held) dropHeld(f);
-  f.state = 'super'; f.sup = { ph:'set', t:0, w, tgt:pickAssistTarget(f, foesOf(f)) }; f.mv = null; f.vx = f.vy = 0; f.z = 0; f.vz = 0; f.buf.t = 0; f.invuln = 2;
+  f.state = 'super'; f.sup = { ph:'set', t:0, w, tgt:tackleTarget(f) }; f.mv = null; f.vx = f.vy = 0; f.z = 0; f.vz = 0; f.buf.t = 0; f.invuln = 2;
   FX.sfx('special'); FX.sfx('aim'); flashT = Math.max(flashT, 3); slowmo = Math.max(slowmo, 16);
   floaters.push({ x:f.x, y:f.y, z:f.def.h + 6, txt:'DOWN... SET...', t:-24, col:w.col });
 }
@@ -214,12 +216,12 @@ function superTick(f){
   const s = f.sup, w = s.w, T = ++s.t; f.buf.t = 0;
   if (s.ph === 'after'){ f.vx *= 0.86; f.vy = 0; if (s.hit && T < 12 && T % 2) dust(f.x + f.facing * 6, f.y, 2); if (T >= (s.hit ? 46 : 20)){ f.state = 'idle'; f.sup = null; } return; }
   f.invuln = 2;
-  if (!s.tgt || s.tgt.hp <= 0){ s.tgt = pickAssistTarget(f, foesOf(f)); if (!s.tgt) return endTackle(f); }
+  if (!s.tgt || s.tgt.hp <= 0){ s.tgt = tackleTarget(f); if (!s.tgt) return endTackle(f); }
   const t = s.tgt, dx = t.x - f.x, dy = t.y - f.y;
   if (s.ph === 'set'){
     f.vx = f.vy = 0; f.facing = Math.sign(dx) || f.facing;
     if (T > 20 && T % 4 === 0) dust(f.x - f.facing * 14, f.y, 1); // cleats digging in
-    if (T === w.set - 14){ FX.sfx('lock'); slowmo = Math.max(slowmo, 30); flashT = Math.max(flashT, 2); }
+    if (T === w.set - 14){ s.tgt = tackleTarget(f); FX.sfx('lock'); slowmo = Math.max(slowmo, 30); flashT = Math.max(flashT, 2); }
     if (T >= w.set){ s.ph = 'run'; s.t = 0; FX.sfx('hike'); FX.buzz(30); shake = Math.max(shake, 5); shakeDir = f.facing; dust(f.x - f.facing * 10, f.y, 14);
       floaters.push({ x:f.x, y:f.y, z:f.def.h + 10, txt:'HUT!', t:-6, col:'#ffffff' }); }
     return;
