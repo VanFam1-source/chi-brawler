@@ -26,8 +26,9 @@ function seeded(s){ return () => { s = (s * 16807) % 2147483647; return (s - 1) 
 // fightStart()       a fight (or rematch) just began
 // pausedChanged(p)   pause toggled
 // champion(key)      the player won; key is the save slot to mark
+// gauntDone()        a gauntlet run's result has been on screen for a moment
 // pad(f)             -> { mx, my } stick for a human-controlled fighter
 const FX = {
-  sfx(){}, buzz(){}, song(){}, fightStart(){}, pausedChanged(){}, champion(){},
+  sfx(){}, buzz(){}, song(){}, fightStart(){}, pausedChanged(){}, champion(){}, gauntDone(){},
   pad(){ return { mx:0, my:0 }; },
 };

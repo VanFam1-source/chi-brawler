@@ -10,8 +10,19 @@ The roster is sixteen: the six friends, their wives, Trent and Lacey, Juniper th
 
 Play it: https://chib.brandonvan.com on your phone, turned sideways.
 
-The title screen shows one START button over the fighters' feet; it fans out to SOLO (pick a friend, fight), COUCH and BETS. COUCH reads the device: a phone shows JOIN A GAME
+The title screen shows one START button over the fighters' feet; it fans out to SOLO (pick a friend, fight), GAUNTLET, COUCH and BETS. COUCH reads the device: a phone shows JOIN A GAME
 (become a controller), a laptop or TV shows HOST ON TV (`/couch/`). The other way is always right under it. Keyboard: arrows + Z/Enter.
+
+## Gauntlet
+
+One on one, and every 30 seconds another fighter joins. Knock out everyone on the street and the next one comes right away.
+Eight knock-outs is a full clear; each one gives back 10% health. One difficulty for everybody, so times compare.
+A clear goes on the FASTEST CLEAR board, a knock-out on LONGEST ALIVE (ten rows each). A time that makes the board asks for a
+name: tap the letters, type them, or steer with arrows + Enter.
+
+- Rules and numbers: `GAUNT`, `startGauntlet()`, `gauntTick()` in `js/sim.js`. Clock, name entry and boards: `js/gauntlet.js`.
+- The boards live in that browser's storage only. A shared board needs a small server; it plugs in as another `BOARD.store`.
+- `node tests/gauntlet-sim.js 10` measures how hard it is with scripted players; `node tests/gauntlet-test.js` plays it in a browser.
 
 ## Betting mode (`/bet/`), play money only
 

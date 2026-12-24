@@ -21,7 +21,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.click('#fullBtn'); await sleep(300); ok(!await full(pg), 'second click turns it off');
   await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('Enter'); await sleep(300);
   ok(await full(pg) && !await pg.evaluate(() => titleOpen), 'Up then Enter works, and does not also press START');
-  for (const [page, sel, keys, home] of [['couch', '#lobby', ['ArrowRight'], ['KeyX']], ['bet', '#betScr', ['ArrowRight', 'ArrowRight'], null]]){
+  for (const [page, sel, keys, home] of [['couch', '#lobby', ['ArrowRight', 'ArrowRight'], ['KeyX']], ['bet', '#betScr', ['ArrowRight', 'ArrowRight', 'ArrowRight'], null]]){
     console.log('title > ' + page); if (page === 'bet'){ pg = await open('/'); await pg.click('#fullBtn'); await sleep(300); }
     await pg.keyboard.press('Enter'); await sleep(300); for (const k of keys) await pg.keyboard.press(k); await pg.keyboard.press('Enter'); await sleep(1500);
     const f = pg.frames()[1]; ok(f && f.url().includes('/' + page + '/') && await f.isVisible(sel), page + ' opened');
