@@ -87,10 +87,10 @@ const POSES = {
 };
 
 // poses added after the code-drawn days, mapped onto the nearest code-drawn pose (used by stand-ins like Mike and Ish)
-const POSE_STANDIN = { intro:'idle0', dash:'land', hurt2:'hurt', fallup:'fall', dead:'down', dazed:'hurt', call:'idle1', grab:'land', carry:'victory',
+const POSE_STANDIN = { intro:'idle0', swept:'hurt', dash:'land', hurt2:'hurt', fallup:'fall', dead:'down', dazed:'hurt', call:'idle1', grab:'land', carry:'victory',
   carrywalk:'victory', toss:'throw1', tossed:'throw1', splat:'hurt', hug:'hook1', hugw:'hook0', suplex:'throw1', cross0:'jab0', dkick:'kick1', dgrab:'jab1',
   dlunge:'cross1', elbow:'jab1', haymw:'hook0', haym:'hook1', headbutt:'jab1', lowk:'kick1', kick2:'kick1', sigw:'hook0', sig:'hook1', body:'cross1', axe:'kick1', flash:'kick1',
-  jabw:'jab0', bodyw:'jab0', upper2:'upper1', dlungew:'jab0', win2:'victory', lowkw:'kick0', roundw:'kick0', axew:'kick0', flashw:'kick0', flash2:'kick1', cart1:'tuck', cart2:'tuck', sneak:'idle1', burstw:'land', burst:'cross1', burst2:'cross1', burst3:'jab0', set0:'land', set1:'land', burst0:'walk0', sprint0:'walk0', sprint1:'walk2', leap:'jump', tackle:'jpunch', roar:'victory', shake0:'hook0', shake1:'hook1', jabq:'jab1', crossq:'cross1', guard:'jab0' };
+  jabw:'jab0', bodyw:'jab0', upper2:'upper1', dlungew:'jab0', win2:'victory', turn0:'spin0', turn1:'spin1', turn2:'spin0', cyc0:'spin0', cyc1:'spin1', cyc2:'spin0', cyc3:'spin1', cycw:'upper0', cyckick:'kick1', curtsy:'getup', lowkw:'kick0', roundw:'kick0', axew:'kick0', flashw:'kick0', flash2:'kick1', cart1:'tuck', cart2:'tuck', sneak:'idle1', burstw:'land', burst:'cross1', burst2:'cross1', burst3:'jab0', set0:'land', set1:'land', burst0:'walk0', sprint0:'walk0', sprint1:'walk2', leap:'jump', tackle:'jpunch', roar:'victory', shake0:'hook0', shake1:'hook1', jabq:'jab1', crossq:'cross1', guard:'jab0' };
 // ---------- sprite builder ----------
 const SPR = 72, OX = 36, OY = 64;
 const spriteCache = new Map();
@@ -229,7 +229,7 @@ const ARTPOSE = {
   idle0:['stance'], idle1:['stance2'], walk0:['stance'], walk1:['pback'], walk2:['stance2'], walk3:['kland'],
   jab0:['pwind'], jab1:['punch'], cross1:['punch'], hook0:['pwind'], hook1:['punch'],
   kick0:['kwind'], kick1:['kick'], jump:['kwind'], jkick:['kick'], jpunch:['punch'],
-  hurt:['stance', -0.22], hurt2:['stance', -0.3], fall:['stance', -0.7], fallup:['stance', -0.7], down:['stance', -Math.PI / 2], dead:['stance', -Math.PI / 2], intro:['stance'], getup:['kland', -0.25, 2], land:['kland'],
+  hurt:['stance', -0.22], swept:['stance', -0.22], hurt2:['stance', -0.3], fall:['stance', -0.7], fallup:['stance', -0.7], down:['stance', -Math.PI / 2], dead:['stance', -Math.PI / 2], intro:['stance'], getup:['kland', -0.25, 2], land:['kland'],
   victory:['pback'], upper0:['pwind'], upper1:['punch', -0.9], spin0:['kick'], spin1:['kick'],
   dash:['kland', 0.22], dkick:['flykick'], dgrab:['punch'], cross0:['pwind'],
   lowk:['kick', 0.2, 2], kick2:['kick', -0.25], elbow:['punch'], haymw:['pwind', -0.2], haym:['punch', 0.12], headbutt:['punch', 0.3], hugw:['pwind'], hug:['carry'], suplex:['throw', -0.5], dlunge:['punch', 0.2],
@@ -241,6 +241,7 @@ const ARTPOSE = {
   lowkw:['kwind'], roundw:['kwind'], axew:['kwind'], flashw:['kwind', -0.3], flash2:['kick', -1.2], cart1:['kneel'], cart2:['kneel'], sneak:['stance2'],
   body:['punch', 0.22, 3], tuck:['kneel'], axe:['kick', 0.25], flash:['kick', -0.7], // Trent's body shot, Lacey's flips, until their signature sheets are in
   shake0:['shake0'], shake1:['shake1'], snarl0:['snarl'], snarl1:['snarl2'], rwalk0:['rwalk1'], rwalk1:['rwalk2'], rwalk2:['rwalk3'], rwalk3:['rwalk4'], // Juniper, bristling
+  turn0:['kwind'], turn1:['kick'], turn2:['kland'], cycw:['kwind'], cyc0:['kick'], cyc1:['stance2'], cyc2:['kwind'], cyc3:['kland'], cyckick:['kick'], curtsy:['kland', 0, 2], // Madi, until her dance sheets are in
   set0:['kneel'], set1:['kneel'], burst0:['dash'], sprint0:['walk1', 0.25], sprint1:['walk3', 0.25], leap:['flykick'], tackle:['flykick'], roar:['victory'], // Sean's tackle
   ja1:['kwind'], ja2:['flykick'], ja3:['kneel'], // jump attacks: only where the ja frames are missing (Hulk Brian, Ish with the guitar)
   sigw:['pwind', -0.1], sig:['punch', 0.12], // the wives' own finishers, until a wife's signature sheet is in
@@ -253,7 +254,7 @@ const ARTPOSE = {
 // richer frames from the move/act sheets; used when a fighter's art has them
 const ARTPOSE_HI = {
   walk0:['walk1'], walk1:['walk2'], walk2:['walk3'], walk3:['walk4'],
-  hurt:['hit'], dazed:['hit'], fall:['fallb'], down:['lie'], getup:['kneel'], hurt2:['hit'], fallup:['fallb'], dead:['lie'],
+  swept:['swept'], hurt:['hit'], dazed:['hit'], fall:['fallb'], down:['lie'], getup:['kneel'], hurt2:['hit'], fallup:['fallb'], dead:['lie'],
   // final-quality frames (Julio first, 2026-12-18); a fighter without them falls back to the line above or ARTPOSE
   jab1:['jab'], cross1:['cross'], hook0:['hookw'], hook1:['hook'], upper0:['upperw'], upper1:['upper'], spin0:['spin1'], spin1:['spin2'],
   // TRIAL combo + dash frames (asked of the art thread 2026-12-18; until they exist the lines above are used)
@@ -264,6 +265,7 @@ const ARTPOSE_HI = {
   burstw:['burstw'], burst:['burst'], burst2:['burst2'], burst3:['burst3'], jabq:['jabq'], crossq:['crossq'], guard:['guard'],
   jabw:['jabw'], bodyw:['bodyw'], upper2:['upper2'], dlungew:['dashw'], win2:['victory2'],
   lowkw:['lowkw'], roundw:['roundw'], axew:['axew'], flashw:['flashw'], flash2:['flash2'], cart1:['cart1'], cart2:['cart2'], sneak:['sneak'],
+  turn0:['turn0'], turn1:['turn1'], turn2:['turn2'], cycw:['cycw'], cyc0:['cyc0'], cyc1:['cyc1'], cyc2:['cyc2'], cyc3:['cyc3'], cyckick:['cyckick'], curtsy:['curtsy'],
   longw:['longw'], long:['long'], sweepw:['sweepw'], sweep:['sweep'],
   jump:['air'], jkick:['flykick'], victory:['victory'], call:['phone'],
   set0:['set0'], set1:['set1'], burst0:['burst0'], sprint0:['sprint0'], sprint1:['sprint1'], leap:['leap'], tackle:['tackle'], roar:['roar'],
