@@ -103,7 +103,7 @@ function renderScene(){
     if (r >= 0 && s.reveal !== 'flash') black(1 - r / 30);
     if (s.clip && t >= 0 && t < wordsAt(s)) CLIPS[s.clip].draw(t);
     caption(s.say, clamp(Math.floor((t - wordsAt(s)) / TYPE) + 1, 0, s.say.length), s.art ? CAPTION_Y : 86, '#fcfcfc');
-    const f = strike(r); if (f > 0){ ctx.fillStyle = 'rgba(255,255,255,' + f + ')'; ctx.fillRect(0, 0, W, H); }
+    const f = s.reveal === 'flash' ? strike(r) : 0; if (f > 0){ ctx.fillStyle = 'rgba(255,255,255,' + f + ')'; ctx.fillRect(0, 0, W, H); }
     black((t - fadeAt(s)) / FADE);
     if (!scene.out && !(s.clip && t < wordsAt(s))) text('ontouchstart' in window ? 'TAP: SKIP' : 'ANY KEY: SKIP', W - 5, H - 9, '#5a5468', 1, 'right', null);
   }
