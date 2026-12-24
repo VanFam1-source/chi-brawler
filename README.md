@@ -11,7 +11,7 @@ The roster is eighteen: the six friends, their wives, Trent and Lacey, Juniper t
 Play it: https://chib.brandonvan.com on your phone, turned sideways.
 
 The title screen shows one START button over the fighters' feet; it fans out to SOLO, COUCH and BETS. SOLO opens the solo modes: BRAWL (you against three
-drawn at random), GAUNTLET, STORY (waves of goons, five of them; used to be called Goon Rush) and CALL YOUR SHOT. COUCH reads the device: a phone shows JOIN A GAME
+drawn at random), GAUNTLET, STORY (five levels of goons; used to be called Goon Rush) and CALL YOUR SHOT. COUCH reads the device: a phone shows JOIN A GAME
 (become a controller), a laptop or TV shows HOST ON TV (`/couch/`). The other way is always right under it. Keyboard: arrows + Z/Enter.
 
 ## Call your shot
@@ -26,6 +26,13 @@ STORY opens with a short scene ("It is the year 1999."), then the fighter select
 Scenes are lists of shots in `SCENES` (`js/story.js`); `playScene(id, done)` plays one anywhere, so scenes between levels are
 new entries, not new code. Look at one on its own with `/?scene=open`. Panel art is cut from two Gemini paintings of the same
 view (dark, and lit by the fires) with `tools/process_story.py`. `node tests/story-test.js` plays the opening in a browser.
+
+## Story levels and allies
+- Five levels in `WAVES` (`js/data.js`): who comes, how many at once (`most`), how sharp and healthy they are. The next goon walks in when one goes down.
+- `ALLIES`: at random moments one to three friends walk on, fight on the player's side, use their special once and leave. They can't hurt
+  the player or be knocked out, and their healing specials heal the player too. Never the player's own partner, never both halves of a couple.
+- Rules: `spawnWave()`, `streetTick()`, `sendAllies()`, `allyTick()` in `js/sim.js`.
+- `node tests/story-sim.js 10` measures how hard it is with a scripted player; `node tests/allies-test.js` checks all friends one by one.
 
 ## Gauntlet
 

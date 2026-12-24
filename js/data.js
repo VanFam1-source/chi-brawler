@@ -192,10 +192,29 @@ const GOONS = [
   Object.assign({}, FIGHTERS[0], { id:'goonparka', goon:1, chain:['a1','a2','gEnd'], dash:[3.6, 10, 120], poise:0, kbTaken:1, throwPow:1, name:'PARKA', pow:0.9, spd:0.9, hp:54, hw:8, h:37, reachBonus:1, top:'#5a6a3a', accent:'#c8c8a0' }),
   Object.assign({}, FIGHTERS[0], { id:'goonbiker', goon:1, chain:['a1','a2','gEnd'], dash:[4.4, 10, 80], poise:0, kbTaken:1, throwPow:1, name:'BIKER', pow:0.8, spd:1.3, hp:44, hw:7, h:36, reachBonus:2, top:'#2a2a2a', accent:'#ff3b3b' }),
   Object.assign({}, FIGHTERS[2], { id:'goonbruiser', goon:1, chain:['h1','hEnd'], grapple:0, dashAtk:'dKick', dash:[3.4, 10, 140], poise:0, kbTaken:1, throwPow:1, name:'BRUISER', pow:1.25, spd:0.72, hp:88, hw:10, h:39, reachBonus:3, top:'#8a8a8a', accent:'#c8323a' }),
-  Object.assign({}, FIGHTERS[2], { id:'goonboss', goon:1, chain:['h1','h2','hEnd'], grapple:0, dashAtk:'dKick', dash:[3.4, 10, 120], poise:0, kbTaken:1, throwPow:1, boss:1, name:'BIG TONY', pow:1.5, spd:0.7, hp:230, hw:12, h:42, reachBonus:5, top:'#c8a06a', accent:'#ffd447' }),
+  Object.assign({}, FIGHTERS[2], { id:'goonboss', goon:1, chain:['h1','h2','hEnd'], grapple:0, dashAtk:'dKick', dash:[3.4, 10, 120], poise:0, kbTaken:1, throwPow:1, boss:1, name:'IRON MIKE', pow:1.05, spd:0.7, hp:190, hw:12, h:42, reachBonus:5, top:'#c8a06a', accent:'#ffd447' }),
 ];
-const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['goonbruiser','goonpunk','goonparka'],
-  ['goonbiker','goonparka','goonbruiser','goonbiker'], ['goonbruiser','goonbruiser','goonparka','goonbiker','goonpunk']];
+// STORY's five levels (Brandon 2026-12-24: each one harder, with more of them). The goons come in order: `most` are on the street
+// at once, and whenever one goes down the next walks in from the side. sharp = how clever they fight (0-2), hp = their health.
+// Every number is Claude's guess, tuned with tests/story-sim.js (which is also why the boss hits softer than he used to: he alone
+// ended four runs in five, after four levels that hardly cost anything).
+const WAVES = [
+  { most:2, sharp:0, hp:1,   goons:['goonpunk','goonpunk','goonparka','goonpunk'] },
+  { most:3, sharp:0, hp:1,   goons:['goonpunk','goonbiker','goonparka','goonpunk','goonbiker','goonparka'] },
+  { most:4, sharp:1, hp:1,   goons:['goonbruiser','goonpunk','goonparka','goonbiker','goonpunk','goonparka','goonbiker','goonpunk'] },
+  { most:4, sharp:1, hp:1.1, goons:['goonbiker','goonbruiser','goonparka','goonpunk','goonbiker','goonbruiser','goonpunk','goonparka','goonbiker','goonpunk'] },
+  { most:5, sharp:1, hp:1,   goons:['goonbiker','goonpunk','goonparka','goonboss','goonpunk','goonbiker','goonparka','goonbruiser','goonpunk','goonbiker','goonparka'] },
+];
+const LEVEL_HEAL = 0.25; // share of the health bar given back when a level is cleared
+// Friends who drop in during STORY (Brandon 2026-12-24): at random moments one to three of them walk on, fight on the player's side,
+// use their special once and leave. Nothing they do hurts the player, and they can't be knocked out (down, yes), so the special
+// always comes. Times in ticks (60 = 1 s):
+//   first = until the first visit, next = from one visit's end to the next, both random between the two numbers
+//   boss = the longest wait once the boss has walked in
+//   size = how many come, drawn from this list, per level     fight = how long they brawl before the special, most
+//   dmg = how hard they hit next to a player                   share = healing specials also give the player this share of it
+const ALLIES = { first:[480, 1200], next:[900, 1800], boss:300, fight:[240, 540], dmg:0.8, share:1,
+  size:[[1], [1, 1, 2], [1, 2, 2], [1, 2, 3], [2, 2, 3]] };
 
 // ============================================================
 //  MOVES
