@@ -203,16 +203,17 @@ function updateAssists(){
       // stand clear of the caller and one lane in front of him, so she's never hidden behind his sprite
       if (a.w.kind === 'heal' || a.w.kind === 'hulk' || a.w.kind === 'guitar') tx = c.x - a.facing * 40;
       else if (a.w.kind === 'song') tx = c.x - a.facing * 28; // Tina comes right to Mike
-      else if (a.w.kind === 'blast') tx = a.facing > 0 ? cam + 30 : cam + W - 30; // Trent plants at the edge he came in from, so the blast crosses the whole screen
+      else if (a.w.kind === 'blast' || a.w.kind === 'daggers' || a.w.kind === 'wizard') tx = a.facing > 0 ? cam + 30 : cam + W - 30; // Trent plants at the edge he came in from, so the blast crosses the whole screen
       else tx = a.facing > 0 ? Math.max(cam + 40, Math.min(c.x - 34, cam + W - 60)) : Math.min(cam + W - 40, Math.max(c.x + 34, cam + 60));
       const ty = c.y + 10 <= YMAX ? c.y + 10 : c.y - 10;
       const dx = tx - a.x; a.y += clamp(ty - a.y, -1.2, 1.2);
       if (Math.abs(dx) < 4 || a.t > 150){
         // the staged beat: she plants, a crosshair finds the target and locks on, THEN she acts (Brandon's ask)
         if (a.w.kind === 'hulk' || a.w.kind === 'guitar' || a.w.kind === 'song'){ a.state = 'act'; a.t = 0; a.hitT = new Map(); }
-        else { a.state = 'aim'; a.t = 0; a.tgt = a.w.kind === 'heal' ? c : pickAssistTarget(a, foes); FX.sfx('aim'); }
+        else { a.state = 'aim'; a.t = 0; a.tgt = a.w.kind === 'heal' ? c : a.w.kind === 'daggers' ? null : a.w.kind === 'wizard' ? tackleTarget(a) : pickAssistTarget(a, foes); FX.sfx('aim'); }
       } else { a.x += Math.sign(dx) * (a.w.kind === 'piano' ? 2 : 2.6); a.facing = Math.sign(dx); a.anim++; }
     } else if (a.state === 'aim' && a.w.kind === 'blast'){ blastAim(a, foes); }
+    else if (a.state === 'aim' && a.w.kind === 'daggers'){ daggersAim(a); }
     else if (a.state === 'aim'){
       if (a.w.kind === 'cards') a.marks = cardTargets(a, foes);
       if (a.w.kind !== 'heal' && (!a.tgt || a.tgt.hp <= 0)) a.tgt = pickAssistTarget(a, foes);
@@ -224,6 +225,8 @@ function updateAssists(){
     else if (a.state === 'act' && a.w.kind === 'piano'){ pianoTick(a, foes); }
     else if (a.state === 'act' && a.w.kind === 'cards'){ cardsTick(a, foes); }
     else if (a.state === 'act' && a.w.kind === 'blast'){ blastTick(a, foes); }
+    else if (a.state === 'act' && a.w.kind === 'wizard'){ wizardTick(a, foes); }
+    else if (a.state === 'act' && a.w.kind === 'daggers'){ daggersTick(a); }
     else if (a.state === 'act'){
       if (a.w.kind === 'heal' || a.w.kind === 'hulk' || a.w.kind === 'guitar') a.facing = Math.sign(c.x - a.x) || 1;
       else { if (!a.tgt || a.tgt.hp <= 0) a.tgt = pickAssistTarget(a, foes); const t = a.tgt; if (t) a.facing = Math.sign(t.x - a.x) || a.facing; }
@@ -615,6 +618,60 @@ function blastTick(a, foes){
   }
   if (a.t >= BLAST_WIND + a.w.dur + 10){ a.state = 'cheer'; a.t = 0; }
 }
+// ---------- Evan's wand blast (Maria's special, Brandon's design): a wizard's twirl while the crosshair locks on, then a huge blast on that one foe ----------
+// The beam holds him where he stands and stings him every WIZ_EVERY ticks, then the last burst throws him across the street and leaves him dazed.
+const WIZ_WIND = 14, WIZ_EVERY = 9;
+const magicCol = n => MAGIC[(n % 6 + 6) % 6];
+function magicBurst(x, y, z, n, sp){ for (let k = 0; k < n; k++){ const an = k / n * Math.PI * 2, s = rand(sp * 0.5, sp); particles.push({ x, y, z, vx:Math.cos(an) * s, vy:0, vz:Math.sin(an) * s, life:irand(16, 34), col:magicCol(k), s: k % 3 ? 2 : 3, nog:1 }); } }
+function wizardTick(a, foes){
+  const k = a.t - WIZ_WIND, dur = a.w.dur;
+  if (k < 0){ if (!a.tgt || a.tgt.hp <= 0) a.tgt = pickAssistTarget(a, foes); if (a.tgt) a.facing = Math.sign(a.tgt.x - a.x) || a.facing; return; }
+  const t = a.tgt; if (!t){ a.state = 'cheer'; a.t = 0; return; }
+  if (k === 0){ FX.sfx('special'); FX.sfx('ko'); FX.buzz(60); flashT = Math.max(flashT, 5); floaters.push({ x:a.x + a.facing * 40, y:a.y, z:92, txt:'WIZARD BLAST!', t:-20, col:a.w.col }); }
+  if (k <= dur){
+    a.facing = Math.sign(t.x - a.x) || a.facing; shake = Math.max(shake, 2.5); shakeDir = a.facing;
+    if (t.hp > 0 && k >= 4){ const end = k === dur;
+      if (end || (k - 4) % WIZ_EVERY === 0){ const inv = t.invuln; t.invuln = 0; applyHit(a.caller, t, end ? MOVES.wizend : MOVES.wizhit, a.facing); if (!end) t.invuln = inv;
+        magicBurst(t.x, t.y, t.z + t.def.h * 0.55, end ? 48 : 10, end ? 5 : 2.4);
+        if (end){ shake = Math.max(shake, 10); flashT = Math.max(flashT, 5); for (const n of [0, 2, 4]) particles.push({ x:t.x, y:t.y, z:t.def.h * 0.5, vx:0, vy:0, vz:0, life:24 - n * 2, col:magicCol(n), ring:1, nog:1 });
+          if (t.hp > 0 && t.state === 'fall') t.dazeNext = stunFor(t, MOVES.wizend.daze); else if (t.state === 'hurt'){ t.state = 'dazed'; t.t = stunFor(t, MOVES.wizend.daze); } } } }
+  }
+  if (k >= dur + 22){ a.state = 'cheer'; a.t = 0; }
+}
+// ---------- Maria's dagger fan (Evan's special, Brandon's design): purple daggers fan out over every lane, and burst on whoever they reach ----------
+const DAGGER_WIND = 10, DAGGER_EVERY = 26;
+function daggersAim(a){
+  a.facing = a.x - cam < W / 2 ? 1 : -1; a.y += clamp((YMIN + YMAX) / 2 - a.y, -1.2, 1.2);
+  if (a.t === AIM_T - 12){ FX.sfx('lock'); slowmo = Math.max(slowmo, 30); flashT = Math.max(flashT, 2); }
+  if (a.t >= AIM_T){ a.state = 'act'; a.t = 0; }
+}
+function daggersTick(a){
+  const T = a.t - DAGGER_WIND, n = a.w.n;
+  if (T >= 0 && T % DAGGER_EVERY === 0 && a.shots < a.w.volleys){
+    const seen = new Set(), last = ++a.shots === a.w.volleys; FX.sfx('whiff'); FX.sfx('special'); shake = Math.max(shake, 4); shakeDir = a.facing;
+    if (a.shots === 1) floaters.push({ x:a.x + a.facing * 50, y:a.y, z:92, txt:'DAGGER FAN!', t:-20, col:a.w.col });
+    // they open up to cover the street from its back edge to its front within about 120 px, then fly on side by side
+    for (let k = 0; k < n; k++){ const u = k / (n - 1) * 2 - 1; projectiles.push({ owner:a.caller, kind:'dagger', x:a.x + a.facing * 16, y:a.y, z:40, y1:(YMIN + YMAX) / 2 + u * (YMAX - YMIN) / 2, z1:34 - u * 10, vx:a.facing * (6.4 - Math.abs(u) * 0.5), t:0, team:a.team, seen, last, splash:a.w.splash }); }
+  }
+  if (a.shots >= a.w.volleys && T > DAGGER_EVERY * a.w.volleys + 6){ a.state = 'cheer'; a.t = 0; }
+}
+// one dagger: it bursts on the first foe it touches and catches whoever stands right beside him; nobody is hit twice by the same throw
+function daggerFly(p){
+  p.x += p.vx; const k = Math.min(1, p.t / 20); p.vy = (p.y1 - p.y) * 0.12; p.y += p.vy; p.z += (p.z1 - p.z) * 0.1 * k;
+  if (p.t % 2 === 0) particles.push({ x:p.x - Math.sign(p.vx) * 8, y:p.y, z:p.z, vx:0, vy:0, vz:0, life:12, col: p.t % 4 ? '#b07aff' : '#ff9aff', s:2, nog:1 });
+  const dir = Math.sign(p.vx), up = fighters.filter(t => t.team !== p.team && !p.seen.has(t) && hittable(t));
+  const hit = up.find(t => Math.abs(t.x - p.x) < t.def.hw + 6 && Math.abs(t.y - p.y) < 8 && p.z > t.z - 2 && p.z < t.z + tallOf(t) + 4);
+  if (hit){ for (const t of up) if (t === hit || (Math.abs(t.x - hit.x) < p.splash + t.def.hw && Math.abs(t.y - hit.y) < 14)){ p.seen.add(t); applyHit(p.owner, t, p.last ? MOVES.daggerend : MOVES.dagger, dir);
+      for (let n = 0; n < 14; n++){ const an = n / 14 * Math.PI * 2; particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.55, vx:Math.cos(an) * rand(1.4, 3), vy:0, vz:Math.sin(an) * rand(1.4, 3), life:irand(14, 26), col:['#b07aff', '#ff9aff', '#ffffff'][n % 3], s:2, nog:1 }); }
+      particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.5, vx:0, vy:0, vz:0, life:18, col:'#b07aff', ring:1, nog:1 }); }
+    p.dead = 1; return; }
+  if (p.t > 130 || p.x < cam - 30 || p.x > cam + W + 30) p.dead = 1;
+}
+// ---------- Evan's dash (Brandon's design): he disappears and reappears a little further along the way he was heading ----------
+// 0 = wrapping himself up, 1 = gone, 2 = back; null when he isn't dashing
+function blinkOf(f){ const b = f.def.blink; if (!b || f.state !== 'dash') return null; const n = f.def.dash[1] - f.t; return n < b.out ? 0 : n < b.out + b.gone ? 1 : 2; }
+function blinkPuff(f, n){ for (let k = 0; k < n; k++) particles.push({ x:f.x + rand(-9, 9), y:f.y, z:rand(2, f.def.h), vx:rand(-1, 1), vy:0, vz:rand(0, 1.2), life:irand(14, 30), col:magicCol(k), s: k % 3 ? 2 : 3, nog:1 });
+  particles.push({ x:f.x, y:f.y, z:f.def.h * 0.5, vx:0, vy:0, vz:0, life:16, col:magicCol(gt), ring:1, nog:1 }); }
 // ---------- Lacey's stealth: she fades out, computer fighters lose sight of her, her first hit back lands harder ----------
 const STEALTH_CD = 270, AMBUSH = 1.5;
 const unseen = f => f.stealth > 0;
@@ -747,8 +804,8 @@ function startDash(f, mx, my){
   if (f.def.dashShield){ f.shieldT = f.def.dashShield; } // and a shield that eats the next hit for a moment
   f.dashVx = dx * sp; f.dashVy = dy * sp * 0.62; f.vx = f.dashVx; f.vy = f.dashVy;
   if (dx) f.facing = Math.sign(dx);
-  f.invuln = Math.max(f.invuln, DASH_IFRAMES); f.dashGhost = 14;
-  FX.sfx('jump'); dust(f.x, f.y, 4); goStealth(f);
+  f.invuln = Math.max(f.invuln, f.def.blink ? f.def.blink.out + f.def.blink.gone : DASH_IFRAMES); f.dashGhost = 14;
+  FX.sfx(f.def.blink ? 'blink' : 'jump'); dust(f.x, f.y, 4); goStealth(f);
 }
 // grapple (Drew and Brian's dash attack): the first standing foe he touches gets grabbed and thrown
 function grabTarget(f){
@@ -827,8 +884,10 @@ function updateFighter(f){
       break; }
     case 'land': if (--f.t <= 0){ f.state = 'idle'; f.landPose = null; } break;
     case 'dash': {
-      f.t--; f.vx = f.dashVx; f.vy = f.dashVy;
-      if (gt % 2 === 0) dust(f.x - Math.sign(f.dashVx || f.facing) * 4, f.y, 1);
+      const was = blinkOf(f); f.t--; f.vx = f.dashVx; f.vy = f.dashVy;
+      if (f.def.blink){ const now = blinkOf(f), go = now === 1 ? f.def.dash[1] / f.def.blink.gone : 0; f.vx *= go; f.vy *= go; if (now !== was) blinkPuff(f, 16); } // the whole way in the few ticks he's gone
+      else if (f.def.magic && gt % 2 === 0) particles.push({ x:f.x, y:f.y, z:rand(6, f.def.h), vx:0, vy:0, vz:rand(0, 0.5), life:22, col:magicCol(gt / 2), s:2, nog:1 });
+      if (gt % 2 === 0 && !f.def.blink) dust(f.x - Math.sign(f.dashVx || f.facing) * 4, f.y, 1);
       if (take(f, 'P')){ const k = f.def.dashAtk || 'dKick'; startMove(f, k); break; }
       if (f.t <= 0){ f.state = 'idle'; f.vx *= 0.3; f.vy *= 0.3; }
       break; }
@@ -882,7 +941,8 @@ function airTick(f, onGround){
     if (n === 0 && mv.dive){ f.vx = f.facing * mv.dive[0]; f.vz = mv.dive[1] < 0 ? Math.min(f.vz, 0) + mv.dive[1] : Math.max(f.vz, mv.dive[1]); }
     if (mv.float && f.vz < mv.float) f.vz = mv.float;
     if (mv.multi && n % mv.multi === 0) f.hitSet = new Set();
-    if (mv.sparks && n % 3 === 0) spark(f.x + f.facing * 26, f.y, f.z + f.def.h * 0.55, mv.sparks, 3);
+    if (mv.sparks && n % 3 === 0) spark(f.x + f.facing * 26, f.y, f.z + f.def.h * 0.55, mv.sparks === 'magic' ? magicCol(n / 3) : mv.sparks, 3);
+    if (mv.sparks === 'magic') particles.push({ x:f.x - f.facing * 14, y:f.y, z:f.z + rand(6, 34), vx:0, vy:0, vz:0, life:20, col:magicCol(n), s:2, nog:1 });
     checkHits(f, mv, mv.last && n >= mv.ac - mv.multi ? mv.last : null);
   }
   if (!onGround || f.state !== 'jump') return; // still up, or a bounce off lumberjack Julio took the jump away
@@ -991,6 +1051,7 @@ function updateProjectiles(){
   for (const p of projectiles){
     p.t++;
     if (p.kind === 'card'){ cardFly(p); continue; }
+    if (p.kind === 'dagger'){ daggerFly(p); continue; }
     // Rachel's wine: once her crosshair locks on, the bottle homes in on that target and can't be dodged (Brandon's ask)
     if (p.kind === 'wine' && p.aim && p.aim.hp > 0 && p.aim.state !== 'dead'){
       const t = p.aim, tz = t.z + t.def.h * 0.6, dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1, sp = 3.4;
@@ -1111,7 +1172,7 @@ function updateAI(f){
 function separate(){
   for (let i = 0; i < fighters.length; i++) for (let j = i + 1; j < fighters.length; j++){
     const a = fighters[i], b = fighters[j];
-    if (a.hp <= 0 || b.hp <= 0 || a.z > 0 || b.z > 0 || inSuper(a) || inSuper(b) || a.roam || b.roam) continue; // roam: walking on or off, passing through
+    if (a.hp <= 0 || b.hp <= 0 || a.z > 0 || b.z > 0 || inSuper(a) || inSuper(b) || blinkOf(a) === 1 || blinkOf(b) === 1 || a.roam || b.roam) continue; // roam: walking on or off, passing through
     const dx = b.x - a.x, dy = b.y - a.y, min = (a.def.hw + b.def.hw) * 0.8;
     if (Math.abs(dx) < min && Math.abs(dy) < 6){ const push = (min - Math.abs(dx)) / 2 * 0.5 * (Math.sign(dx) || 1); a.x -= push; b.x += push; }
   }

@@ -183,8 +183,29 @@ const FIST_FIGHTERS = [
     skin:'#d8a078', hair:'#241816', top:'#d0202c', pants:'#3f6a92', shoes:'#c8ccd4', glove:'#d8a078', accent:'#ff5a4a', style:'pony',
     headR:4, torso:9, torsoW:8, armU:5, armL:5, armW:4, legU:6, legL:6, legW:4, stats:[3,4,5,2] },
 ];
+// ---------- EVAN and MARIA (Brandon 2026-12-24): two magical kids, each the other's summon. Everything they throw is colorful ----------
+//   Both a bit on the weak side but quick on their feet (Brandon's rule for them). Evan is a little taller than Maria and Bryn.
+//   MARIA = Madi and Lacey mixed: sweeps, spins, high kicks and flips; her combo flows on after a miss like Madi's, and her dash
+//     is a cartwheel (cartDash). No stealth. Her special calls Evan, who twirls his wand and blasts ONE foe (WIVES kind 'wizard').
+//   EVAN = punches, with a wand strike as the combo's finish. His dash (blink) makes him vanish and pop up a little further along
+//     the way he was heading: out = ticks to fade, gone = ticks he isn't there at all (nothing can touch him), the rest = back.
+//     His special calls Maria, who throws her purple daggers out in a fan over the whole street (WIVES kind 'daggers').
+//   The tags, the jumping attacks and every number are Claude's guesses.
+const MAGIC_FIGHTERS = [
+  { id:'evan', moveset:'rook', name:'EVAN', tag:'THE WIZARD', desc:'QUICK FISTS, THEN THE WAND. HIS DASH VANISHES AND REAPPEARS.',
+    special:'CALL MARIA: DAGGER FAN', pow:1.0, spd:1.16, hp:204, hw:7, h:33, reachBonus:0,
+    chain:['evJab','evCross','evBody','evUpper','evWand'], dashAtk:'evLunge', dash:[4.4, 14, 32], blink:{ out:4, gone:6 }, win2:1, poseAlias:{ win2:'bow' }, magic:1,
+    skin:'#f4d0b8', hair:'#a07a48', top:'#24242e', pants:'#1c1c24', shoes:'#1c1c24', glove:'#f4d0b8', accent:'#6ab0ff', style:'short',
+    headR:4, torso:10, torsoW:7, armU:5, armL:5, armW:3, legU:7, legL:6, legW:4, stats:[3,5,3,3] },
+  { id:'maria', herOwn:1, flow:1, moveset:'vex', name:'MARIA', tag:'THE BLADE DANCER', desc:'KICKS, SPINS AND FLIPS IN EVERY COLOR. DASHES IN CARTWHEELS.',
+    special:'CALL EVAN: WIZARD BLAST', pow:1.0, spd:1.2, hp:184, hw:7, h:31, reachBonus:0,
+    chain:['maSweep','maSide','maTwirl','maHigh','maFlip'], dashAtk:'maLeap', dash:[4.8, 14, 32], flipDash:1, cartDash:1, win2:1, poseAlias:{ win2:'turn2', flash2:'flash' }, magic:1,
+    skin:'#e8b890', hair:'#4a2e20', top:'#1f8a88', pants:'#2f5a9a', shoes:'#d8dce4', glove:'#e8b890', accent:'#b07aff', style:'pony',
+    headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,5,3,3] },
+];
+const MAGIC = ['#ff5a9a', '#ffa03a', '#ffe95a', '#6aff8a', '#5ad0ff', '#b07aff']; // the colors of everything Evan and Maria do
 // select-screen order: the husbands and Trent on the top row, each wife right under hers, Lacey last
-if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1], ...(ROSTER14 ? DOG_FIGHTERS : []), ...(ROSTER14 ? LINE_FIGHTERS : []), ...(ROSTER14 ? DANCE_FIGHTERS : []), ...(ROSTER14 ? FIST_FIGHTERS : []));
+if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1], ...(ROSTER14 ? DOG_FIGHTERS : []), ...(ROSTER14 ? LINE_FIGHTERS : []), ...(ROSTER14 ? DANCE_FIGHTERS : []), ...(ROSTER14 ? FIST_FIGHTERS : []), ...(ROSTER14 ? MAGIC_FIGHTERS : []));
 
 // Street goons for STORY. Art: art/goon*.png, frame set 'goon'.
 const GOONS = [
@@ -221,7 +242,7 @@ const ALLIES = { first:[480, 1200], next:[900, 1800], boss:300, fight:[240, 540]
 // ============================================================
 // whose jump attack is whose (by id, so goons built from a friend's stats don't inherit it); the art is frames ja0..ja3
 const AIR_MOVES = { brandon:'jTornado', drew:'jSledge', brian:'jSplash', mike:'jJavelin', ish:'jStage', trent:'jFlurry', lacey:'jButterfly',
-  julio:'jButt', tiffany:'jKnee', erika:'jTwister', rachel:'jBottle', andy:'jHover', tina:'jMic', robyn:'jGuitar', juniper:'jBeast', sean:'jSpike', madi:'jSwan', bryn:'jSuper' };
+  julio:'jButt', tiffany:'jKnee', erika:'jTwister', rachel:'jBottle', andy:'jHover', tina:'jMic', robyn:'jGuitar', juniper:'jBeast', sean:'jSpike', madi:'jSwan', bryn:'jSuper', maria:'jWhirl', evan:'jBroom' };
 // su = startup frames, ac = active, rc = recovery, r0..r1 = reach in front, z0..z1 = hit height
 const MOVES = {
   p1:{su:4, ac:3, rc:9, dmg:4, r0:4, r1:20, z0:16, z1:32, kb:0.9, stun:15, poses:['jab0','jab1','jab0'], next:'p2', sfx:'hit'},
@@ -340,6 +361,27 @@ const MOVES = {
   brFlurry:{su:3, ac:28, rc:16, dmg:2, r0:0, r1:24, z0:4, z1:38, kb:0.35, gain:3, stun:14, multi:4, last:{ dmg:7, down:1, launch:2.8, kb:3.8, heavy:1 }, ender:1, fx:'fists', sfx:'hit', lunge:0.45,
     poseFn:(f, ph) => [ph === 0 ? 'flur0' : ph === 2 || f.t > f.mv.su + f.mv.ac - f.mv.multi ? 'flurend' : 'flur' + Math.floor(f.t / 2) % 3, 1]},
   brRocket:{su:2, ac:8, rc:14, dmg:8, r0:0, r1:27, z0:6, z1:34, kb:2.8, launch:2.2, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
+  // Maria: low sweep, side kick, a twirl that catches both sides, a high crescent kick, then a backflip kick that carries her clear (flipBack)
+  maSweep:{su:3, ac:3, rc:8, dmg:4, r0:2, r1:25, z0:0, z1:16, kb:0.4, stun:20, fx:'arc', poses:['kick0','lowk','kick0'], sfx:'hit', lunge:0.4},
+  maSide:{su:3, ac:3, rc:9, dmg:4, r0:4, r1:26, z0:6, z1:30, kb:0.5, stun:20, fx:'arc', poses:['kick0','kick1','kick0'], sfx:'hit', lunge:0.5},
+  maTwirl:{su:4, ac:10, rc:9, dmg:3, r0:-22, r1:25, z0:6, z1:34, depth:13, kb:0.4, stun:22, multi:5, fx:'rainbow', sfx:'hit', lunge:0.8,
+    poseFn:(f, ph) => [ph ? 'turn' + Math.floor(f.t / 4) % 3 : 'turn0', Math.floor(f.t / 8) % 2 ? -1 : 1]},
+  maHigh:{su:4, ac:3, rc:10, dmg:5, r0:2, r1:25, z0:12, z1:44, kb:0.5, stun:24, fx:'arc', poses:['kick0','kick2','turn0'], sfx:'hit', lunge:0.5},
+  maFlip:{su:4, ac:5, rc:18, dmg:9, r0:0, r1:26, z0:4, z1:46, kb:3.0, launch:3.4, down:1, heavy:1, ender:1, fx:'rainbow', poses:['kick0','flash','tuck','land'], sfx:'heavy', lunge:0.5, flipBack:2.0, hop:1},
+  maLeap:{su:2, ac:9, rc:13, dmg:7, r0:-4, r1:28, z0:4, z1:34, kb:2.6, launch:2.4, down:1, heavy:1, fx:'rainbow', poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
+  // Evan: jab, cross, a dig to the ribs, an uppercut, each with its own color, then the wand goes off in their face
+  evJab:{su:3, ac:3, rc:7, dmg:4, r0:4, r1:22, z0:14, z1:34, kb:0.4, stun:18, fx:'zap', hue:4, poses:['jab0','jab1','jab0'], sfx:'hit', lunge:0.4},
+  evCross:{su:3, ac:3, rc:8, dmg:4, r0:4, r1:22, z0:14, z1:34, kb:0.4, stun:19, fx:'zap', hue:0, poses:['jab0','cross1','jab0'], sfx:'hit', lunge:0.5},
+  evBody:{su:3, ac:3, rc:8, dmg:4, r0:2, r1:22, z0:4, z1:26, kb:0.4, stun:20, fx:'zap', hue:3, poses:['jab0','body','body'], sfx:'hit', lunge:0.6},
+  evUpper:{su:4, ac:4, rc:9, dmg:5, r0:0, r1:21, z0:8, z1:44, kb:0.5, stun:26, fx:'zap', hue:1, poses:['jab0','upper1','upper1'], sfx:'hit', lunge:0.6},
+  evWand:{su:7, ac:6, rc:18, dmg:10, r0:2, r1:34, z0:4, z1:42, depth:12, kb:3.6, launch:2.8, down:1, heavy:1, ender:1, fx:'wand', poses:['wandw','wand','wand','wandr'], sfx:'heavy', lunge:0.5},
+  evLunge:{su:2, ac:8, rc:15, dmg:7, r0:2, r1:28, z0:6, z1:32, kb:2.6, launch:2.2, down:1, heavy:1, fx:'zap', hue:5, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
+  // Evan's wand blast (Maria's special): the beam holds one foe and stings him (wizhit, aura = no freeze), then blows him away (wizend)
+  wizhit:{breaks:1, free:1, aura:1, dmg:3, kb:0.2, stun:30, sfx:'hit', sure:1},
+  wizend:{breaks:1, free:1, dmg:20, kb:4.8, launch:3.6, down:1, heavy:1, sfx:'ko', sure:1, slam:1, daze:80},
+  // Maria's dagger fan (Evan's special): two throws, the second one knocks down
+  dagger:{free:1, dmg:9, kb:1.0, stun:44, heavy:1, sfx:'hit'},
+  daggerend:{free:1, dmg:11, kb:3.2, launch:2.6, down:1, heavy:1, sfx:'heavy'},
   // her ricochet: every hit but the last one on somebody keeps him standing for the next (free = no meter back)
   rico:{free:1, dmg:8, kb:0.6, stun:56, heavy:1, sfx:'heavy', sure:1},
   ricoend:{free:1, dmg:10, kb:4.2, launch:3.2, down:1, heavy:1, sfx:'heavy', sure:1, slam:1},
@@ -379,6 +421,8 @@ const MOVES = {
   jSwan:{su:4, ac:15, dmg:4, r0:-16, r1:26, z0:-6, z1:28, depth:13, kb:0.5, stun:20, multi:7, last:{ kb:2.8, launch:2.2, down:1, heavy:1 }, float:-0.6, land:6, poses:['ja1','ja2','ja2','ja3'], sfx:'hit'},
   jSpike:{su:8, ac:18, dmg:11, r0:0, r1:25, z0:-14, z1:30, kb:2.0, launch:3.0, down:1, heavy:1, land:16, dive:[1.0, -1.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'}, // Sean spikes a football down on them
   jSuper:{su:5, ac:26, dmg:9, r0:0, r1:27, z0:-6, z1:28, kb:2.6, launch:2.2, down:1, heavy:1, land:12, dive:[3.8, -0.9], poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jWhirl:{su:4, ac:26, dmg:8, r0:-6, r1:25, z0:-8, z1:26, kb:2.4, launch:2.2, down:1, heavy:1, land:11, dive:[3.0, -1.2], sparks:'magic', poses:['ja1','ja2','ja3'], sfx:'heavy'}, // Maria's whirling dive kick
+  jBroom:{su:6, ac:32, dmg:9, r0:-4, r1:27, z0:-6, z1:24, kb:2.8, launch:2.2, down:1, heavy:1, land:15, dive:[4.2, -1.0], sparks:'magic', poses:['ja1','ja2','ja3'], sfx:'heavy'}, // Evan swoops in on a broomstick
   // breaks:1 = stuns lumberjack Julio into dropping Erica (Brandon: a pizza, or a special that stuns)
   pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'}, // every stage's throwable hits like this (THROWABLES below)
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on
@@ -455,6 +499,11 @@ const WIVES = {
   // the screen in between. each = hits per foe when there are several (most = the cap), alone = hits when only one is left.
   // Untouchable till she lands; a dash (untouchable for a moment itself) makes her miss that pass. bow = ticks she's open afterwards.
   bryn:   { id:'bryn', name:'BRYN', kind:'ricochet', self:1, call:'FACE-OFF!', ready:'RICOCHET!', col:'#ff5a4a', wind:20, speed:8, each:2, most:6, alone:3, bow:22 },
+  // Evan and Maria call each other (Brandon's design). wizard = a twirl of the wand, then a huge blast on the one foe the crosshair
+  // locked onto; it can't be dodged once locked. daggers = Maria plants at the edge she came in from and throws `n` purple daggers
+  // out in a fan across every lane, `volleys` times; each throw hits everyone it reaches once, and a dash slips through it.
+  maria:  { id:'evan',  name:'EVAN',  kind:'wizard',  col:'#7ac0ff', dur:44 },
+  evan:   { id:'maria', name:'MARIA', kind:'daggers', col:'#b88aff', n:9, volleys:2, splash:24 },
   // The couples' specials, as Brandon described them on 2026-12-22 (seconds are his where he gave them; 60 ticks = 1 s):
   //   kiss = spotlight, they lock hands and kiss, a big heart blasts out: she heals a little, everyone else is floored for 1.5 s.
   //   carry = lumberjack Julio picks Erica up: safe for 4 s, and whoever punches him bounces off and gets hurt.

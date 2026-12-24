@@ -62,6 +62,11 @@ SETS['mdturn'] = ['turn0', 'turn1', 'turn2', 'dash', 'jpunch', 'land', 'idle3', 
 # Bryn, all fists: her combo and flurry, then the ricochet and the dash
 SETS['brcombo'] = ['jab', 'cross', 'body', 'hookw', 'flur0', 'flur1', 'flur2', 'flurend']
 SETS['brspec'] = ['coil', 'rocket', 'tuck', 'rhit', 'bland', 'dash', 'dashatk', 'hook']
+# Maria: kicks, flips and the dagger throw (fanw/fan double as her summon poses); Evan: punches, wand, spells and his vanishing dash
+SETS['mrcombo'] = ['lowk', 'round', 'turn1', 'kick2', 'flash', 'tuck', 'fanw', 'fan']
+SETS['mrspec'] = ['kwind2', 'cart1', 'cart2', 'dash', 'dashatk', 'turn0', 'turn2', 'curtsy']
+SETS['evcombo'] = ['jab', 'cross', 'body', 'hook', 'upper', 'wandw', 'wand', 'wandr']
+SETS['evspec'] = ['twirl0', 'twirl1', 'twirl2', 'blast', 'vanish', 'appear', 'dashatk', 'bow']
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash', 'scombo', 'super']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
