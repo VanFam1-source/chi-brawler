@@ -102,7 +102,7 @@ function togglePause(){
 const canAct = f => f.state === 'idle' || f.state === 'walk';
 // the combo ATTACK runs: Ish swings the guitar while he has it
 const chainOf = f => f.guitar > 0 && f.def.gChain ? f.def.gChain : f.def.chain;
-function callWife(f){ const w = WIVES[f.def.id]; if (w.self) FX.sfx('bark'); f.state = 'call'; f.t = 36; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 40); FX.sfx('special'); flashT = 3;
+function callWife(f){ const w = WIVES[f.def.id]; if (w.kind === 'tackle') return startTackle(f, w); if (w.self) FX.sfx('bark'); f.state = 'call'; f.t = 36; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 40); FX.sfx('special'); flashT = 3;
   floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 12, txt:w.call || 'CALLING ' + w.name + '!', t:-20, col:w.col }); }
 function foesOf(f){ return fighters.filter(o => o.team !== f.team && o.hp > 0); }
 function spawnAssist(f){ const w = WIVES[f.def.id]; if (w.self) return dropBall(f, w); const fromLeft = f.x - cam < W / 2;
@@ -198,6 +198,81 @@ function fetchTick(a, foes){
   const lo = Math.max(24, cam + 16), hi = Math.min(STAGE_W - 24, cam + W - 16); // it stays where people can see it
   if (a.x < lo || a.x > hi){ a.vx = Math.abs(a.vx) * (a.x < lo ? 1 : -1); a.x = clamp(a.x, lo, hi); }
 }
+// ---------- Sean's special (Brandon's design): three-point stance, lock on, sprint, tackle. The victim flies up into the wall,
+// off the ceiling, and lands back on his feet, dazed. ----------
+// Sean is in state 'super' (f.sup = { ph, t, tgt }): set -> run -> leap -> after. Nothing touches him until the hit has landed.
+// The victim is in state 'pin' (t.pin): wall -> ceiling -> drop. The walls are the edges of the screen, so everyone sees the bounce.
+const inSuper = f => f.state === 'super' && f.sup.ph !== 'after';
+// he wants room to run: the nearest foe with some distance on him, or failing that the farthest one
+function tackleTarget(f){ const far = t => Math.abs(t.x - f.x), up = foesOf(f).filter(hittable).sort((p, q) => far(p) - far(q)); return up.find(t => far(t) >= 120) || up[up.length - 1] || pickAssistTarget(f, foesOf(f)); }
+function startTackle(f, w){
+  if (f.held) dropHeld(f);
+  f.state = 'super'; f.sup = { ph:'set', t:0, w, tgt:tackleTarget(f) }; f.mv = null; f.vx = f.vy = 0; f.z = 0; f.vz = 0; f.buf.t = 0; f.invuln = 2;
+  FX.sfx('special'); FX.sfx('aim'); flashT = Math.max(flashT, 3); slowmo = Math.max(slowmo, 16);
+  floaters.push({ x:f.x, y:f.y, z:f.def.h + 6, txt:'DOWN... SET...', t:-24, col:w.col });
+}
+function endTackle(f){ f.sup.ph = 'after'; f.sup.t = 0; f.sup.tgt = null; f.invuln = 20; f.vz = 0; }
+function superTick(f){
+  const s = f.sup, w = s.w, T = ++s.t; f.buf.t = 0;
+  if (s.ph === 'after'){ f.vx *= 0.86; f.vy = 0; if (s.hit && T < 12 && T % 2) dust(f.x + f.facing * 6, f.y, 2); if (T >= (s.hit ? 46 : 20)){ f.state = 'idle'; f.sup = null; } return; }
+  f.invuln = 2;
+  if (!s.tgt || s.tgt.hp <= 0){ s.tgt = tackleTarget(f); if (!s.tgt) return endTackle(f); }
+  const t = s.tgt, dx = t.x - f.x, dy = t.y - f.y;
+  if (s.ph === 'set'){
+    f.vx = f.vy = 0; f.facing = Math.sign(dx) || f.facing;
+    if (T > 20 && T % 4 === 0) dust(f.x - f.facing * 14, f.y, 1); // cleats digging in
+    if (T === w.set - 14){ s.tgt = tackleTarget(f); FX.sfx('lock'); slowmo = Math.max(slowmo, 30); flashT = Math.max(flashT, 2); }
+    if (T >= w.set){ s.ph = 'run'; s.t = 0; FX.sfx('hike'); FX.buzz(30); shake = Math.max(shake, 5); shakeDir = f.facing; dust(f.x - f.facing * 10, f.y, 14);
+      floaters.push({ x:f.x, y:f.y, z:f.def.h + 10, txt:'HUT!', t:-6, col:'#ffffff' }); }
+    return;
+  }
+  // running him down: straight at the locked foe, wherever he goes; the ground shakes a little more with every step
+  f.dashGhost = 6;
+  if (s.ph === 'run'){
+    f.facing = Math.sign(dx) || f.facing; f.anim++; const sp = w.run * Math.min(1, 0.45 + T * 0.09);
+    f.vx = f.facing * Math.min(sp, Math.abs(dx)); f.vy = clamp(dy, -2.6, 2.6);
+    if (T % 6 === 1){ FX.sfx('stomp'); shake = Math.max(shake, 2.4); dust(f.x - f.facing * 8, f.y, 4); }
+    if (Math.abs(dx) < 62 && Math.abs(dy) < 14){ s.ph = 'leap'; s.t = 0; s.dir = f.facing; FX.sfx('whiff'); dust(f.x, f.y, 8); }
+    if (T > 200) endTackle(f);
+    return;
+  }
+  // in the air: about a tenth of a second, then the hit
+  f.z = Math.max(1, Math.sin(Math.min(1, T / 9) * Math.PI) * 9 + clamp(t.z, 0, 40) * 0.6); f.vz = 0;
+  f.vx = s.dir * Math.min(w.run * 1.25, Math.max(0, dx * s.dir - 8)); f.vy = clamp(dy, -4, 4);
+  if (dx * s.dir < 26 || T > 24) tackleHit(f, t, s);
+}
+function tackleHit(f, t, s){
+  const dir = s.dir, before = t.hp; f.x = t.x - dir * 16; f.y = clamp(t.y, YMIN, YMAX); f.vx = dir * 2.4; f.z = 0;
+  t.invuln = 0; applyHit(f, t, MOVES.tackle, dir); s.hit = 1; endTackle(f); f.sup.hit = 1;
+  if (t.state === 'duo' || t.hp === before) return; // a couple mid-special shrugged it off
+  hitStop = Math.max(hitStop, 17); shake = 14; shakeDir = dir; flashT = Math.max(flashT, 5); FX.buzz(90);
+  for (const k of [16, 24]) particles.push({ x:t.x, y:t.y, z:t.def.h * 0.55, vx:0, vy:0, vz:0, life:k, col: k > 20 ? '#ffffff' : s.w.col, ring:1, nog:1 });
+  dust(t.x, t.y, 16); floaters.push({ x:t.x, y:t.y, z:t.def.h + 22, txt:'TACKLED!', t:-16, col:s.w.col });
+  t.state = 'pin'; t.dazeNext = 0; t.thrownT = 0; t.mv = null; t.vx = t.vy = t.vz = 0;
+  t.pin = { ph:'wall', dir, t:0, x0:t.x, z0:t.z, wall:dir > 0 ? Math.min(STAGE_W - 14, cam + W - 14) : Math.max(14, cam + 14) };
+  t.pin.n = clamp(Math.round(Math.abs(t.pin.wall - t.x) / 8.5), 6, 34);
+}
+// where he meets the ceiling: a tumbling body just under the top edge of the screen
+const ceilZ = t => Math.max(50, t.y - 56);
+function pinTick(t){
+  const p = t.pin, T = ++p.t; t.vx = t.vy = 0; t.vz = 0; t.invuln = 0; t.buf.t = 0; p.spin = (p.spin || 0) + 0.34 * p.dir;
+  if (p.ph === 'wall'){
+    const k = T / p.n; t.x = p.x0 + (p.wall - p.x0) * k; t.z = p.z0 + (ceilZ(t) * 0.55 - p.z0) * k;
+    if (T % 2) particles.push({ x:t.x - p.dir * 8, y:t.y, z:t.z + 14, vx:0, vy:0, vz:0, life:12, col:'#ffffff', s:2, nog:1 });
+    if (k >= 1){ slamPin(t, p.dir * 10, 16, 9); p.ph = 'ceil'; p.t = 0; p.x0 = t.x; p.z0 = t.z; p.n = 13; p.dir *= -1; }
+  } else if (p.ph === 'ceil'){
+    const k = T / p.n; t.x = p.x0 + p.dir * 58 * k; t.z = p.z0 + (ceilZ(t) - p.z0) * k;
+    if (k >= 1){ slamPin(t, 0, 34, 8); p.ph = 'drop'; p.t = 0; p.v = 0.6;
+      for (let n = 0; n < 12; n++) particles.push({ x:t.x + rand(-26, 26), y:t.y, z:t.z + rand(26, 34), vx:rand(-0.4, 0.4), vy:0, vz:rand(-0.4, 0.2), life:irand(24, 44), col: n % 2 ? '#b8a8a0' : '#e8e0d8', s:2 }); } // plaster
+  } else {
+    p.v += 0.34; t.z -= p.v; t.x += p.dir * 1.3;
+    if (t.z <= 0){ t.z = 0; t.pin = null; dust(t.x, t.y, 10); shake = Math.max(shake, 5); FX.sfx('stomp');
+      if (t.hp <= 0){ t.state = 'dead'; t.t = 0; return; }
+      t.state = 'dazed'; t.t = MOVES.tackle.daze; t.facing = p.dir; floaters.push({ x:t.x, y:t.y, z:t.def.h + 12, txt:'DAZED!', t:-10, col:'#ffd447' }); }
+  }
+}
+function slamPin(t, ox, oz, stop){ hitStop = Math.max(hitStop, stop); shake = Math.max(shake, 10); t.flash = 5; FX.sfx('wall'); FX.buzz(40); spark(t.x + ox, t.y, t.z + oz, '#ffffff', 16);
+  particles.push({ x:t.x + ox, y:t.y, z:t.z + oz, vx:0, vy:0, vz:0, life:18, col:'#ffd447', ring:1, nog:1 }); }
 // ---------- the couples' specials: the husband runs to his wife, then the two act as one (her state is 'duo') ----------
 const DUO = { kiss:1, ball:1, carry:1, ride:1, lift:1, encore:1 };
 const WAVE_AT = [34, 78, 122], WAVE_SPEED = 7, ENCORE_END = 176;
@@ -279,7 +354,7 @@ function heartBlast(f, w, foes){
   healBy(f, f.maxHp * w.heal, 90); flashT = 6; shake = 8; FX.sfx('ko'); FX.buzz(60); f.blast = 40;
   for (let n = 0; n < 40; n++){ const an = n / 40 * Math.PI * 2; particles.push({ x:f.x, y:f.y, z:40, vx:Math.cos(an) * rand(2, 5), vy:0, vz:Math.sin(an) * rand(1, 3), life:irand(24, 44), col: n % 3 ? '#ff5a9a' : '#ffffff', s:2, nog:1, heart: n % 2 }); }
   for (const t of foes){
-    if (t.state === 'call' || t.state === 'victory') continue; // already waving for their own help
+    if (t.state === 'call' || t.state === 'victory' || t.state === 'pin' || inSuper(t)) continue; // already waving for their own help
     if (t.state === 'fall' || t.state === 'down'){ t.floorT = w.floor; if (t.state === 'down') t.t = Math.max(t.t, w.floor); continue; }
     t.floorT = w.floor; applyHit(f, t, MOVES.kiss, Math.sign(t.x - f.x) || 1);
   }
@@ -478,7 +553,7 @@ function bowl(t){
 }
 // how tall a target counts as when something is swung or thrown at it: people aim down at a dog, so head-height hits still land on her
 const tallOf = t => t.def.low ? Math.max(t.def.h, 62) : t.def.h;
-const hittable = f => !['fall','down','dead','getup','victory'].includes(f.state) && f.invuln <= 0;
+const hittable = f => !['fall','down','dead','getup','victory','pin'].includes(f.state) && f.invuln <= 0;
 // Tiffany's hair whip: ATTACK with a foe right behind her and nobody in front
 function foeBehind(f){ const d = o => (o.x - f.x) * f.facing, near = foesOf(f).filter(o => hittable(o) && Math.abs(o.y - f.y) < 10);
   return near.some(o => d(o) < 0 && d(o) > -30) && !near.some(o => d(o) >= 0 && d(o) < 34); }
@@ -591,6 +666,8 @@ function updateFighter(f){
       if (f.t <= 0){ f.state = 'idle'; f.vx *= 0.3; f.vy *= 0.3; }
       break; }
     case 'duo': duoTick(f, mx, my); break;
+    case 'super': superTick(f); break;
+    case 'pin': pinTick(f); break;
     case 'call': f.vx *= 0.7; if (--f.t <= 0){ f.state = 'idle'; spawnAssist(f); } break;
     case 'fetch': { // chasing Juniper's ball: the stick and the buttons do nothing until it is over or somebody hits him
       const b = f.ball; f.buf.t = 0; if (!b || b.dead){ f.state = 'idle'; f.ball = null; break; }
@@ -666,6 +743,7 @@ function dropCarry(f){
   floaters.push({ x:f.x, y:f.y, z:f.def.h * 1.6 + 14, txt:'DROPPED!', t:-20, col:'#ffd447' });
 }
 function applyHit(att, t, mv, dirx){
+  if (inSuper(t) || t.state === 'pin') return; // Sean charging, or somebody on his way to the ceiling
   // a couple mid-special can't be hurt; Hulk Brian holding Andy up turns the whole hit into health for her
   if (t.state === 'duo'){ if (!t.duo || t.hp <= 0) return;
     if (t.duo.w.kind === 'carry' && mv.breaks) dropCarry(t);
@@ -849,7 +927,7 @@ function updateAI(f){
 function separate(){
   for (let i = 0; i < fighters.length; i++) for (let j = i + 1; j < fighters.length; j++){
     const a = fighters[i], b = fighters[j];
-    if (a.hp <= 0 || b.hp <= 0 || a.z > 0 || b.z > 0) continue;
+    if (a.hp <= 0 || b.hp <= 0 || a.z > 0 || b.z > 0 || inSuper(a) || inSuper(b)) continue;
     const dx = b.x - a.x, dy = b.y - a.y, min = (a.def.hw + b.def.hw) * 0.8;
     if (Math.abs(dx) < min && Math.abs(dy) < 6){ const push = (min - Math.abs(dx)) / 2 * 0.5 * (Math.sign(dx) || 1); a.x -= push; b.x += push; }
   }

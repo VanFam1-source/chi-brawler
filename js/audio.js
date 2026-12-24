@@ -37,6 +37,10 @@ function sfx(n, dmg){
     case 'growl': tone('sawtooth', 95, 62, 0.32, 0.22); tone('square', 71, 50, 0.32, 0.08); noise(0.3, 0.2, 420, 1.5); break; // and when she turns
     case 'boing': tone('sine', 190, 620, 0.16, 0.45); noise(0.05, 0.4, 1400, 0.8); break; // a volleyball off somebody's face
     case 'clang': tone('square', 1250 * (1 + v), 900, 0.16, 0.07); tone('triangle', 1870, 1500, 0.24, 0.16); noise(0.08, 0.35, 4200, 2); break; // aluminum lawn chair
+    case 'hike': noise(0.12, 0.5, 1500, 0.9); tone('sawtooth', 180, 90, 0.14, 0.2); break; // Sean comes out of his stance
+    case 'stomp': tone('sine', 95, 36, 0.12, 0.5); noise(0.05, 0.25, 300, 0.8); break;
+    case 'tackle': noise(0.35, 1.0, 420, 0.5); tone('sine', 120, 24, 0.55, 0.9); tone('square', 85, 40, 0.16, 0.2); noise(0.08, 0.7, 2600, 0.8); break; // pads cracking
+    case 'wall': noise(0.2, 0.9, 600, 0.6); tone('sine', 150, 32, 0.28, 0.7); break;
     case 'whiff': noise(0.06, 0.12, 3500, 2); break;
     case 'jump': tone('square', 220, 520, 0.12, 0.07); break;
     case 'special': tone('sawtooth', 200, 900, 0.25, 0.12); noise(0.2, 0.2, 2500, 1); break;
