@@ -6,7 +6,7 @@ Controls: one ATTACK button runs your fighter's combo (the last hit sends them f
 (up and down too), JUMP, SPEC calls your wife when the bar is full. Keyboard: arrows move, Z/J attack, X/K/Shift dash,
 Space jump, L/V special. Difficulty (EASY/NORMAL/HARD) is on the fighter screen.
 The original punch + kick version is kept at `/classic/` (its own `classic/js/`, shares `art/`).
-The roster is seventeen: the six friends, their wives, Trent and Lacey, Juniper the dog, Sean the lineman (his special is his own football tackle, `superTick()` in `js/sim.js`), and Madi the ballerina (her cyclone is `cycloneTick()`). Fights stay four at a time: you plus three drawn at random from the rest.
+The roster is eighteen: the six friends, their wives, Trent and Lacey, Juniper the dog, Sean the lineman (his special is his own football tackle, `superTick()` in `js/sim.js`), Madi the ballerina (her cyclone is `cycloneTick()`), and Bryn, all fists (she bounces from foe to foe, `ricochetTick()`). Fights stay four at a time: you plus three drawn at random from the rest.
 
 Play it: https://chib.brandonvan.com on your phone, turned sideways.
 

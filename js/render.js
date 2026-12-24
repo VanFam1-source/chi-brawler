@@ -14,6 +14,7 @@ function poseOf(f){
     case 'dash': return [f.def.flipDash ? (sideDash(f) ? (Math.abs(f.t / f.def.dash[1] - 0.5) < 0.2 ? 'cart2' : 'cart1') : 'tuck') : 'dash', 1];
     case 'hurt': return [f.hurtHeavy ? 'hurt2' : 'hurt', 1];
     case 'cyclone': { const w = WIVES[f.def.id]; return [f.t <= w.wind ? 'cycw' : f.t > w.wind + w.dur ? 'curtsy' : f.kickT > 0 ? 'cyckick' : 'cyc' + (Math.floor(f.t / 3) % 4), 1]; }
+    case 'ricochet': { const r = f.rico; return [!r || r.ph === 'coil' ? 'coil' : r.ph === 'fly' ? 'rocket' : r.ph === 'land' && f.z <= 0 ? 'bland' : r.pt < 3 ? 'rhit' : 'tuck', 1]; }
     case 'fall': return [f.vz > 0 || Math.abs(f.vx) > 1.5 ? 'fallup' : 'fall', 1];
     case 'down': return ['down', 1];
     case 'dead': return ['dead', 1];
@@ -38,6 +39,7 @@ function airPose(a){
 // Lacey's flips: how far round she is (0..1 of a turn, forwards) and how high she hops while she spins; the picture only, no rules
 const sideDash = f => Math.abs(f.dashVy) > Math.abs(f.dashVx); // up or down the street: a cartwheel instead of a roll
 function flipOf(f, pose){
+  if (f.state === 'ricochet') return pose === 'tuck' ? { turn:(gt / 13) % 1, lift:0 } : null; // Bryn tumbling between hits
   const mv = f.mv, up = k => Math.sin(clamp(k, 0, 1) * Math.PI);
   if (!f.def.flipDash) return null;
   if (f.state === 'dash'){ const n = f.def.dash[1], k = 1 - f.t / n; if (pose === 'cart1' || pose === 'cart2') return { turn:0, lift:0 }; return { turn:k, lift:up(k) * 16 }; }
@@ -62,7 +64,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   if (f.hulk > 0 && f.hulk <= 520 && f.hulk >= 20 && ARTIMG[f.def.id + 'hulk']){ art = ARTIMG[f.def.id + 'hulk']; hulkArt = true; }
   if (f.guitar > 0 && ARTIMG[f.def.id + 'guitar']){ art = ARTIMG[f.def.id + 'guitar']; hulkArt = true; } // Ish holding Robyn's guitar
   if (art){
-    if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && f.state !== 'super' && f.state !== 'cyclone' && Math.floor(gt / 3) % 2) return;
+    if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && f.state !== 'super' && f.state !== 'cyclone' && f.state !== 'ricochet' && Math.floor(gt / 3) % 2) return;
     if (f.state === 'dead' && (rush || gaunt) && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
     let ent = POSE_HI2[pose] && art.frames[POSE_HI2[pose]] ? [POSE_HI2[pose]] : ARTPOSE_HI[pose];
     if (!ent || !art.frames[ent[0]]) ent = ARTPOSE[pose] || ['stance'];
@@ -95,7 +97,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   const sx = sx_, sy = sy_, spr = getSprite(f.def, pose, white);
   const dirx = f.facing * flip;
   const x = Math.round(sx), y = Math.round(sy);
-  if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && f.state !== 'super' && f.state !== 'cyclone' && Math.floor(gt / 3) % 2) return;
+  if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && f.state !== 'super' && f.state !== 'cyclone' && f.state !== 'ricochet' && Math.floor(gt / 3) % 2) return;
   if (f.state === 'dead' && (rush || gaunt) && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
   // stand-ins for fighters still waiting on art (Mike, Ish) are drawn at their fight size (geo 2)
   const g = f.def.standin ? f.def.geo || 1 : 1;
@@ -200,6 +202,8 @@ function drawSigFx(f, x, y){
     ctx.fillStyle = '#f4ffd8'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
   } else if (mv.fx === 'ribbon'){ // Madi: a silver ribbon follows the foot round
     const mid = y - f.def.h * 0.45; for (let n = 0; n < 9; n++){ const an = k * 5.2 - n * 0.22, c = Math.cos(an); ctx.globalAlpha = clamp(1.6 - k, 0, 1) * (1 - n / 10); ctx.fillStyle = n % 2 ? '#cfe8ff' : '#ffffff'; ctx.fillRect(Math.round(x + d * c * 33), Math.round(mid + Math.sin(an) * 7), 3, 2); }
+  } else if (mv.fx === 'fists'){ // Bryn's flurry: ghost fists all over the space in front of her
+    const p = (f.t - mv.su) / 4; ctx.globalAlpha = 1; for (let n = 0; n < 5; n++){ const s = ((n * 37 + Math.floor(p) * 53) % 97) / 97, q = (p + n * 0.21) % 1, fx = Math.round(x + d * (12 + q * 24)), fy = Math.round(y - f.def.h * (0.42 + s * 0.4)); ctx.globalAlpha = 0.75 * (1 - q); ctx.fillStyle = '#ffffff'; ctx.fillRect(fx - (d > 0 ? 9 : 0), fy, 9, 1); ctx.fillStyle = f.def.glove; ctx.fillRect(fx, fy - 2, 5, 5); ctx.fillStyle = '#fff2d8'; ctx.fillRect(fx + (d > 0 ? 3 : 0), fy - 1, 2, 2); }
   } else if (mv.fx === 'splash'){ // Rachel's glass: drops of red fan out
     for (let n = 0; n < 12; n++){ const q = n / 11, r = 14 + k * (22 + n % 4 * 5); ctx.fillStyle = n % 3 ? '#b0203a' : '#e0506a'; const an = -0.7 + q * 1.1; ctx.fillRect(Math.round(x + d * (12 + Math.cos(an) * r)), Math.round(hy + Math.sin(an) * r + k * k * 10), 3, 2); }
   } else if (mv.fx === 'note'){ // Tina: rings of sound roll out in front of her
