@@ -22,10 +22,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await story(); ok(await S(pg, 'mode === "scene" && scene.i === 0 && song === null'), 'STORY starts the opening scene, music off');
     await at(pg, 0, -18, n + '-1-dark'); await at(pg, 0, 30, n + '-2-typing'); await at(pg, 0, 120, n + '-3-year'); await at(pg, 1, 125, n + '-4-wasteland');
     const r = await S(pg, 'showAt(scene.shots[1])'); await at(pg, 1, r + 1, n + '-5-flash'); await at(pg, 1, r + 14, n + '-6-reveal'); await at(pg, 1, r + 120, n + '-7-skyline'); await at(pg, 1, r + 188, n + '-8-flare');
+    for (const [i, m] of [[2, 'ironmike'], [3, 'friends'], [4, 'warriors']]){ ok(await until(pg, `PANELS.${m}.img.naturalWidth > 600`, 4000), m + ' is loaded'); await at(pg, i, 160, n + '-a' + i); }
+    for (const t of [60, 128, 162, 320, 345, 420, 590]) await at(pg, 5, t, n + '-b' + t);
     ok(await S(pg, 'PANELS.chicago.img.naturalWidth > 0 && PANELS.chicago.glow.naturalWidth > 0'), 'the skyline is loaded');
-    await press(); ok(await until(pg, 'mode === "select" && selKind === "story" && song === MENU_SONG', 1500), 'one press skips to the fighter select'); await shot(pg, n + '-9-select');
-    if (n === 'small') continue;
-    await story(); const t0 = Date.now(); ok(await until(pg, 'mode === "select"', 40000), 'left alone it plays through in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+    await press(); ok(await until(pg, 'mode === "select" && selKind === "story" && song === MENU_SONG', 1500), 'one press skips to the fighter select'); ok(await S(pg, 'cv.width === W && cv.height === H'), 'and the game is back at its own resolution'); await shot(pg, n + '-9-select');
+    if (n !== 'pc') continue; // one full play-through is enough
+    await story(); const t0 = Date.now(); ok(await until(pg, 'mode === "select"', 70000), 'left alone it plays through in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
     await S(pg, 'selectLeave(); 0'); ok(await S(pg, 'mode === "title" && titleSolo && titleSel === 2'), 'BACK returns to STORY on the menu');
   }
   const pg = await open({ viewport:{ width:1280, height:720 } }, '/?scene=open'); ok(await S(pg, 'mode') === 'scene', '?scene=open plays it on its own');

@@ -22,7 +22,7 @@ select); the fight reads the list from `called` in `js/sim.js`. `node tests/shot
 
 ## Story scenes
 
-STORY opens with a short scene ("It is the year 1999."), then the fighter select. Any key or a tap skips it.
+STORY opens with a scene of about 45 seconds ("It is the year 1999."), then the fighter select. Any key or a tap skips it.
 Scenes are lists of shots in `SCENES` (`js/story.js`); `playScene(id, done)` plays one anywhere, so scenes between levels are
 new entries, not new code. Look at one on its own with `/?scene=open`. Panel art is cut from two Gemini paintings of the same
 view (dark, and lit by the fires) with `tools/process_story.py`. `node tests/story-test.js` plays the opening in a browser.
@@ -85,6 +85,7 @@ No build step: GitHub Pages serves these files as they are. `index.html` loads t
 - `js/art.js` – canvas, pixel font, sprites and how art frames map to poses, code-drawn stage fallbacks
 - `js/render.js` – draws the fight, HUD, menus, title and fighter select
 - `js/story.js` – story scenes: the shots, the caption font, the picture panel
+- `js/nineboxes.js` – the opening's last shot: a goon knocked through nine boxes, drawn with the fighters' own frames
 - `js/controls.js` – touch stick, buttons, keyboard; feeds `press(fighter, button)` and `FX.pad`
 - `js/main.js` – the loop: fixed 60 ticks a second, then draw
 
