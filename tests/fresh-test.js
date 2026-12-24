@@ -19,7 +19,7 @@ let fails = 0, old = true, loads = 0; const ok = (c, m) => { console.log((c ? ' 
   const count = () => pg.evaluate(() => FIGHTERS.length), open = async () => { loads = 0; await pg.goto(base); await sleep(2500); };
   await open(); ok(await count() === 9 && loads === 1, 'first visit: the old version, 9 fighters, one load');
   await open(); ok(loads === 1, 'nothing changed: no reload');
-  old = false; await open(); ok(await count() === 16, 'after an update: 16 fighters without anyone pressing anything'); ok(loads === 2, 'it reloaded exactly once (' + loads + ' loads)');
+  old = false; await open(); ok(await count() === 17, 'after an update: 17 fighters without anyone pressing anything'); ok(loads === 2, 'it reloaded exactly once (' + loads + ' loads)');
   await open(); ok(loads === 1, 'and stays put afterwards');
   await br.close(); srv.close(); console.log(fails ? fails + ' problem(s)' : 'all update checks passed'); process.exit(fails ? 1 : 0);
 })();

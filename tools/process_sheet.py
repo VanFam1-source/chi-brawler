@@ -55,10 +55,13 @@ SETS['dog5'] = ['sigw', 'shake0', 'shake1', 'sig', 'hit', 'fallb', 'knock', 'ko'
 SETS['mdcombo'] = ['lowkw', 'lowk', 'roundw', 'round', 'kwind2', 'kick2', 'sigw', 'sig']
 SETS['mdspin'] = ['cycw', 'cyc0', 'cyc1', 'cyc2', 'cyc3', 'cyckick', 'curtsy', 'dashatk']
 SETS['mdturn'] = ['turn0', 'turn1', 'turn2', 'dash', 'jpunch', 'land', 'idle3', 'intro']
+# Bryn, all fists: her combo and flurry, then the ricochet and the dash
+SETS['brcombo'] = ['jab', 'cross', 'body', 'hook', 'flur0', 'flur1', 'flur2', 'flurend']
+SETS['brspec'] = ['coil', 'rocket', 'tuck', 'rhit', 'bland', 'dash', 'dashatk', 'hookw']
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
-CENTER_ANCHOR = {'pianofly', 'pianowreck', 'ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'balldizzy', 'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
+CENTER_ANCHOR = {'rocket', 'pianofly', 'pianowreck', 'ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'balldizzy', 'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
 # frames where the top of the figure is arms/pizza, so anchor on the torso band instead
 BAND_ANCHOR = {'hold1': (0.45, 0.65), 'hold2': (0.45, 0.65), 'hold3': (0.45, 0.65), 'pianowind': (0.5, 0.7), 'pianothrow': (0.5, 0.75), 'strum1': (0.3, 0.6), 'horns': (0.3, 0.6), 'cheer': (0.3, 0.6), 'act1': (0.3, 0.6), 'act2': (0.3, 0.6), 'carry': (0.45, 0.7), 'throw': (0.35, 0.65), 'victory': (0.3, 0.6), 'grab': (0.2, 0.5)}
 

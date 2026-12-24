@@ -90,7 +90,7 @@ const POSES = {
 const POSE_STANDIN = { intro:'idle0', dash:'land', hurt2:'hurt', fallup:'fall', dead:'down', dazed:'hurt', call:'idle1', grab:'land', carry:'victory',
   carrywalk:'victory', toss:'throw1', tossed:'throw1', splat:'hurt', hug:'hook1', hugw:'hook0', suplex:'throw1', cross0:'jab0', dkick:'kick1', dgrab:'jab1',
   dlunge:'cross1', elbow:'jab1', haymw:'hook0', haym:'hook1', headbutt:'jab1', lowk:'kick1', kick2:'kick1', sigw:'hook0', sig:'hook1', body:'cross1', axe:'kick1', flash:'kick1',
-  jabw:'jab0', bodyw:'jab0', upper2:'upper1', dlungew:'jab0', win2:'victory', turn0:'spin0', turn1:'spin1', turn2:'spin0', cyc0:'spin0', cyc1:'spin1', cyc2:'spin0', cyc3:'spin1', cycw:'upper0', cyckick:'kick1', curtsy:'getup', lowkw:'kick0', roundw:'kick0', axew:'kick0', flashw:'kick0', flash2:'kick1', cart1:'tuck', cart2:'tuck', sneak:'idle1', burstw:'land', burst:'cross1', burst2:'cross1', burst3:'jab0', shake0:'hook0', shake1:'hook1', jabq:'jab1', crossq:'cross1', guard:'jab0' };
+  jabw:'jab0', bodyw:'jab0', upper2:'upper1', dlungew:'jab0', win2:'victory', turn0:'spin0', turn1:'spin1', turn2:'spin0', cyc0:'spin0', cyc1:'spin1', cyc2:'spin0', cyc3:'spin1', coil:'land', rocket:'cross1', rhit:'hook1', bland:'getup', flur0:'jab0', flur1:'jab1', flur2:'cross1', flurend:'hook1', cycw:'upper0', cyckick:'kick1', curtsy:'getup', lowkw:'kick0', roundw:'kick0', axew:'kick0', flashw:'kick0', flash2:'kick1', cart1:'tuck', cart2:'tuck', sneak:'idle1', burstw:'land', burst:'cross1', burst2:'cross1', burst3:'jab0', shake0:'hook0', shake1:'hook1', jabq:'jab1', crossq:'cross1', guard:'jab0' };
 // ---------- sprite builder ----------
 const SPR = 72, OX = 36, OY = 64;
 const spriteCache = new Map();
@@ -242,6 +242,7 @@ const ARTPOSE = {
   body:['punch', 0.22, 3], tuck:['kneel'], axe:['kick', 0.25], flash:['kick', -0.7], // Trent's body shot, Lacey's flips, until their signature sheets are in
   shake0:['shake0'], shake1:['shake1'], snarl0:['snarl'], snarl1:['snarl2'], rwalk0:['rwalk1'], rwalk1:['rwalk2'], rwalk2:['rwalk3'], rwalk3:['rwalk4'], // Juniper, bristling
   turn0:['kwind'], turn1:['kick'], turn2:['kland'], cycw:['kwind'], cyc0:['kick'], cyc1:['stance2'], cyc2:['kwind'], cyc3:['kland'], cyckick:['kick'], curtsy:['kland', 0, 2], // Madi, until her dance sheets are in
+  flur0:['pwind'], flur1:['punch'], flur2:['pback'], flurend:['punch', 0.1], coil:['kland', 0.1, 2], rocket:['flykick'], rhit:['punch', 0.2], bland:['kland', 0, 2], // Bryn, until her punch sheets are in
   ja1:['kwind'], ja2:['flykick'], ja3:['kneel'], // jump attacks: only where the ja frames are missing (Hulk Brian, Ish with the guitar)
   sigw:['pwind', -0.1], sig:['punch', 0.12], // the wives' own finishers, until a wife's signature sheet is in
   // Ish with the guitar: art/ishguitar.png uses its base frames this way (agreed with the art thread)
@@ -265,6 +266,7 @@ const ARTPOSE_HI = {
   jabw:['jabw'], bodyw:['bodyw'], upper2:['upper2'], dlungew:['dashw'], win2:['victory2'],
   lowkw:['lowkw'], roundw:['roundw'], axew:['axew'], flashw:['flashw'], flash2:['flash2'], cart1:['cart1'], cart2:['cart2'], sneak:['sneak'],
   turn0:['turn0'], turn1:['turn1'], turn2:['turn2'], cycw:['cycw'], cyc0:['cyc0'], cyc1:['cyc1'], cyc2:['cyc2'], cyc3:['cyc3'], cyckick:['cyckick'], curtsy:['curtsy'],
+  flur0:['flur0'], flur1:['flur1'], flur2:['flur2'], flurend:['flurend'], coil:['coil'], rocket:['rocket'], rhit:['rhit'], bland:['bland'],
   longw:['longw'], long:['long'], sweepw:['sweepw'], sweep:['sweep'],
   jump:['air'], jkick:['flykick'], victory:['victory'], call:['phone'],
   ja1:['ja1'], ja2:['ja2'], ja3:['ja3'], // tools/add_jump.py
