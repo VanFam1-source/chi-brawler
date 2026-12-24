@@ -18,11 +18,15 @@
 const COUCH = {
   PREFIX: 'chibrawlers-room-',
   CODE_CHARS: 'ABCDEFGHJKLMNPQRSTUVWXYZ', // no I or O: they read like 1 and 0
-  // seat colors, P1..P6. Fights are 4 fighters today; the room and pad already handle 6 seats
+  // seat colors, P1..P6 (bet night builds on these six)
   SEAT_COLORS: ['#ff4a4a', '#3aa0ff', '#4fe07a', '#ffd447', '#d070ff', '#ff9a3a'],
-  MAX_HUMANS: 4,   // raise to 6 once there are 6 fighters (and 6 spawn points in js/data.js)
+  MAX_HUMANS: 4,   // the normal couch room
 };
 COUCH.params = new URLSearchParams(location.search);
+// THE 8-PLAYER TRIAL (/couch8/ opens couch/?max=8): up to eight phones in one fight. Only the TV page needs to know;
+// phones join either room the same way. If it becomes the normal couch mode, set MAX_HUMANS to 8 and drop the ?max.
+COUCH.BIG = COUCH.params.get('max') === '8';
+if (COUCH.BIG){ COUCH.MAX_HUMANS = 8; COUCH.SEAT_COLORS = [...COUCH.SEAT_COLORS, '#ffffff', '#4ff0e0']; }
 COUCH.makeCode = () => Array.from({ length:4 }, () => COUCH.CODE_CHARS[Math.floor(Math.random() * COUCH.CODE_CHARS.length)]).join('');
 COUCH.peerOptions = () => {
   const b = COUCH.params.get('broker');

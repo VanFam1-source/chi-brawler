@@ -73,7 +73,7 @@ function startFight(){
 // computer-only fights (betting mode, the balance simulator): everyone gets a random one of the equal corners,
 // the same starting meter, and nobody counts as "the player" (see EVEN_SPAWNS in data.js)
 function dealCorners(){
-  const sp = EVEN_SPAWNS.slice(0, fighters.length);
+  const sp = evenSpawns(fighters.length).slice(0, fighters.length);
   for (let i = sp.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [sp[i], sp[j]] = [sp[j], sp[i]]; }
   fighters.forEach((f, k) => { f.x = sp[k][0]; f.y = sp[k][1]; f.facing = f.x < STAGE_W / 2 ? 1 : -1; f.meter = 20; });
   cam = clamp(player.x - W / 2 + 40, 0, STAGE_W - W);
@@ -81,7 +81,9 @@ function dealCorners(){
 // couch: every seat gets a fighter; humans are flagged isPlayer but keep a CPU brain in case their phone drops
 function startCouchFight(){
   rush = false; gaunt = null; wave = 0;
-  seats.forEach((s, k) => { const sp = EVEN_SPAWNS[k % EVEN_SPAWNS.length], f = makeFighter(FIGHTERS[s.k], false, sp[0], sp[1], k);
+  const spots = evenSpawns(seats.length).slice();
+  if (spots.length > 4) for (let i = spots.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; } // a crowd is dealt its spots, so nobody always starts in the thick of it
+  seats.forEach((s, k) => { const sp = spots[k % spots.length], f = makeFighter(FIGHTERS[s.k], false, sp[0], sp[1], k);
     f.seat = k; f.isPlayer = !!s.human; f.facing = sp[0] < STAGE_W / 2 ? 1 : -1; if (f.isPlayer) f.meter = 0; f.ai.slot = k; fighters.push(f); });
   player = fighters.find(f => f.isPlayer) || fighters[0];
   cam = 0;
@@ -856,7 +858,10 @@ function checkHits(att, mv, override){
 // While Tina sings or Lacey deals her cards, their husbands' own meters hold still: everyone nearby is stunned, so his free punches
 // used to refill it before the special was even over
 const helped = f => assists.some(a => a.caller === f && (a.w.kind === 'song' || a.w.kind === 'cards') && a.state !== 'leave' && a.state !== 'cheer');
-const charge = (f, n) => { if (!helped(f)) f.meter = Math.min(100, f.meter + n * (f.def.charge || 1)); }; // Tina's fills slower
+const charge = (f, n) => { if (!helped(f)) f.meter = Math.min(100, f.meter + n * (f.def.charge || 1) * crowdCharge(f)); }; // Tina's fills slower
+// five to eight at once: a special that floors the whole street is worth more the fuller the street is, so it fills slower
+// (CROWD_CHARGE in data.js = the speed with eight in the fight, sliding from full speed at four)
+const crowdCharge = f => { const c = CROWD_CHARGE[f.def.id]; return !c || rush || gaunt || fighters.length < 5 ? 1 : 1 - (1 - c) * Math.min(1, (fighters.length - 4) / 4); };
 // Julio is stunned and Erica slips out of his arms: the hit then lands on her as usual, and she's dazed afterwards
 function dropCarry(f){
   const a = f.duo, n = a.w.dropped; endDuo(f, a); f.invuln = 0; f.dazeNext = n; a.state = 'leave'; a.t = 0; shake = Math.max(shake, 6);
@@ -1081,8 +1086,11 @@ function step(){
   if (mode !== 'fight' && mode !== 'over' && mode !== 'champ') { return; }
   if (gaunt && (mode === 'over' || mode === 'champ') && modeT > 130) return FX.gauntDone();
   if (gaunt && mode === 'fight' && !gaunt.done) gaunt.t++; // the clock is real time: impact freezes and slow motion count too
-  if (hitStop > 0){ hitStop--; return; }
-  if (slowmo > 0){ slowmo--; if (slowmo % 3) { updateParticles(); return; } }
+  // more than four at once (couch mode): the impact freezes and special slow motion of one pair stop everyone, so with
+  // eight standing they pass twice as fast; back to normal as the crowd thins to four
+  const crowd = fighters.length > 4 && !rush && !gaunt ? Math.max(1, fighters.filter(f => f.hp > 0).length / 4) : 1;
+  if (hitStop > 0){ hitStop = Math.max(0, hitStop - crowd); return; }
+  if (slowmo > 0){ slowmo = Math.max(0, slowmo - Math.round(crowd)); if (slowmo % 3) { updateParticles(); return; } }
   if (comboT > 0) comboT--;
   if (mode === 'fight') assignEngagement();
   for (const f of fighters){ if (!f.isPlayer && mode === 'fight') updateAI(f); else if (!f.isPlayer) { f.mx = f.my = 0; } updateFighter(f); }

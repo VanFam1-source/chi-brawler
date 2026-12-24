@@ -455,14 +455,24 @@ const WIVES = {
   robyn:  { id:'ishsolo', alt:'ish', name:'ISH',     kind:'encore', art:'ishsolo', fade:[1, 0.8, 0.6], col:'#8a9aff' },
 };
 
-// Brawl mode spawn points: [player, cpu1, cpu2, cpu3, cpu4, cpu5] (the last two only in a six-fighter fight)
-const SPAWNS = [[100, 150], [380, 132], [380, 168], [250, 126], [250, 170], [40, 128]];
+// Brawl mode spawn points: [player, cpu1, cpu2, cpu3, ...] (past the fourth: only in bigger fights, which the one-player game doesn't have)
+const SPAWNS = [[100, 150], [380, 132], [380, 168], [250, 126], [250, 170], [40, 128], [440, 168], [440, 130]];
 // Fights where nobody is singled out (computer-only fights: betting mode and the balance simulator; couch mode):
 // four equal corners instead. With SPAWNS the friend starting alone on the left was left alone while the other
 // three, starting close together, fought each other (CPUs go after the nearest foe), and won 35-38% of fights.
 // Each corner here has one near neighbour and two far ones, so no spot is better than another (24-25% each).
-// The last two are only for a six-way fight, which nobody plays yet.
-const EVEN_SPAWNS = [[180, 130], [300, 166], [300, 130], [180, 166], [120, 148], [360, 148]];
+const EVEN_SPAWNS = [[180, 130], [300, 166], [300, 130], [180, 166]];
+// Five to eight at once (couch mode's 8-player trial).
+const CROWD_SPAWNS = {
+  5: [[120, 130], [120, 166], [240, 148], [360, 130], [360, 166]],
+  6: [[130, 130], [130, 166], [240, 130], [240, 166], [350, 130], [350, 166]],
+  7: [[90, 130], [90, 166], [190, 130], [190, 166], [290, 130], [290, 166], [390, 148]],
+  8: [[90, 130], [90, 166], [190, 130], [190, 166], [290, 130], [290, 166], [390, 130], [390, 166]],
+};
+// How fast these specials fill with eight in the fight (1 = as usual). From tests/fight-sim.js --size 8: Tiffany's heart
+// floors all seven others, and won her 29% of eight-way fights where a fair share is 12.5%. With these nobody passes about 20%.
+const CROWD_CHARGE = { tiffany:0.7, andy:0.82, robyn:0.75, bryn:0.65, brandon:0.7, erika:0.85 };
+const evenSpawns = n => CROWD_SPAWNS[n] || EVEN_SPAWNS;
 // Ish's guitar: extra reach (in the same units as reachBonus) and damage while he holds it
 const GUITAR = { reach:6, pow:1.3 };
 const HULK = 1.4; // Hulk Brian size multiplier
