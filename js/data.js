@@ -383,12 +383,14 @@ const MOVES = {
 // ============================================================
 // What lands on a stage to be thrown (item: in STAGES). They all play like the pizza; the looks differ:
 // txt = the shout on a hit, wait = its frame on the ground, fly = frames in the air, held = over the head, off = how it
-// comes off the victim afterwards. Fighters show <kind>1 on impact and <kind>2 after (tools/add_throw.py).
+// comes off the victim afterwards. Fighters show <kind>1 on impact and <kind>2 after (tools/add_throw.py; the
+// baseball borrows the red nose the volleyball leaves). stars = they circle the head till the stun ends. hand = held in one hand.
 const THROWABLES = {
   pizza:{ txt:'DEEP DISH!', bits:['#c8281e', '#ffe08a', '#d89a4a'] },
   vball:{ txt:'SPIKED!',    bits:['#ffffff', '#ffd447', '#4a8aff'], wait:'vball',   held:'vball', fly:['vball', 'vballb'], spin:1, sfx:'boing', off:'vball' },
   cone: { txt:'CONED!',     bits:['#ff7a2a', '#ffffff', '#ff9a4a'], wait:'cone',    held:'cone',  fly:['conelie'], off:'conelie', worn:1 },
   chair:{ txt:'DIBS!',      bits:['#d8dce4', '#ff5a5a', '#ffffff'], wait:'chair',   held:'chairfold', fly:['chairfold', 'chairup'], sfx:'clang', off:'chairfold', worn:1 },
+  bball:{ txt:'BEANED!',    bits:['#ffffff', '#d8262c', '#efe9dc'], wait:'bball',   held:'bball', fly:['bball', 'bballb'], spin:1, sfx:'bonk', off:'bball', stars:1, hand:1 },
 };
 const STAGES = [
   { name:"LOU MALNATI'S LOT", tint:'#ff4f4f', item:'pizza', img:'art/stage_lous.png', music:{base:45, tempo:128, prog:[0,-4,-2,-5], minor:[1,0,0,1]} },
@@ -401,7 +403,7 @@ const STAGES = [
   { name:'BALLPARK STREET', tint:'#ff6a4f', img:'art/stage_ballpark.png', music:{base:50, tempo:138, prog:[0,-2,-5,-7], minor:[0,0,1,0]} },
   { name:'CHINATOWN', tint:'#ff3b5a', img:'art/stage_chinatown.png', music:{base:44, tempo:134, prog:[0,2,-3,-1], minor:[1,0,1,1]} },
   { name:'THE BEAN', tint:'#6ab8ff', img:'art/stage_bean.png', music:{base:49, tempo:130, prog:[0,-5,-3,-7], minor:[0,0,1,0]} },
-  { name:'WRIGLEY FIELD', tint:'#5fbf4f', img:'art/stage_wrigley.png', music:{base:48, tempo:134, prog:[0,5,-2,-5], minor:[0,0,0,0]} },
+  { name:'WRIGLEY FIELD', tint:'#5fbf4f', item:'bball', img:'art/stage_wrigley.png', music:{base:48, tempo:134, prog:[0,5,-2,-5], minor:[0,0,0,0]} },
   { name:'NAVY PIER', tint:'#6a8aff', img:'art/stage_navypier.png', music:{base:45, tempo:138, prog:[0,-4,3,-2], minor:[1,0,0,0]} },
   { name:'WILLIS TOWER SKYDECK', tint:'#d07aff', img:'art/stage_skydeck.png', music:{base:42, tempo:128, prog:[0,3,-4,-2], minor:[1,0,0,1]} },
   { name:'DIBS STREET', tint:'#ff9a4a', item:'chair', snow:1, img:'art/stage_dibs.png', music:{base:43, tempo:136, prog:[0,-2,-4,-7], minor:[1,0,0,1]} },

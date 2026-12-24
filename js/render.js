@@ -91,7 +91,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
     // Ish's guitar before art/ishguitar.png exists: the code-drawn guitar at art size
     if (f.guitar > 0 && !ARTIMG[f.def.id + 'guitar']){ const g = f.def.geo || 2; ctx.save(); ctx.translate(Math.round(sx_), Math.round(sy_)); ctx.scale(f.facing * flip < 0 ? -g : g, g); drawGuitar(pose, f.def); ctx.restore(); }
     if (f.hulk > 0 && gt % 10 < 5){ ctx.fillStyle = 'rgba(140,255,90,.8)'; ctx.fillRect(Math.round(sx_) + rand(-14, 14), Math.round(sy_) - rand(10, h * HULK), 2, 2); }
-    if (f.state === 'dazed') for (let k = 0; k < 3; k++){ const an = gt / 8 + k * 2.1; ctx.fillStyle = k % 2 ? '#ffd447' : '#5fd6c8'; ctx.fillRect(Math.round(sx_ + Math.cos(an) * 10), Math.round(sy_ - h - 6 + Math.sin(an) * 3), 2, 2); }
+    if (f.state === 'dazed' || (f.state === 'splat' && THROWABLES[f.splat].stars)) for (let k = 0; k < 3; k++){ const an = gt / 8 + k * 2.1; ctx.fillStyle = k % 2 ? '#ffd447' : '#5fd6c8'; ctx.fillRect(Math.round(sx_ + Math.cos(an) * 10), Math.round(sy_ - h - 6 + Math.sin(an) * 3), 2, 2); }
     return;
   }
   const sx = sx_, sy = sy_, spr = getSprite(f.def, pose, white);
@@ -380,15 +380,16 @@ function drawWorn(f, x, y, h){
   drawFrame(ARTIMG.items, f.splat, x + f.facing * (f.def.low ? 14 : 0), y - h * (f.splat === 'cone' ? 0.8 : 0.5) + (f.splatT % 20 < 10 ? 0 : 1), f.facing);
 }
 // where empty hands hold a thing up: on top of the fighter's own hold frame (Juniper: in her mouth)
-function handsOf(h){
+function handsOf(h, one){
   const fr = ARTIMG[h.def.id] && ARTIMG[h.def.id].frames.hold;
   if (h.def.low) return [h.facing * 22, 22];
+  if (one && fr) return [h.facing * (fr[2] - fr[4] - 6), fr[3] - 6]; // small enough for the front hand alone
   return [0, (fr ? fr[3] : h.def.h) - 8];
 }
 function drawThrowable(it, c){
   const T = THROWABLES[it.kind], h = it.held, IA = ARTIMG.items, dir = (h ? h.facing : it.vx) < 0 ? -1 : 1; if (!IA) return;
   let x = it.x - c, y = it.y - it.z, name = T.wait;
-  if (h){ const [ox, oy] = h.state === 'grab' ? [h.facing * 13, 0] : handsOf(h); x = h.x + ox - c; y = h.y - h.z - oy; if (h.state !== 'grab') name = T.held; }
+  if (h){ const [ox, oy] = h.state === 'grab' ? [h.facing * 13, 0] : handsOf(h, T.hand); x = h.x + ox - c; y = h.y - h.z - oy; if (h.state !== 'grab') name = T.held; }
   else { drawShadow(it.x - c, it.y, it.flying ? 7 : 9); if (it.flying) name = T.fly[Math.floor(it.t / 5) % T.fly.length]; }
   drawFrame(IA, name, x, y, dir);
   if (!h && !it.flying && it.z <= 0 && gt % 40 < 14){ const top = IA.frames[name][3]; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(Math.round(x) + 6, Math.round(y) - top + 1, 3, 1); ctx.fillRect(Math.round(x) + 7, Math.round(y) - top, 1, 3); } // glint: pick me up

@@ -623,8 +623,8 @@ function updateItems(){
   }
   items = items.filter(i => !i.dead);
 }
-// what is left of a volleyball, cone or chair once it has hit: tumbles off, lies there a moment and fades (looks only)
-function shed(kind, x, y, z, vx){ const T = THROWABLES[kind]; if (T.off) particles.push({ x, y, z, vx, vy:0, vz:kind === 'vball' ? 3 : 1.6, life:kind === 'vball' ? 70 : 60, col:T.bits[0], junk:T.off, spin:T.spin }); }
+// what is left of a ball, cone or chair once it has hit: tumbles off, lies there a moment and fades (looks only)
+function shed(kind, x, y, z, vx){ const T = THROWABLES[kind]; if (T.off) particles.push({ x, y, z, vx, vy:0, vz:T.spin ? 3 : 1.6, life:T.spin ? 70 : 60, col:T.bits[0], junk:T.off, spin:T.spin }); }
 function splatter(x, y, z, n, bits = THROWABLES.pizza.bits){ for (let k = 0; k < n; k++){ const a = rand(0, Math.PI * 2), s = rand(0.6, 2.2); particles.push({ x, y, z, vx:Math.cos(a) * s, vy:0, vz:Math.abs(Math.sin(a)) * s + 0.5, life:irand(18, 30), col: k % 3 ? bits[0] : (k % 2 ? bits[1] : bits[2]), s:2 }); } }
 function pizzaHit(att, t, dirx, kind = 'pizza'){
   const T = THROWABLES[kind];
