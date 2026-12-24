@@ -461,6 +461,9 @@ function drawDog(st, c){
   const k = wag ? (gt % 20 < 10 ? 3 : 2) : dogUp ? 2 : t > 1000 || gt % 240 < 8 ? 1 : 0;
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - c + 8, y - 2, 56, 3); ctx.drawImage(juniper, k * 68, 0, 68, 34, x - c, y - 33, 68, 34);
 }
+// STORY: a friend helping out wears his name in green over his head, so nobody mistakes him for a goon
+function allyTag(f, c){ const x = Math.round(f.x - c), y = Math.round(f.y - f.z - f.def.h * (f.hulk > 0 ? HULK : 1) - 12 + (gt % 40 < 20 ? 0 : 1));
+  text(f.def.name, x, y, '#7fe08a', 1, 'center'); ctx.fillStyle = '#7fe08a'; ctx.fillRect(x - 2, y + 7, 5, 1); ctx.fillRect(x - 1, y + 8, 3, 1); ctx.fillRect(x, y + 9, 1, 1); }
 let seatRing = null; // couch mode with five or more fighters: draws each player's color on the floor under his feet
 function render(){
   uiButtons = [];
@@ -526,6 +529,7 @@ function render(){
   for (const a of assists) drawBlast(a, c);
   for (const f of fighters) if (inSuper(f) && f.sup.tgt && f.sup.ph !== 'leap') drawCrosshair({ tgt:f.sup.tgt, w:f.sup.w, t: f.sup.ph === 'set' ? Math.round(f.sup.t * (AIM_T - 10) / (f.sup.w.set - 14)) : AIM_T });
   for (const a of assists) if (a.tgt && (a.state === 'aim' || (a.w.kind === 'ball' && a.hide))) (a.w.kind === 'cards' && a.marks ? a.marks : [a.tgt]).forEach(t => drawCrosshair(Object.assign({}, a, { tgt:t }))); // on top of everyone
+  for (const f of fighters) if (f.ally) allyTag(f, c);
   for (const fl of floaters) text(fl.txt, fl.x - c, fl.y - fl.z - fl.t * 0.5, fl.col, 1, 'center');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (flashT > 0){ ctx.fillStyle = 'rgba(255,255,255,' + (flashT / 8) + ')'; ctx.fillRect(0, 0, W, H); flashT--; }
@@ -563,9 +567,9 @@ function renderHUD(){
     }
   });
   if (gaunt) gauntHUD();
-  if (rush){ text('STORY  WAVE ' + wave + '/' + WAVES.length, W - 4, 3, '#ff8a6a', 1, 'right');
+  if (rush){ text('LEVEL ' + wave + '/' + WAVES.length + '  GOONS LEFT ' + goonsLeft(), W - 4, 3, '#ff8a6a', 1, 'right');
     const boss = fighters.find(f => f.def.boss && f.hp > 0); if (boss){ text(boss.def.name, W - 4, 17, '#ffd447', 1, 'right'); bar(W - 88, 24, 84, 4, boss.hp / boss.maxHp, boss.lagHp / boss.maxHp, '#ff3b3b'); }
-    fighters.filter(f => !f.isPlayer && !f.def.boss && f.hp > 0).slice(0, 5).forEach((f, k) => bar(W - 4 - (k + 1) * 30 + 2, 11, 26, 3, f.hp / f.maxHp, f.lagHp / f.maxHp, '#ff5a5a')); }
+    fighters.filter(f => foeOf(f) && !f.def.boss && f.hp > 0).slice(0, 5).forEach((f, k) => bar(W - 4 - (k + 1) * 30 + 2, 11, 26, 3, f.hp / f.maxHp, f.lagHp / f.maxHp, '#ff5a5a')); }
   if (player.meter >= 100) text(WIVES[player.def.id].ready || 'CALL ' + WIVES[player.def.id].name + '!', 21, 21, gt % 20 < 10 ? '#ffd447' : '#ffb000');
   if (combo > 1 && comboT > 0) text(combo + ' HITS!', 6, 30, gt % 6 < 3 ? '#ffd447' : '#fff', 2);
   document.getElementById('bS').classList.toggle('ready', player.meter >= 100);
@@ -579,16 +583,16 @@ function renderOverlay(){
     if (modeT < 100){
       text(rush ? 'STORY' : called ? 'CALL YOUR SHOT!' : 'BRAWL!', W / 2, 58, st.tint, 3, 'center');
       text(st.name, W / 2, 76, '#fff', 2, 'center');
-      text(rush ? 'CLEAR ' + WAVES.length + ' WAVES OF GOONS' : called ? player.def.name + ' VS ' + called.map(i => FIGHTERS[i].name).join(', ') : 'LAST ONE STANDING TAKES IT ALL', W / 2, 92, '#ffd447', 1, 'center');
+      text(rush ? WAVES.length + ' LEVELS, EACH ONE TOUGHER. FRIENDS MAY DROP IN' : called ? player.def.name + ' VS ' + called.map(i => FIGHTERS[i].name).join(', ') : 'LAST ONE STANDING TAKES IT ALL', W / 2, 92, '#ffd447', 1, 'center');
     } else text('FIGHT!', W / 2, 66, gt % 6 < 3 ? '#ffd447' : '#fff', 4, 'center');
   }
   if (!gaunt && mode === 'fight' && endT > 0 && player.hp <= 0) text('K.O.', W / 2, 64, '#ff3b3b', 4, 'center');
-  if (!gaunt && mode === 'fight' && endT > 0 && player.hp > 0) text(rush && wave < WAVES.length ? 'WAVE CLEAR!' : 'K.O.!', W / 2, 64, '#ffd447', 4, 'center');
+  if (!gaunt && mode === 'fight' && endT > 0 && player.hp > 0) text(rush && wave < WAVES.length ? 'LEVEL ' + wave + ' CLEAR!' : 'K.O.!', W / 2, 64, '#ffd447', 4, 'center');
   if (mode === 'over' && !gaunt){
     ctx.fillStyle = 'rgba(10,4,20,.72)'; ctx.fillRect(0, 0, W, H);
     text('YOU\'RE OUT', W / 2, 46, '#ff3b3b', 4, 'center');
     const pl = player.place || 4;
-    text(rush ? 'THE GOONS GOT YOU ON WAVE ' + wave + ' OF ' + WAVES.length : ['','1ST','2ND','3RD','4TH','5TH','6TH'][pl] + ' PLACE AT ' + STAGES[stageIdx].name, W / 2, 74, '#fff', 1, 'center');
+    text(rush ? 'THE GOONS GOT YOU ON LEVEL ' + wave + ' OF ' + WAVES.length : ['','1ST','2ND','3RD','4TH','5TH','6TH'][pl] + ' PLACE AT ' + STAGES[stageIdx].name, W / 2, 74, '#fff', 1, 'center');
     endButtons(100, 24, 'REMATCH', () => startFight());
   }
   if (mode === 'champ' && !gaunt){

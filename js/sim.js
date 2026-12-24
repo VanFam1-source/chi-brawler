@@ -61,7 +61,7 @@ function startFight(){
   if (seats) return startCouchFight();
   player = makeFighter(FIGHTERS[pick], !allCpu, SPAWNS[0][0], SPAWNS[0][1], 0); fighters.push(player);
   if (allCpu){ player.facing = 1; player.meter = 20; }
-  wave = 0;
+  wave = 0; street = null;
   if (gaunt) startGauntlet();
   else if (!rush) brawlFoes().forEach((d, k) => { const e = makeFighter(d, false, SPAWNS[k + 1][0], SPAWNS[k + 1][1], k + 1); e.ai.slot = k; fighters.push(e); });
   if (allCpu) dealCorners();
@@ -99,14 +99,61 @@ function brawlFoes(){
   for (let i = others.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
   return others.slice(0, n);
 }
+// ---------- STORY: five levels of goons (WAVES in data.js), and friends who drop in to help (ALLIES) ----------
+// street = { queue: goons still to come this level, gapT: ticks to the next one, allyT: ticks to the next visit, bench: friends who haven't been yet }
+let street = null;
+const foeOf = f => !f.isPlayer && !f.ally; // everyone the player has to beat
 function spawnWave(){
-  let ids = WAVES[wave++];
-  if (wave === WAVES.length && ARTDATA.goonboss) ids = ['goonboss', 'goonbiker', 'goonparka', 'goonbruiser']; // the boss shows up for the last wave
-  ids = ids.map(id => ARTDATA[id] ? id : 'goonpunk'); // a goon whose art is missing is swapped for a punk
-  ids.forEach((id, k) => { const left = k % 2 === 1, x = clamp(left ? cam - 16 - k * 10 : cam + W + 16 + k * 10, 12, STAGE_W - 12);
-    const e = makeFighter(GOONS.find(g => g.id === id), false, x, rand(YMIN + 4, YMAX - 4), 9); e.facing = left ? 1 : -1; e.ai.slot = k; e.ai.level = e.def.boss ? 2 : wave >= 4 ? 1 : 0; e.ai.target = player; e.ai.cool = irand(40, 90); fighters.push(e); });
-  if (wave > 1){ player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.2)); floaters.push({ x:player.x, y:player.y, z:player.def.h + 10, txt: ids[0] === 'goonboss' ? 'BIG TONY IS HERE!' : 'WAVE ' + wave + '!', t:-40, col:'#ffd447' }); FX.sfx('ready'); }
+  const L = WAVES[wave++]; street = street || { allyT:irand(...ALLIES.first), bench:[] };
+  street.queue = L.goons.map(id => ARTDATA[id] ? id : 'goonpunk'); // a goon whose art is missing is swapped for a punk
+  for (let k = 0; k < L.most; k++) sendGoon(k);
+  if (wave > 1){ player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * LEVEL_HEAL)); shout(player, 'LEVEL ' + wave + '!'); }
 }
+const shout = (f, txt, col = '#ffd447') => { floaters.push({ x:clamp(f.x, cam + txt.length * 2 + 6, cam + W - txt.length * 2 - 6), y:f.y, z:f.def.h + 10, txt, t:-50, col }); FX.sfx('ready'); };
+function sendGoon(k = irand(0, 1)){
+  const L = WAVES[wave - 1], id = street.queue.shift(), e = walkOn(GOONS.find(g => g.id === id), 9, k % 2 === 1, L.hp);
+  e.ai.level = e.def.boss ? 2 : L.sharp; e.ai.slot = k; e.ai.target = player; e.ai.cool = irand(40, 90); street.gapT = irand(30, 70);
+  if (e.def.boss){ shout(e, e.def.name + ' IS HERE!'); street.allyT = Math.min(street.allyT, ALLIES.boss); }
+}
+// somebody steps in from beside the screen; roam = he may be past the end of the street until he has walked on
+function walkOn(def, team, left, hp){
+  const e = makeFighter(def, false, left ? cam - rand(18, 40) : cam + W + rand(18, 40), rand(YMIN + 4, YMAX - 4), team, hp); e.facing = left ? 1 : -1; e.roam = 1; fighters.push(e); return e; }
+const goonsLeft = () => (street ? street.queue.length : 0) + fighters.filter(f => foeOf(f) && f.hp > 0).length;
+function streetTick(foes){
+  if (street.queue.length && foes.length < WAVES[wave - 1].most && --street.gapT <= 0) sendGoon();
+  if (foes.length && !fighters.some(f => f.ally) && --street.allyT <= 0) sendAllies();
+  for (const f of fighters) if (f.ally && f.ally.done && (f.x < cam - 24 || f.x > cam + W + 24)) f.gone = 1;
+  if (fighters.some(f => f.gone)){ fighters = fighters.filter(f => !f.gone); if (!fighters.some(f => f.ally)) street.allyT = irand(...ALLIES.next); }
+}
+// who comes: friends who haven't been yet this run, never the player's own partner (they come when the special calls them),
+// and never both halves of a couple at once, or the same person would be on the street twice
+const partnerOf = id => { const w = WIVES[id]; return w.alt || w.id; };
+function sendAllies(){
+  const sizes = ALLIES.size[wave - 1], n = sizes[irand(0, sizes.length - 1)], here = [player.def.id], left = Math.random() < 0.5;
+  for (let k = 0; k < n; k++){
+    const ok = d => !here.some(id => id === d.id || partnerOf(id) === d.id || partnerOf(d.id) === id);
+    if (!street.bench.some(ok)) street.bench = FIGHTERS.filter(d => !here.includes(d.id));
+    const pool = street.bench.filter(ok), d = pool[irand(0, pool.length - 1)]; street.bench.splice(street.bench.indexOf(d), 1); here.push(d.id);
+    const f = walkOn(d, player.team, k % 2 ? !left : left); f.meter = 0; f.ai.level = 2; f.ai.cool = irand(5, 20);
+    f.ally = { t:0, at:irand(...ALLIES.fight), used:0, done:0 };
+  }
+  const them = here.slice(1).map(id => FIGHTERS.find(d => d.id === id).name);
+  shout(player, them.length > 1 ? them.slice(0, -1).join(', ') + ' AND ' + them[them.length - 1] + ' JOIN YOU!' : them[0] + ' JOINS YOU!', '#7fe08a');
+}
+// is his special over? (the call, whoever he called, and whatever it gave him)
+const spent = f => canAct(f) && !(f.hulk > 0) && !(f.guitar > 0) && !assists.some(a => a.caller === f && a.state !== 'cheer' && a.state !== 'leave');
+// a friend's own part of the brain; true = that's all he does this tick
+function allyTick(f){
+  const a = f.ally; a.t++;
+  if (a.done){ f.mx = a.done * 1.5; f.facing = a.done; f.roam = 1; return true; }
+  if (a.used){ if (!spent(f)) return false;
+    a.done = f.x - cam < W / 2 ? -1 : 1; f.ai.queue = []; f.buf.t = 0; for (const o of fighters) if (o.ai && o.ai.target === f){ o.ai.target = player; o.ai.side = 0; }
+    floaters.push({ x:f.x, y:f.y, z:f.def.h + 10, txt:'SEE YA!', t:-10, col:'#7fe08a' }); return true; }
+  if (a.t >= a.at && canAct(f) && !f.roam && foesOf(f).some(hittable)){ f.meter = 100; f.ai.queue = []; press(f, 'S'); return true; }
+  return false;
+}
+// a friend's healing special heals the player as well
+function shareHeal(f, k){ if (f.ally && player.hp > 0) healBy(player, player.maxHp * k * ALLIES.share); }
 function startGauntlet(){
   const q = FIGHTERS.filter((_, i) => i !== pick);
   for (let i = q.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
@@ -469,7 +516,7 @@ function duoTick(f, mx, my){
 function healBy(f, amt, z){ if (f.hp <= 0) return; amt = Math.round(amt); f.hp = Math.min(f.maxHp, f.hp + amt); f.healGlow = 24;
   floaters.push({ x:f.x, y:f.y, z:z || f.def.h + 8, txt:'+' + amt + ' HP', t:0, col:'#9affb0' }); }
 function heartBlast(f, w, foes){
-  healBy(f, f.maxHp * w.heal, 90); flashT = 6; shake = 8; FX.sfx('ko'); FX.buzz(60); f.blast = 40;
+  healBy(f, f.maxHp * w.heal, 90); shareHeal(f, w.heal); flashT = 6; shake = 8; FX.sfx('ko'); FX.buzz(60); f.blast = 40;
   for (let n = 0; n < 40; n++){ const an = n / 40 * Math.PI * 2; particles.push({ x:f.x, y:f.y, z:40, vx:Math.cos(an) * rand(2, 5), vy:0, vz:Math.sin(an) * rand(1, 3), life:irand(24, 44), col: n % 3 ? '#ff5a9a' : '#ffffff', s:2, nog:1, heart: n % 2 }); }
   for (const t of foes){
     if (t.state === 'call' || t.state === 'victory' || t.state === 'pin' || inSuper(t)) continue; // already waving for their own help
@@ -585,7 +632,7 @@ function assistEffect(a, foes){
   if (a.w.kind === 'guitar'){ c.guitar = a.w.dur; c.invuln = Math.max(c.invuln, 20); shake = 5; flashT = 5; FX.sfx('special'); FX.buzz(40);
     for (let n = 0; n < 24; n++) particles.push({ x:c.x + rand(-12, 12), y:c.y, z:rand(0, c.def.h), vx:rand(-1, 1), vy:0, vz:rand(0, 1.4), life:irand(18, 34), col: n % 2 ? '#ff7a3a' : '#ffd447', s:2, nog:1 });
     floaters.push({ x:c.x, y:c.y, z:c.z + c.def.h + 10, txt:'ROCK ON!', t:-20, col:'#ff7a3a' }); return; }
-  if (a.w.kind === 'heal'){ const amt = Math.round(c.maxHp * (a.w.heal || 0.35)); c.hp = Math.min(c.maxHp, c.hp + amt); FX.sfx('special');
+  if (a.w.kind === 'heal'){ const amt = Math.round(c.maxHp * (a.w.heal || 0.35)); c.hp = Math.min(c.maxHp, c.hp + amt); shareHeal(c, a.w.heal || 0.35); FX.sfx('special');
     for (let n = 0; n < 36; n++) particles.push({ x:c.x + rand(-14, 14), y:c.y, z:rand(0, c.def.h), vx:0, vy:0, vz:rand(0.3, 1.3), life:irand(28, 54), col: n % 3 ? '#ff8ac8' : '#9affb0', s:2, nog:1, heart: n % 4 === 0 });
     particles.push({ x:c.x, y:c.y, z:c.def.h * 0.5, vx:0, vy:0, vz:0, life:26, col:'#ff8ac8', ring:1, nog:1 }); particles.push({ x:c.x, y:c.y, z:c.def.h * 0.5, vx:0, vy:0, vz:0, life:18, col:'#ffffff', ring:1, nog:1 });
     flashT = Math.max(flashT, 3); c.flash = 0; c.healGlow = 40;
@@ -672,7 +719,7 @@ function bowl(t){
 }
 // how tall a target counts as when something is swung or thrown at it: people aim down at a dog, so head-height hits still land on her
 const tallOf = t => t.def.low ? Math.max(t.def.h, 62) : t.def.h;
-const hittable = f => !['fall','down','dead','getup','victory','pin'].includes(f.state) && f.invuln <= 0;
+const hittable = f => !['fall','down','dead','getup','victory','pin'].includes(f.state) && f.invuln <= 0 && !(f.ally && f.ally.done); // a friend on his way out is left alone
 // Tiffany's hair whip: ATTACK with a foe right behind her and nobody in front
 function foeBehind(f){ const d = o => (o.x - f.x) * f.facing, near = foesOf(f).filter(o => hittable(o) && Math.abs(o.y - f.y) < 10);
   return near.some(o => d(o) < 0 && d(o) > -30) && !near.some(o => d(o) >= 0 && d(o) < 34); }
@@ -736,7 +783,7 @@ function updateFighter(f){
   switch (f.state){
     case 'idle': case 'walk': {
       if (take(f, 'J')){ f.state = 'jump'; f.vz = 3.7 * Math.sqrt(f.def.geo || 1); f.vx = mx * moveSpeed(f) * 1.1; f.vy = my * moveSpeed(f) * 0.5; f.airAtk = null; f.landPose = null; FX.sfx('jump'); break; }
-      if (f.buf.t > 0 && f.buf.b === 'S'){ if (f.meter >= 100 && !assists.some(a => a.caller === f)){ take(f, 'S'); f.meter = 0; callWife(f); break; } else f.buf.t = 0; }
+      if (f.buf.t > 0 && f.buf.b === 'S'){ if (f.meter >= 100 && !assists.some(a => a.caller === f)){ take(f, 'S'); f.meter = 0; if (f.ally) f.ally.used = 1; callWife(f); break; } else f.buf.t = 0; }
       if (f.buf.t > 0 && f.buf.b === 'P'){ const it = nearItem(f); if (it){ take(f, 'P'); it.held = f; f.held = it; f.state = 'grab'; f.t = 12; f.vx = f.vy = 0; FX.sfx('whiff'); break; } }
       if (f.buf.t > 0 && f.buf.b === 'P'){ const v = throwable(f); if (v){ take(f, 'P'); throwFoe(f, v); break; } }
       if (take(f, 'D') && f.dashCd <= 0){ startDash(f, mx, my); break; }
@@ -821,8 +868,10 @@ function updateFighter(f){
   f.x += f.vx; f.y += f.vy;
   if (f.z > 0 || f.vz > 0){ f.z += f.vz; f.vz -= G; if (f.z <= 0){ f.z = 0; f.vz = 0; } }
   if (f.state === 'jump' || f.state === 'fall' || f.state === 'dash') { /* keep momentum */ } else if (f.state !== 'walk' && f.state !== 'attack') { f.vx *= 0.85; f.vy *= 0.7; }
-  f.x = clamp(f.x, 12, STAGE_W - 12); f.y = clamp(f.y, YMIN, YMAX);
+  if (f.roam && !(f.ally && f.ally.done) && f.x >= 14 && f.x <= STAGE_W - 14) f.roam = 0; // he's on the street now
+  f.x = onStreet(f); f.y = clamp(f.y, YMIN, YMAX);
 }
+const onStreet = f => f.roam ? clamp(f.x, -60, STAGE_W + 60) : clamp(f.x, 12, STAGE_W - 12);
 // Juniper's hackles go up for a while whenever she attacks
 function bristle(f){ if (f.def.rage){ if (!(f.rageT > 0)) FX.sfx('growl'); f.rageT = f.def.rage; } }
 // one tick of a fighter's own jump attack (AIR_MOVES): wind-up, push, hits, then the landing pose
@@ -881,7 +930,7 @@ function applyHit(att, t, mv, dirx){
         floaters.push({ x:att.x, y:att.y, z:att.z + att.def.h + 16, txt:'BOUNCED!', t:-10, col:'#ff7a5a' }); }
       return; }
     else if (t.duo.w.kind !== 'lift') return;
-    else { const amt = Math.max(1, Math.round(mv.dmg * att.def.pow)); healBy(t, amt, 100); t.bumpT = 12; hitStop = Math.max(hitStop, 3);
+    else { const amt = Math.max(1, Math.round(mv.dmg * att.def.pow)); healBy(t, amt, 100); if (t.ally) healBy(player, amt * ALLIES.share); t.bumpT = 12; hitStop = Math.max(hitStop, 3);
     spark(t.x - dirx * 8, t.y, 40, '#9aff6a', 10); FX.sfx(mv.sfx || 'hit', amt); return; } }
   // Mike's dash shield soaks one hit whole (Rachel's locked-on wine still lands: Brandon made it undodgeable)
   if (t.shieldT > 0 && !mv.sure && mv !== MOVES.wine && t.hp > 0){ t.shieldT = 0; hitStop = Math.max(hitStop, 3); spark(t.x - dirx * 4, t.y, t.z + t.def.h * 0.6, '#7ff7ff', 10);
@@ -889,14 +938,14 @@ function applyHit(att, t, mv, dirx){
     floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 6, txt:'BLOCKED!', t:0, col:'#7ff7ff' }); FX.sfx('lock'); charge(att, 4); return; }
   const fooled = t.state === 'fetch' && t.ball && t.ball.caller === att; // Juniper biting someone who is busy with her ball
   const ambush = unseen(att) && att.state === 'attack'; // only her own hits, not Trent's blast
-  const scale = att.isPlayer ? 1 : D().dmg + ((att.ai.level || 0) - 1) * 0.12;
+  const scale = att.isPlayer ? 1 : att.ally ? ALLIES.dmg : D().dmg + ((att.ai.level || 0) - 1) * 0.12;
   let dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1) * (ambush ? AMBUSH : 1) * (fooled ? t.ball.w.bonus : 1)));
   // takes = a share more damage from everything (Andy). The part lost to rounding waits for the next hit, or small punches would never feel it
   if (t.def.takes){ const n = dmg * t.def.takes + (t.owed || 0); dmg = Math.round(n); t.owed = n - dmg; }
   if (fooled) floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'GOTCHA!', t:-10, col:'#ff7a3a' });
   if (ambush){ att.stealth = 0; floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'AMBUSH!', t:-10, col:'#c89aff' }); }
   t.stealth = 0; if (t.def.rage) t.rageT = t.def.rage;
-  t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
+  t.hp = Math.max(t.ally ? 1 : 0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
   if (!mv.aura){ if (!mv.free) charge(att, mv.gain || 8); charge(t, 6); }
   // hit feel: the freeze and shake grow with the damage, and a knockout lands hardest
   const ko = t.hp <= 0;
@@ -909,7 +958,7 @@ function applyHit(att, t, mv, dirx){
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 4, txt:String(dmg), t:0, col: att.isPlayer ? '#ffd447' : t.isPlayer ? '#ff6a6a' : '#ffffff' });
   FX.sfx(ko ? 'kohit' : mv.sfx || 'hit', dmg); if (t.isPlayer || att.isPlayer) FX.buzz(mv.heavy ? 30 : 12);
   if (att.isPlayer){ combo = comboT > 0 ? combo + 1 : 1; comboT = 70; }
-  // Hulk Brian and Big Tony shrug off light hits and keep swinging, so only cancel their move when they actually flinch.
+  // Hulk Brian and Iron Mike shrug off light hits and keep swinging, so only cancel their move when they actually flinch.
   // (Clearing it while they stayed in 'attack' used to freeze the whole game.)
   const shrug = (t.hulk > 0 || t.def.boss) && t.hp > 0 && !mv.heavy;
   if (!shrug){ t.mv = null; t.airAtk = null; }
@@ -930,7 +979,7 @@ function applyHit(att, t, mv, dirx){
     t.vx = dirx * (mv.kb || 1.6) * (t.hp <= 0 ? 1.4 : 1); t.vy = 0;
     if (t.hp <= 0){ FX.sfx('ko'); const alive = fighters.filter(o => o.hp > 0).length; t.place = alive + 1;
       floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:t.def.name + ' IS OUT!', t:-30, col:'#ff6a6a' });
-      if (rush && !t.isPlayer){ if (!fighters.some(o => !o.isPlayer && o.hp > 0)) slowmo = 40; } else if (gaunt && !t.isPlayer && (gaunt.queue.length || alive > 1)) slowmo = 16; else if (alive <= 1 || t.isPlayer){ slowmo = 70; flashT = 6; } else slowmo = 30; }
+      if (rush && !t.isPlayer){ if (!goonsLeft()) slowmo = 40; } else if (gaunt && !t.isPlayer && (gaunt.queue.length || alive > 1)) slowmo = 16; else if (alive <= 1 || t.isPlayer){ slowmo = 70; flashT = 6; } else slowmo = 30; }
   } else {
     // Brian: a punch doesn't snap him out of a stun the way it does everyone else, so the extra second can be used on him. A knockdown still ends it
     t.stunLeft = !t.def.stunMore ? 0 : t.state === 'dazed' || t.state === 'splat' ? t.t : t.state === 'hurt' ? t.stunLeft || 0 : 0;
@@ -981,12 +1030,13 @@ function dust(x, y, n){ for (let k = 0; k < n; k++) particles.push({ x:x + rand(
 const callWorth = f => !assists.some(a => a.caller === f) && (WIVES[f.def.id].kind !== 'heal' || f.hp < f.maxHp * 0.85) && foesOf(f).some(hittable);
 function updateAI(f){
   const ai = f.ai; f.mx = 0; f.my = 0;
+  if (f.ally && allyTick(f)) return;
   if (ai.queue.length && --ai.qt <= 0){ press(f, ai.queue.shift()); ai.qt = 7; }
   if (--ai.retarget <= 0 || !ai.target || ai.target.hp <= 0 || unseen(ai.target)){
     ai.retarget = irand(90, 200);
-    const others = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0 && !unseen(o));
+    const others = fighters.filter(o => o !== f && o.team !== f.team && o.hp > 0 && !unseen(o) && !(o.ally && o.ally.done));
     const prev = ai.target && ai.target.hp > 0 && !unseen(ai.target) ? ai.target : null;
-    let prey = allCpu ? null : humanPrey(); if (prey && unseen(prey)) prey = null;
+    let prey = allCpu || f.ally ? null : humanPrey(); if (prey && unseen(prey)) prey = null;
     if (prey && Math.random() < D().focus) ai.target = prey;
     else { const near = others.sort((a, b) => Math.abs(a.x - f.x) + Math.abs(a.y - f.y) - Math.abs(b.x - f.x) - Math.abs(b.y - f.y))[0] || null;
       // keep the current target unless the new one is clearly closer
@@ -994,6 +1044,7 @@ function updateAI(f){
       ai.target = prev && near && near !== prev && d(near) > d(prev) - 30 ? prev : near; }
     if (ai.target !== prev) ai.side = 0;
   }
+  if (f.roam){ f.mx = f.x < STAGE_W / 2 ? 1 : -1; f.facing = f.mx; return; } // still walking on
   const t = ai.target;
   if (!t){ // the only foe left has vanished: go and look where she was last seen
     const g = canAct(f) && fighters.find(o => o.team !== f.team && o.hp > 0 && unseen(o));
@@ -1022,7 +1073,7 @@ function updateAI(f){
   if (!canAct(f)) return;
   // A full meter gets used from wherever he stands. (Until 12-22 he only called while toe to toe with his target and
   // then only one time in three, so on Normal he sat on it for 10 s on average and never used a third of them.)
-  if (f.meter >= 100 && WIVES[f.def.id] && callWorth(f) && Math.random() < 1 / (D().call * 60 * (assists.some(a => a.caller !== f && !a.caller.isPlayer) ? 2 : 1))){ ai.queue = []; press(f, 'S'); return; }
+  if (f.meter >= 100 && !f.ally && WIVES[f.def.id] && callWorth(f) && Math.random() < 1 / (D().call * 60 * (assists.some(a => a.caller !== f && !a.caller.isPlayer) ? 2 : 1))){ ai.queue = []; press(f, 'S'); return; }
   if (!ai.goItem && items.length && Math.random() < 0.01){ const it = items.find(i => !i.held && !i.flying && i.z <= 0 && Math.abs(i.x - f.x) < 90); if (it) ai.goItem = it; }
   if (ai.goItem){ const it = ai.goItem;
     if (it.held || it.dead || it.flying){ ai.goItem = null; }
@@ -1060,7 +1111,7 @@ function updateAI(f){
 function separate(){
   for (let i = 0; i < fighters.length; i++) for (let j = i + 1; j < fighters.length; j++){
     const a = fighters[i], b = fighters[j];
-    if (a.hp <= 0 || b.hp <= 0 || a.z > 0 || b.z > 0 || inSuper(a) || inSuper(b)) continue;
+    if (a.hp <= 0 || b.hp <= 0 || a.z > 0 || b.z > 0 || inSuper(a) || inSuper(b) || a.roam || b.roam) continue; // roam: walking on or off, passing through
     const dx = b.x - a.x, dy = b.y - a.y, min = (a.def.hw + b.def.hw) * 0.8;
     if (Math.abs(dx) < min && Math.abs(dy) < 6){ const push = (min - Math.abs(dx)) / 2 * 0.5 * (Math.sign(dx) || 1); a.x -= push; b.x += push; }
   }
@@ -1073,7 +1124,7 @@ function assignEngagement(){
     const onPlayer = fighters.filter(f => !f.isPlayer && f.hp > 0 && f.ai.target === h).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
     onPlayer.forEach((f, k) => { f.ai.engaged = k < D().gang; f.ai.slot = k; });
   }
-  fighters.forEach(f => { if (!f.isPlayer && !hs.includes(f.ai.target)) f.ai.engaged = true; });
+  fighters.forEach(f => { if (!f.isPlayer && (f.ally || !hs.includes(f.ai.target))) f.ai.engaged = true; });
 }
 
 // ============================================================
@@ -1088,19 +1139,19 @@ function step(){
   if (gaunt && mode === 'fight' && !gaunt.done) gaunt.t++; // the clock is real time: impact freezes and slow motion count too
   // more than four at once (couch mode): the impact freezes and special slow motion of one pair stop everyone, so with
   // eight standing they pass twice as fast; back to normal as the crowd thins to four
-  const crowd = fighters.length > 4 && !rush && !gaunt ? Math.max(1, fighters.filter(f => f.hp > 0).length / 4) : 1;
+  const crowd = fighters.length > 4 && !gaunt ? Math.max(1, fighters.filter(f => f.hp > 0).length / 4) : 1;
   if (hitStop > 0){ hitStop = Math.max(0, hitStop - crowd); return; }
   if (slowmo > 0){ slowmo = Math.max(0, slowmo - Math.round(crowd)); if (slowmo % 3) { updateParticles(); return; } }
   if (comboT > 0) comboT--;
   if (mode === 'fight') assignEngagement();
   for (const f of fighters){ if (!f.isPlayer && mode === 'fight') updateAI(f); else if (!f.isPlayer) { f.mx = f.my = 0; } updateFighter(f); }
-  separate(); for (const f of fighters) f.x = clamp(f.x, 12, STAGE_W - 12); // TRIAL: dashes made separate() able to shove someone off the map
+  separate(); for (const f of fighters) f.x = onStreet(f); // TRIAL: dashes made separate() able to shove someone off the map
   updateProjectiles(); updateItems(); updateAssists(); updateParticles();
   for (const f of fighters) if (f.guitar > 0 && (--f.guitar === 0 || f.hp <= 0)){ f.guitar = 0; if (f.hp > 0) floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 8, txt:'GUITAR BROKE', t:0, col:'#c8c8c8' }); }
   for (const f of fighters) if (f.hulk > 0 && --f.hulk === 0){ floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 8, txt:'BACK TO NORMAL', t:0, col:'#c8c8c8' }); }
   if (shake > 0) shake *= 0.85; if (shake < 0.3) shake = 0;
   // camera
-  const foes = fighters.filter(f => !f.isPlayer && f.hp > 0);
+  const foes = fighters.filter(f => foeOf(f) && f.hp > 0);
   let focus = player.x;
   if (foes.length){ const n = foes.reduce((a, b) => Math.abs(a.x - player.x) < Math.abs(b.x - player.x) ? a : b); focus = (player.x * 2 + n.x) / 3; }
   cam += (clamp(focus - W / 2, 0, STAGE_W - W) - cam) * 0.08;
@@ -1111,10 +1162,12 @@ function step(){
   } else if (mode === 'fight' && gaunt) gauntTick(foes);
   else if (mode === 'fight'){
     if (player.hp <= 0){ if (++endT > 110){ mode = 'over'; modeT = 0; } }
+    else if (rush && street.queue.length){} // more of them are on the way
     else if (!foes.length && rush && wave < WAVES.length){ if (++endT > 60){ endT = 0; spawnWave(); } }
-    else if (!foes.length){ if (player.state === 'carry'){ dropHeld(player); player.state = 'idle'; } if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;
+    else if (!foes.length){ if (player.state === 'carry'){ dropHeld(player); player.state = 'idle'; } if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0; for (const f of fighters) if (f.ally && canAct(f)) f.state = 'victory'; // they cheer along
       FX.champion(called && called.length < 3 ? null : (rush ? 'cb_rush_' : 'cb_champ_') + FIGHTERS[pick].id); // a crown takes three, called or drawn
       FX.song(MENU_SONG); } }
+    if (rush && mode === 'fight' && player.hp > 0) streetTick(foes);
     if (rush) fighters = fighters.filter(f => f.isPlayer || f.state !== 'dead' || f.t < 110);
   }
 }

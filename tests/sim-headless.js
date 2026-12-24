@@ -32,7 +32,7 @@ function playFight(seed, pick, rush, stage){
   while (ticks < 60 * 60 * 6){
     const mode = S('mode');
     if (mode === 'over' || mode === 'champ') break;
-    const p = S('player'), foes = S('fighters').filter(f => !f.isPlayer && f.hp > 0);
+    const p = S('player'), foes = S('fighters').filter(f => f.team !== p.team && f.hp > 0);
     if (foes.length){
       const t = foes.reduce((a, b) => Math.abs(a.x - p.x) < Math.abs(b.x - p.x) ? a : b);
       stick = { mx: Math.abs(t.x - p.x) > 18 ? Math.sign(t.x - p.x) : 0, my: Math.abs(t.y - p.y) > 3 ? Math.sign(t.y - p.y) * 0.85 : 0 };
@@ -44,7 +44,7 @@ function playFight(seed, pick, rush, stage){
       for (const k of ['x', 'y', 'z', 'hp']) if (!Number.isFinite(f[k])) throw new Error(`${f.def.id}.${k} is ${f[k]} at tick ${ticks}`);
       if (f.hp < 0 || f.hp > f.maxHp) throw new Error(`${f.def.id} hp ${f.hp}/${f.maxHp}`);
       // separate() can nudge a fighter a few px past the edge for one tick (existing behaviour), so only flag a fighter that is actually off the map
-      if (f.x < 0 || f.x > S('STAGE_W') || f.y < S('YMIN') || f.y > S('YMAX')) throw new Error(`${f.def.id} left the stage at ${f.x},${f.y}`);
+      if (!f.roam && f.x < 0 || !f.roam && f.x > S('STAGE_W') || f.y < S('YMIN') || f.y > S('YMAX')) throw new Error(`${f.def.id} left the stage at ${f.x},${f.y}`);
       if (f.meter < 0 || f.meter > 100) throw new Error(`${f.def.id} meter ${f.meter}`);
       hash = (hash * 31 + Math.round(f.x * 100) + Math.round(f.y * 100) * 7 + f.hp * 13) >>> 0;
     }
@@ -61,7 +61,7 @@ for (let pick = 0; pick < names.length; pick++) for (const [rush, stage] of [[fa
   try { a = playFight(seed, pick, rush, stage); b = playFight(seed, pick, rush, stage); }
   catch (e){ fails++; console.log(`  FAIL ${names[pick]} ${rush ? 'story' : 'brawl'} stage ${stage} crashed: ${e.message}\n    ${String(e.stack).split('\n')[1].trim()}`); continue; }
   console.log(`${names[pick].padEnd(8)} ${rush ? 'story' : 'brawl'} stage ${stage}: ${a.mode.padEnd(5)} after ${(a.ticks / 60).toFixed(0)}s` +
-    `${rush ? ', reached wave ' + a.wave : ''}, ${a.specials} special moves/calls`);
+    `${rush ? ', reached level ' + a.wave : ''}, ${a.specials} special moves/calls`);
   ok(a.mode === 'over' || a.mode === 'champ', 'fight never ended');
   ok(a.hash === b.hash && a.ticks === b.ticks, 'same seed gave a different fight (not repeatable)');
   if (stage === 0 && !rush) ok((a.sounds.ready || 0) > 1, 'no pizzas or ready sounds on the pizza stage');
