@@ -467,6 +467,7 @@ function render(){
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#0b0714'; ctx.fillRect(0, 0, W, H);
   if (mode === 'title') return renderTitle();
+  if (mode === 'scene') return renderScene(); // js/story.js
   if (mode === 'select') return renderSelect();
   if (mode === 'stage') return renderStage();
   if (mode === 'board' && !boardRun) return renderBoard(); // opened from the fighter select: no fight behind it

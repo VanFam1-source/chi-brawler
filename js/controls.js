@@ -60,6 +60,7 @@ function goFullscreen(){
 }
 
 function menuKey(code){
+  if (mode === 'scene') return sceneKey(code);
   if (mode === 'title'){
     // UP from the top row highlights the FULL SCREEN button (fullscreen.js takes it from there)
     if ((code === 'ArrowUp' || code === 'KeyW') && !(titleOpen && titleSel === titleMain()) && typeof FULL !== 'undefined') return FULL.focus();
@@ -134,7 +135,7 @@ function titleItems(){
   if (titleSolo) return [
     { label:'BRAWL', sub:'3 RANDOM RIVALS', col:'#c8323a', go:() => goSelect('brawl') },
     { label:'GAUNTLET', sub:'1 MORE EVERY 30 S', col:'#7a3ab0', go:() => goSelect('gauntlet') },
-    { label:'STORY', sub:'BEAT THE GOONS', col:'#b07a1a', go:() => goSelect('story') },
+    { label:'STORY', sub:'BEAT THE GOONS', col:'#b07a1a', go:() => { goFullscreen(); playScene('open', () => goSelect('story')); } },
     { label:'CALL YOUR SHOT', sub:'PICK YOUR RIVALS', col:'#2f6fd0', go:() => goSelect('shot') }];
   const host = { label:'HOST ON TV', col:'#2f6fd0', go:() => goPage('couch/') }, join = { label:'JOIN A GAME', col:'#2f6fd0', go:() => goPage('join/') };
   const solo = { label:'SOLO', col:'#c8323a', go:() => openSolo() }, bets = { label:'BETS', col:'#3f8f45', go:() => goPage('bet/') };

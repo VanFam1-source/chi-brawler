@@ -48,6 +48,9 @@ function sfx(n, dmg){
     case 'special': tone('sawtooth', 200, 900, 0.25, 0.12); noise(0.2, 0.2, 2500, 1); break;
     case 'ko': tone('sawtooth', 400, 60, 0.7, 0.2); noise(0.5, 0.5, 600, 0.5); break;
     case 'select': tone('square', 660, 990, 0.08, 0.08); break;
+    case 'type': tone('square', 1240, 0, 0.025, 0.05); break; // story captions, letter by letter
+    case 'crackle': noise(0.03, 0.12 + Math.random() * 0.12, 1800 + Math.random() * 2200, 2); break; // fires in a story panel
+    case 'thunder': noise(0.5, 1.0, 320, 0.5); noise(0.12, 0.8, 2600, 0.6); tone('sine', 95, 22, 1.7, 0.8); for (const [at, v] of [[260, 0.6], [560, 0.4], [900, 0.22]]) setTimeout(() => noise(0.5, v, 180, 0.6), at); break;
     case 'ready': tone('square', 523, 0, 0.1, 0.08); setTimeout(() => tone('square', 784, 0, 0.18, 0.08), 110); break;
   }
 }

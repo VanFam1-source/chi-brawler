@@ -20,6 +20,13 @@ Pick your fighter, then the one, two or three you want to fight. After that it p
 Rematches keep the same rivals. The winner's crown takes three rivals. Code: `js/shot.js` (the second step of the fighter
 select); the fight reads the list from `called` in `js/sim.js`. `node tests/shot-test.js` plays it and the SOLO menu in a browser.
 
+## Story scenes
+
+STORY opens with a short scene ("It is the year 1999."), then the fighter select. Any key or a tap skips it.
+Scenes are lists of shots in `SCENES` (`js/story.js`); `playScene(id, done)` plays one anywhere, so scenes between levels are
+new entries, not new code. Look at one on its own with `/?scene=open`. Panel art is cut from two Gemini paintings of the same
+view (dark, and lit by the fires) with `tools/process_story.py`. `node tests/story-test.js` plays the opening in a browser.
+
 ## Gauntlet
 
 One on one, and every 30 seconds another fighter joins. Knock out everyone on the street and the next one comes right away.
@@ -70,6 +77,7 @@ No build step: GitHub Pages serves these files as they are. `index.html` loads t
 - `js/audio.js` – synth sound effects and music
 - `js/art.js` – canvas, pixel font, sprites and how art frames map to poses, code-drawn stage fallbacks
 - `js/render.js` – draws the fight, HUD, menus, title and fighter select
+- `js/story.js` – story scenes: the shots, the caption font, the picture panel
 - `js/controls.js` – touch stick, buttons, keyboard; feeds `press(fighter, button)` and `FX.pad`
 - `js/main.js` – the loop: fixed 60 ticks a second, then draw
 
