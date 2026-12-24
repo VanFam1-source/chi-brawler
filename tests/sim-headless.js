@@ -135,7 +135,7 @@ if (names.includes('bryn')){
 { const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'rachel,tina', 'only Rachel and Tina should have a slower meter'); }
 // Every stage's own throwable: it lands, can be picked up, thrown and hits like the pizza, and shows its own impact frames
 { const boxed = vm.runInContext(`STAGES.map((s, i) => [i, s.item]).filter(q => q[1])`, boot(5));
-  ok(boxed.map(q => q[1]).join() === 'pizza,vball,cone,bball,chair', `throwables per stage: ${JSON.stringify(boxed)}`);
+  ok(boxed.map(q => q[1]).join() === 'pizza,vball,fball,cone,bball,chair', `throwables per stage: ${JSON.stringify(boxed)}`);
   for (const [stage, kind] of boxed){
     const S = (g => n => vm.runInContext(n, g))(boot(21)); S('FX').sfx = () => {};
     const r = S(`(() => { pick = 0; startSim(${stage}); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; }; const t = fighters.filter(f => f !== player).sort((a, b) => tallOf(a) - tallOf(b))[0]; // the shortest one: a throw must not sail over her

@@ -482,7 +482,6 @@ function render(){
     ctx.drawImage(art.near, 0, 112, STAGE_W, H - 112, -c, 112, STAGE_W, H - 112);
   }
   if (stageIdx === 2 && !art.painted){ for (let k = 0; k < 14; k++){ const x = ((k * 53 + gt * (0.3 + k % 3 * 0.1)) % (STAGE_W + 40)) - 20 - c * 0.4; ctx.fillStyle = '#5fb8e0'; ctx.fillRect(Math.round(x), 88 + (k * 7) % 22, 6, 1); } }
-  if (stageIdx === 3){ for (const x of [101, 231, 366]){ ctx.fillStyle = gt % 10 < 5 ? '#ffd447' : '#ff7a1a'; ctx.fillRect(x - c, 38 - (gt % 6 < 3 ? 1 : 0), 2, 2); } }
   // world
   const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a })), ...(STAGES[stageIdx].dog && !fighters.some(f => f.def.low) ? [{ y:STAGES[stageIdx].dog[1] - 1, dog:1 }] : [])].sort((a, b) => a.y - b.y);
   if (seatRing) for (const f of fighters) seatRing(f, c);
