@@ -193,12 +193,12 @@ const FIST_FIGHTERS = [
 //   The tags, the jumping attacks and every number are Claude's guesses.
 const MAGIC_FIGHTERS = [
   { id:'evan', moveset:'rook', name:'EVAN', tag:'THE WIZARD', desc:'QUICK FISTS, THEN THE WAND. HIS DASH VANISHES AND REAPPEARS.',
-    special:'CALL MARIA: DAGGER FAN', pow:1.0, spd:1.16, hp:204, hw:7, h:33, reachBonus:0,
+    special:'CALL MARIA: DAGGER FAN', pow:1.0, spd:1.16, hp:198, hw:7, h:33, reachBonus:0,
     chain:['evJab','evCross','evBody','evUpper','evWand'], dashAtk:'evLunge', dash:[4.4, 14, 32], blink:{ out:4, gone:6 }, win2:1, poseAlias:{ win2:'bow' }, magic:1,
     skin:'#f4d0b8', hair:'#a07a48', top:'#24242e', pants:'#1c1c24', shoes:'#1c1c24', glove:'#f4d0b8', accent:'#6ab0ff', style:'short',
     headR:4, torso:10, torsoW:7, armU:5, armL:5, armW:3, legU:7, legL:6, legW:4, stats:[3,5,3,3] },
   { id:'maria', herOwn:1, flow:1, moveset:'vex', name:'MARIA', tag:'THE BLADE DANCER', desc:'KICKS, SPINS AND FLIPS IN EVERY COLOR. DASHES IN CARTWHEELS.',
-    special:'CALL EVAN: WIZARD BLAST', pow:1.0, spd:1.2, hp:184, hw:7, h:31, reachBonus:0,
+    special:'CALL EVAN: WIZARD BLAST', pow:1.0, spd:1.2, hp:174, hw:7, h:31, reachBonus:0,
     chain:['maSweep','maSide','maTwirl','maHigh','maFlip'], dashAtk:'maLeap', dash:[4.8, 14, 32], flipDash:1, cartDash:1, win2:1, poseAlias:{ win2:'turn2', flash2:'flash' }, magic:1,
     skin:'#e8b890', hair:'#4a2e20', top:'#1f8a88', pants:'#2f5a9a', shoes:'#d8dce4', glove:'#e8b890', accent:'#b07aff', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[3,5,3,3] },
@@ -373,15 +373,16 @@ const MOVES = {
   evJab:{su:3, ac:3, rc:7, dmg:4, r0:4, r1:22, z0:14, z1:34, kb:0.4, stun:18, fx:'zap', hue:4, poses:['jab0','jab1','jab0'], sfx:'hit', lunge:0.4},
   evCross:{su:3, ac:3, rc:8, dmg:4, r0:4, r1:22, z0:14, z1:34, kb:0.4, stun:19, fx:'zap', hue:0, poses:['jab0','cross1','jab0'], sfx:'hit', lunge:0.5},
   evBody:{su:3, ac:3, rc:8, dmg:4, r0:2, r1:22, z0:4, z1:26, kb:0.4, stun:20, fx:'zap', hue:3, poses:['jab0','body','body'], sfx:'hit', lunge:0.6},
-  evUpper:{su:4, ac:4, rc:9, dmg:5, r0:0, r1:21, z0:8, z1:44, kb:0.5, stun:26, fx:'zap', hue:1, poses:['jab0','upper1','upper1'], sfx:'hit', lunge:0.6},
-  evWand:{su:7, ac:6, rc:18, dmg:10, r0:2, r1:34, z0:4, z1:42, depth:12, kb:3.6, launch:2.8, down:1, heavy:1, ender:1, fx:'wand', poses:['wandw','wand','wand','wandr'], sfx:'heavy', lunge:0.5},
-  evLunge:{su:2, ac:8, rc:15, dmg:7, r0:2, r1:28, z0:6, z1:32, kb:2.6, launch:2.2, down:1, heavy:1, fx:'zap', hue:5, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
+  evUpper:{su:4, ac:4, rc:9, dmg:4, r0:0, r1:21, z0:8, z1:44, kb:0.5, stun:26, fx:'zap', hue:1, poses:['jab0','upper1','upper1'], sfx:'hit', lunge:0.6},
+  evWand:{su:7, ac:6, rc:18, dmg:9, r0:2, r1:30, z0:4, z1:42, kb:3.6, launch:2.8, down:1, heavy:1, ender:1, fx:'wand', poses:['wandw','wand','wand','wandr'], sfx:'heavy', lunge:0.5},
+  evLunge:{su:2, ac:8, rc:15, dmg:7, r0:2, r1:25, z0:6, z1:32, kb:2.6, launch:2.2, down:1, heavy:1, fx:'zap', hue:5, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
   // Evan's wand blast (Maria's special): the beam holds one foe and stings him (wizhit, aura = no freeze), then blows him away (wizend)
   wizhit:{breaks:1, free:1, aura:1, dmg:3, kb:0.2, stun:30, sfx:'hit', sure:1},
   wizend:{breaks:1, free:1, dmg:20, kb:4.8, launch:3.6, down:1, heavy:1, sfx:'ko', sure:1, slam:1, daze:80},
-  // Maria's dagger fan (Evan's special): two throws, the second one knocks down
-  dagger:{free:1, dmg:9, kb:1.0, stun:44, heavy:1, sfx:'hit'},
-  daggerend:{free:1, dmg:11, kb:3.2, launch:2.6, down:1, heavy:1, sfx:'heavy'},
+  // Maria's dagger fan (Evan's special): two throws, the second one knocks down. It covers every lane, so each hit is on the light
+  // side (9 and 11 until Brandon asked for less, 2026-12-24)
+  dagger:{free:1, dmg:7, kb:1.0, stun:44, heavy:1, sfx:'hit'},
+  daggerend:{free:1, dmg:9, kb:3.2, launch:2.6, down:1, heavy:1, sfx:'heavy'},
   // her ricochet: every hit but the last one on somebody keeps him standing for the next (free = no meter back)
   rico:{free:1, dmg:8, kb:0.6, stun:56, heavy:1, sfx:'heavy', sure:1},
   ricoend:{free:1, dmg:10, kb:4.2, launch:3.2, down:1, heavy:1, sfx:'heavy', sure:1, slam:1},
@@ -422,7 +423,7 @@ const MOVES = {
   jSpike:{su:8, ac:18, dmg:11, r0:0, r1:25, z0:-14, z1:30, kb:2.0, launch:3.0, down:1, heavy:1, land:16, dive:[1.0, -1.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'}, // Sean spikes a football down on them
   jSuper:{su:5, ac:26, dmg:9, r0:0, r1:27, z0:-6, z1:28, kb:2.6, launch:2.2, down:1, heavy:1, land:12, dive:[3.8, -0.9], poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jWhirl:{su:4, ac:26, dmg:8, r0:-6, r1:25, z0:-8, z1:26, kb:2.4, launch:2.2, down:1, heavy:1, land:11, dive:[3.0, -1.2], sparks:'magic', poses:['ja1','ja2','ja3'], sfx:'heavy'}, // Maria's whirling dive kick
-  jBroom:{su:6, ac:32, dmg:9, r0:-4, r1:27, z0:-6, z1:24, kb:2.8, launch:2.2, down:1, heavy:1, land:15, dive:[4.2, -1.0], sparks:'magic', poses:['ja1','ja2','ja3'], sfx:'heavy'}, // Evan swoops in on a broomstick
+  jBroom:{su:6, ac:32, dmg:8, r0:-4, r1:27, z0:-6, z1:24, kb:2.8, launch:2.2, down:1, heavy:1, land:15, dive:[4.2, -1.0], sparks:'magic', poses:['ja1','ja2','ja3'], sfx:'heavy'}, // Evan swoops in on a broomstick
   // breaks:1 = stuns lumberjack Julio into dropping Erica (Brandon: a pizza, or a special that stuns)
   pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'}, // every stage's throwable hits like this (THROWABLES below)
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on
