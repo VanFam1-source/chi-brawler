@@ -84,6 +84,11 @@ the empty spots. The whole arena shows at once on the big screen.
 - `couch/pad.html` + `couch/pad.js` – the phone controller. Draws no game; sends stick and buttons, shows health and meter.
 - `couch/net.js` – connection settings. Phones find the TV through PeerJS's free public broker (`0.peerjs.com`), which only passes
   connection details; presses then go phone-to-TV over WebRTC. If that broker is down, no new room can open.
+- `/couch8/` – the 8-player trial: the same page opened as `couch/?max=8`. Up to eight phones in one fight, slim lobby rows,
+  two rows of health bars, a ring in each player's color on the floor. Computer fighters fill up to four; the C key (or
+  `&fill=8`) raises that to six or eight. Starting spots `CROWD_SPAWNS` and the slower-filling specials `CROWD_CHARGE` are in
+  `js/data.js`; both apply only with five or more in a fight. `node tests/couch-test.js 8`, `node tests/crowd-perf.js`,
+  `node tests/fight-sim.js 500 --size 8`.
 - `couch/vendor/` – PeerJS and a QR code generator, copied in (MIT) so nothing loads from a CDN.
 - Six players later: `COUCH.MAX_HUMANS` in `couch/net.js`, plus 6 fighters and 6 `SPAWNS` in `js/data.js`.
 - Check: `npm i --no-save peer` then `node tests/couch-test.js 4` (one TV page + 4 phone pages on a local broker).

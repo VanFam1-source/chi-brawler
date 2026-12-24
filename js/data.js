@@ -467,6 +467,9 @@ const CROWD_SPAWNS = {
   7: [[90, 130], [90, 166], [190, 130], [190, 166], [290, 130], [290, 166], [390, 148]],
   8: [[90, 130], [90, 166], [190, 130], [190, 166], [290, 130], [290, 166], [390, 130], [390, 166]],
 };
+// How fast these specials fill with eight in the fight (1 = as usual). From tests/fight-sim.js --size 8: Tiffany's heart
+// floors all seven others, and won her 29% of eight-way fights where a fair share is 12.5%. With these nobody passes about 20%.
+const CROWD_CHARGE = { tiffany:0.7, andy:0.82, robyn:0.75, bryn:0.65, brandon:0.7, erika:0.85 };
 const evenSpawns = n => CROWD_SPAWNS[n] || EVEN_SPAWNS;
 // Ish's guitar: extra reach (in the same units as reachBonus) and damage while he holds it
 const GUITAR = { reach:6, pow:1.3 };

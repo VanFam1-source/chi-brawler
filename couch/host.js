@@ -17,6 +17,11 @@ const room = {
   log: [],
 };
 const $ = id => document.getElementById(id);
+if (COUCH.BIG) document.body.classList.add('big');
+// how many fighters a fight has at least: computer fighters fill up to this when fewer phones are in (8-player room: C key)
+let fillTo = COUCH.BIG && [4, 6, 8].includes(+COUCH.params.get('fill')) ? +COUCH.params.get('fill') : FIGHT_N;
+function nextFill(){ if (!COUCH.BIG) return; fillTo = fillTo >= 8 ? 4 : fillTo + 2; sfx('select'); drawLobby(); }
+$('fill').addEventListener('click', nextFill);
 function seatName(n){ return 'P' + (n + 1); }
 
 // ---------- the room ----------
@@ -126,7 +131,7 @@ function drawLobby(){
   for (let n = 0; n < COUCH.MAX_HUMANS; n++){
     const s = room.seats[n], col = COUCH.SEAT_COLORS[n];
     let body;
-    if (!s || (!s.connected && !s.token)) body = `<div class="nm dim">OPEN</div><div class="sub dim">SCAN TO JOIN<br>(CPU IF EMPTY)</div>`;
+    if (!s || (!s.connected && !s.token)) body = `<div class="nm dim">OPEN</div><div class="sub dim">SCAN TO JOIN${COUCH.BIG ? '' : '<br>(CPU IF EMPTY)'}</div>`;
     else if (!s.connected) body = `<div class="nm dim">${FIGHTERS[s.k] ? FIGHTERS[s.k].name : '?'}</div><div class="sub dim">PHONE AWAY...</div>`;
     else body = `<div class="nm">${FIGHTERS[s.k].name}</div><div class="sub ${s.locked ? 'rdy' : ''}">${s.locked ? 'READY!' : 'PICKING...'}</div>`;
     cards.push(`<div class="seat" style="border-color:${col}"><div class="pn" style="background:${col}">${seatName(n)}</div>${body}</div>`);
@@ -135,6 +140,8 @@ function drawLobby(){
   const c = humansReady();
   $('hint').textContent = !c.length ? 'WAITING FOR PHONES' : canStart() ? 'EVERYONE\'S READY: PRESS START ON ANY PHONE (OR ENTER HERE)' : 'LOCK IN YOUR FIGHTER ON YOUR PHONE';
   drawStage();
+  const cpus = Math.max(0, fillTo - c.length);
+  $('fill').textContent = `NEXT FIGHT: ${Math.max(fillTo, c.length)} FIGHTERS${cpus ? ` (${cpus} CPU)` : ''}. C KEY: AT LEAST ${fillTo}`;
   $('diff').textContent = 'CPU FIGHTERS: ' + ['EASY', 'NORMAL', 'HARD'][diff] + '  (UP / DOWN KEYS)';
 }
 
@@ -142,13 +149,17 @@ function drawLobby(){
 function startCouch(rematch){
   const humans = room.seats.map((s, n) => ({ s, n })).filter(o => o.s.connected && (rematch || o.s.locked));
   if (!humans.length) return backToLobby();
-  const used = new Set(humans.map(o => o.s.k));
+  // somebody who joined mid-fight never locked in: if his fighter is taken, he gets one nobody has
+  const used = new Set();
+  for (const o of [...humans].sort((a, b) => !!b.s.locked - !!a.s.locked)){
+    if (used.has(o.s.k)) o.s.k = FIGHTERS.findIndex((_, i) => !used.has(i) && !humans.some(h => h.s.k === i));
+    used.add(o.s.k); }
   // fight seats: humans first, then computer fighters with the friends nobody picked
   seats = humans.map(o => ({ k:o.s.k, human:true, owner:o.n }));
   // with six in the roster, the computer fighters are drawn at random from the friends nobody picked
   const free = FIGHTERS.map((_, i) => i).filter(i => !used.has(i));
   for (let i = free.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
-  for (const i of free) if (seats.length < Math.min(FIGHT_N, FIGHTERS.length, SPAWNS.length)) seats.push({ k:i, human:false, owner:-1 });
+  for (const i of free) if (seats.length < Math.min(fillTo, FIGHTERS.length)) seats.push({ k:i, human:false, owner:-1 });
   room.probes = [];
   startRun(stageFor(), false);
   if (!stageTouched) stagePick = -1; // first fight of the night is at Lou's, then random until somebody picks a stage
@@ -198,18 +209,25 @@ render = function(){
   gameRender();
 };
 function ownerOf(f){ const o = seats && seats[f.seat]; return o ? o.owner : -1; }
+// five or more: a ring in the seat's color under every human, drawn on the floor so it shows in a pile-up
+seatRing = (f, c) => {
+  if (fighters.length < 5 || f.hp <= 0) return; const n = ownerOf(f); if (n < 0) return;
+  const rx = f.def.hw + 6; ctx.strokeStyle = COUCH.SEAT_COLORS[n]; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(Math.round(f.x - c), Math.round(f.y), rx, 5, 0, 0, Math.PI * 2); ctx.stroke();
+};
 renderHUD = function(){
-  const sw = Math.floor(W / fighters.length);
+  // up to four: one row of panels. Five to eight: two rows, so names and bars stay as big as they are with four
+  const many = fighters.length, cols = many > 4 ? Math.ceil(many / 2) : many, sw = Math.floor(W / cols);
   fighters.forEach((f, k) => {
-    const x = 3 + k * sw, out = f.hp <= 0, n = ownerOf(f), col = n >= 0 ? COUCH.SEAT_COLORS[n] : '#9a8aa8';
-    headIcon(f.def, x, 2);
+    const x = 3 + (k % cols) * sw, top = Math.floor(k / cols) * 20, out = f.hp <= 0, n = ownerOf(f), col = n >= 0 ? COUCH.SEAT_COLORS[n] : '#9a8aa8';
+    headIcon(f.def, x, top + 2);
     const tag = n >= 0 ? (f.isPlayer ? seatName(n) : seatName(n) + '?') : 'CPU';
-    text(tag, x + 18, 3, col); text(f.def.name, x + 18 + textW(tag) + 4, 3, out ? '#666' : '#fff');
-    bar(x + 18, 10, sw - 24, 4, f.hp / f.maxHp, f.lagHp / f.maxHp, n >= 0 ? col : '#ff5a5a');
-    if (out) text('OUT', x + 18 + (sw - 24) / 2, 9, '#ff3b3b', 1, 'center');
-    bar(x + 18, 16, sw - 24, 2, f.meter / 100, 0, f.meter >= 100 ? (gt % 10 < 5 ? '#ffd447' : '#ffb000') : '#8a6ad0');
+    text(tag, x + 18, top + 3, col); text(f.def.name, x + 18 + textW(tag) + 4, top + 3, out ? '#666' : '#fff');
+    bar(x + 18, top + 10, sw - 24, 4, f.hp / f.maxHp, f.lagHp / f.maxHp, n >= 0 ? col : '#ff5a5a');
+    if (out) text('OUT', x + 18 + (sw - 24) / 2, top + 9, '#ff3b3b', 1, 'center');
+    bar(x + 18, top + 16, sw - 24, 2, f.meter / 100, 0, f.meter >= 100 ? (gt % 10 < 5 ? '#ffd447' : '#ffb000') : '#8a6ad0');
     // a colored tag over each human's head so everyone can find himself
-    if (n >= 0 && !out){ const hx = Math.round(f.x - cam), hy = Math.round(f.y - f.z - f.def.h * (f.hulk > 0 ? 1.35 : 1) - 12);
+    if (n >= 0 && !out){ const hx = Math.round(f.x - cam), hy = Math.max(many > 4 ? 48 : -99, Math.round(f.y - f.z - f.def.h * (f.hulk > 0 ? 1.35 : 1) - 12));
       ctx.fillStyle = col; ctx.fillRect(hx - 2, hy + 7, 5, 2); ctx.fillRect(hx - 1, hy + 9, 3, 1); ctx.fillRect(hx, hy + 10, 1, 1);
       text(seatName(n), hx, hy - 6, col, 2, 'center'); }
   });
@@ -239,6 +257,7 @@ addEventListener('keydown', e => {
   if (mode === 'lobby'){
     if (e.code === 'Enter' && canStart()) startCouch();
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown'){ setDiff((diff + (e.code === 'ArrowUp' ? 2 : 1)) % 3); sfx('select'); drawLobby(); }
+    if (e.code === 'KeyC') nextFill();
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') chooseStage(stagePick + (e.code === 'ArrowLeft' ? -1 : 1));
   } else if (mode === 'champ'){
     if (e.code === 'Enter' && modeT > 60) startCouch(true);

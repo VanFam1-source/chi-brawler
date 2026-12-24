@@ -27,6 +27,15 @@
   .sub{font:bold min(1.5vw,17px) monospace;color:#bbb}
   .sub.rdy{color:#4fe07a}
   .dim{opacity:.45}
+  /* the 8-player room: one slim row per seat */
+  .big #right{gap:1.4vh}
+  .big #seats{gap:1vh 1vw}
+  .big .seat{min-height:0;flex-direction:row;align-items:center;gap:.9vw;padding:1.1vh .8vw}
+  .big .seat .pn{align-self:center}
+  .big .seat .nm{font-size:min(2.3vw,32px)}
+  .big .seat .sub{margin-left:auto;font-size:min(1.2vw,16px)}
+  #fill{display:none;font:bold min(1.5vw,18px) monospace;text-align:center;color:#bfe0ff;cursor:pointer}
+  .big #fill{display:block}
   #stageRow{display:flex;gap:1.4vw;align-items:center;border:4px solid #3a2a50;border-radius:12px;background:rgba(20,12,34,.85);padding:1vh 1vw}
   #stagePic{height:11vh;image-rendering:pixelated;border-radius:6px}
   #stageName{font:bold min(2.4vw,30px) monospace}
@@ -58,6 +67,7 @@
     <div id="seats"></div>
     <div id="stageRow"><canvas id="stagePic" width="150" height="56"></canvas><div><div class="lbl">STAGE</div><div id="stageName"></div><div class="sub">CHANGE IT ON ANY PHONE, OR LEFT / RIGHT HERE</div></div></div>
     <div id="hint"></div>
+    <div id="fill"></div>
     <div id="menuLink" style="text-align:center;font:bold min(1.5vw,16px) monospace;color:#bfe0ff;cursor:pointer">X OR ESC: MAIN MENU</div>
     <div id="diff"></div>
   </div>

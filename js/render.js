@@ -460,6 +460,7 @@ function drawDog(st, c){
   const k = wag ? (gt % 20 < 10 ? 3 : 2) : dogUp ? 2 : t > 1000 || gt % 240 < 8 ? 1 : 0;
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - c + 8, y - 2, 56, 3); ctx.drawImage(juniper, k * 68, 0, 68, 34, x - c, y - 33, 68, 34);
 }
+let seatRing = null; // couch mode with five or more fighters: draws each player's color on the floor under his feet
 function render(){
   uiButtons = [];
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -482,6 +483,7 @@ function render(){
   if (stageIdx === 3){ for (const x of [101, 231, 366]){ ctx.fillStyle = gt % 10 < 5 ? '#ffd447' : '#ff7a1a'; ctx.fillRect(x - c, 38 - (gt % 6 < 3 ? 1 : 0), 2, 2); } }
   // world
   const list = [...fighters.map(f => ({ y:f.y, f })), ...projectiles.map(p => ({ y:p.y, p })), ...items.map(it => ({ y:it.y + (it.held ? 0.1 : 0), it })), ...assists.map(a => ({ y:a.y + 0.1, a })), ...(STAGES[stageIdx].dog && !fighters.some(f => f.def.low) ? [{ y:STAGES[stageIdx].dog[1] - 1, dog:1 }] : [])].sort((a, b) => a.y - b.y);
+  if (seatRing) for (const f of fighters) seatRing(f, c);
   for (const o of list) if (o.f && !unseen(o.f)) drawShadow(o.f.x - c, o.f.y, o.f.def.hw * (1 - Math.min(o.f.z, 40) / 80));
   for (const o of list){
     if (o.dog) drawDog(STAGES[stageIdx], c);
