@@ -192,9 +192,10 @@ const FIST_FIGHTERS = [
 //     His special calls Maria, who throws her purple daggers out in a fan over the whole street (WIVES kind 'daggers').
 //   The tags, the jumping attacks and every number are Claude's guesses.
 const MAGIC_FIGHTERS = [
+  // his blink takes a second longer to come back than at first (32 then, 92 now): Brandon's price for teleporting behind people
   { id:'evan', moveset:'rook', name:'EVAN', tag:'THE WIZARD', desc:'QUICK FISTS, THEN THE WAND. HIS DASH VANISHES AND REAPPEARS.',
     special:'CALL MARIA: DAGGER FAN', pow:1.0, spd:1.16, hp:198, hw:7, h:33, reachBonus:0,
-    chain:['evJab','evCross','evBody','evUpper','evWand'], dashAtk:'evLunge', dash:[4.4, 14, 32], blink:{ out:4, gone:6 }, win2:1, poseAlias:{ win2:'bow' }, magic:1,
+    chain:['evJab','evCross','evBody','evUpper','evWand'], dashAtk:'evLunge', dash:[4.4, 14, 92], blink:{ out:4, gone:6 }, win2:1, poseAlias:{ win2:'bow' }, magic:1,
     skin:'#f4d0b8', hair:'#a07a48', top:'#24242e', pants:'#1c1c24', shoes:'#1c1c24', glove:'#f4d0b8', accent:'#6ab0ff', style:'short',
     headR:4, torso:10, torsoW:7, armU:5, armL:5, armW:3, legU:7, legL:6, legW:4, stats:[3,5,3,3] },
   { id:'maria', herOwn:1, flow:1, moveset:'vex', name:'MARIA', tag:'THE BLADE DANCER', desc:'KICKS, SPINS AND FLIPS IN EVERY COLOR. DASHES IN CARTWHEELS.',
