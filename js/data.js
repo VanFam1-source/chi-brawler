@@ -55,12 +55,12 @@ const FIGHTERS = [
 //     is a guitar swing with more reach and power for about 5 s (gChain, GUITAR below).
 const NEW_FIGHTERS = [
   { id:'mike', moveset:'rook', name:'MIKE', tag:'THE OLD GLASS CANNON', desc:'LONG REACH, WIDE SWEEPS. FRAGILE, BUT DOUBLE-DASHES BEHIND A SHIELD.',
-    special:'CALL TINA: A SONG THAT HURTS', pow:1.2, spd:1.04, hp:172, hw:7, h:42, reachBonus:4, standin:1,
+    special:'CALL TINA: A SONG THAT HURTS', pow:1.2, spd:1.04, hp:172, hw:7, h:42, reachBonus:4,
     chain:['mJab','mLong','mSweep','mWhirl'], dashAtk:'mDashAtk', dash:[4.4, 11, 38], dashCharges:2, dashShield:32,
     skin:'#f0c4a4', hair:'#c8c0b4', top:'#8a2e1c', pants:'#c8b48a', shoes:'#4a3e34', glove:'#f0c4a4', accent:'#141414', style:'short',
     headR:4, torso:13, torsoW:6, armU:8, armL:8, armW:3, legU:9, legL:9, legW:3, stats:[4,4,1,5] },
   { id:'ish', moveset:'brick', name:'ISH', tag:'THE ROCKER', desc:'BALANCED BRAWLER. ROBYN BRINGS HIS GUITAR.',
-    special:'CALL ROBYN: GUITAR SMASH', pow:1.12, spd:0.98, hp:205, hw:8, h:38, reachBonus:3, throwPow:1.2, standin:1,
+    special:'CALL ROBYN: GUITAR SMASH', pow:1.12, spd:0.98, hp:205, hw:8, h:38, reachBonus:3, throwPow:1.2,
     chain:['h1','h2','iHook','iUpper'], gChain:['gSwing','gSwing2','gSmash'], dashAtk:'iCharge', dash:[4.0, 11, 44],
     skin:'#c08a64', hair:'#16110e', top:'#33407e', pants:'#2c2c3a', shoes:'#101010', glove:'#c08a64', accent:'#3a4a8a', style:'beard',
     headR:5, torso:12, torsoW:11, armU:7, armL:6, armW:5, legU:7, legL:6, legW:5, stats:[4,3,4,3] },
@@ -122,12 +122,12 @@ const ROSTER14 = ROSTER6 && !(typeof CB_NOWIVES !== 'undefined' && CB_NOWIVES);
 //     Her special: Trent in his visor blasts the whole lane (WIVES kind 'blast'). The stealth rules are Claude's guess.
 const DUO_FIGHTERS = [
   { id:'trent', moveset:'rook', name:'TRENT', tag:'FIVE FINGERS', desc:'ALL HANDS. 5-PUNCH COMBO ENDS IN A LIGHTNING STRAIGHT RIGHT.',
-    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:208, hw:7, h:40, reachBonus:1, standin:1,
+    special:'CALL LACEY: ACE OF HEARTS', pow:1.0, spd:1.1, hp:208, hw:7, h:40, reachBonus:1,
     chain:['t1','t2','tBody','tHook','tBurst'], dashAtk:'tDash', win2:1, dash:[4.5, 11, 36],
     skin:'#f0c8a8', hair:'#8a5e3a', top:'#1f5a3c', pants:'#7aa6d0', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#4a6ad8', style:'short',
     headR:4, torso:12, torsoW:7, armU:7, armL:6, armW:3, legU:8, legL:8, legW:4, stats:[3,4,3,3] },
   { id:'lacey', herOwn:1, moveset:'vex', name:'LACEY', tag:'NOW YOU SEE HER', desc:'KICKS AND FLIPS. DASH TO VANISH, THEN AMBUSH.',
-    special:'CALL TRENT: OPTIC BLAST', pow:1.0, spd:1.2, hp:152, hw:7, h:32, reachBonus:0, standin:1,
+    special:'CALL TRENT: OPTIC BLAST', pow:1.0, spd:1.2, hp:152, hw:7, h:32, reachBonus:0,
     chain:['lSweep','lSide','lHigh','lAxe','lFlash'], dashAtk:'lDive', dash:[4.9, 14, 34], flipDash:1, stealth:100,
     skin:'#f4d0b8', hair:'#6a4028', top:'#7a1c2c', pants:'#15151c', shoes:'#101014', glove:'#15151c', accent:'#ff5a6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,2,3] },
@@ -146,6 +146,17 @@ const DOG_FIGHTERS = [
     skin:'#2a2a34', hair:'#16161e', top:'#b8481a', pants:'#1c1c24', shoes:'#16161e', glove:'#2a2a34', accent:'#ff6a2a', style:'short',
     headR:4, torso:5, torsoW:8, armU:4, armL:3, armW:3, legU:3, legL:3, legW:3, stats:[3,5,2,3] },
 ];
+// ---------- SEAN (Brandon 2026-12-23): a football lineman in the same mold as Brian and Drew ----------
+//   Attack = three huge hook swings. His dash is shorter and slower than everyone else's (Brandon's rule for him).
+//   Nobody to call: his special is a football tackle (WIVES kind 'tackle', superTick in sim.js).
+//   The moves and the special are Brandon's; the tag, the jumping attack and every number are Claude's guesses.
+const LINE_FIGHTERS = [
+  { id:'sean', moveset:'brick', name:'SEAN', tag:'THE LINEMAN', desc:'THREE HUGE HOOKS. SHORT, HEAVY DASH. ALL IMPACT.',
+    special:'FOOTBALL TACKLE: OFF THE WALL, OFF THE CEILING', pow:1.1, spd:0.86, hp:210, hw:10, h:40, reachBonus:2, throwPow:1.3,
+    chain:['sHook','sHook2','sHook3'], dashAtk:'sRam', dash:[3.2, 9, 54],
+    skin:'#f0c4a0', hair:'#2e2018', top:'#5b2d86', pants:'#1e1e24', shoes:'#141418', glove:'#f0c4a0', accent:'#ffc62a', style:'short',
+    headR:5, torso:13, torsoW:12, armU:7, armL:7, armW:5, legU:7, legL:7, legW:6, stats:[5,1,4,3] },
+];
 // ---------- MADI (Brandon 2026-12-23): a ballerina. Fluid and dance-like, all kicks; nobody to call, her special is her own ----------
 //   flow:1 = the dance never stops: her combo goes on to the next kick even when the last one missed, and the stick drifts her
 //   between lanes while she kicks. Her dash is a string of travelling turns, her dash attack a split leap.
@@ -153,13 +164,13 @@ const DOG_FIGHTERS = [
 //   close clear across the screen (Brandon's design). The flow rule, tag, jump attack and every number are Claude's guesses.
 const DANCE_FIGHTERS = [
   { id:'madi', flow:1, moveset:'vex', name:'MADI', tag:'THE PRIMA', desc:'ALL KICKS, ONE LONG DANCE. HER COMBO FLOWS ON EVEN WHEN SHE MISSES.',
-    special:'CYCLONE: PULLS THEM IN, KICKS THEM OUT', pow:1.0, spd:1.2, hp:166, hw:7, h:32, reachBonus:1, standin:1,
+    special:'CYCLONE: PULLS THEM IN, KICKS THEM OUT', pow:1.0, spd:1.2, hp:166, hw:7, h:32, reachBonus:1,
     chain:['mdTendu','mdSide','mdHigh','mdTurn','mdWhip'], dashAtk:'mdLeap', dash:[4.8, 13, 32],
     skin:'#e8b890', hair:'#2a1c1c', top:'#b8bcc8', pants:'#f0e4e4', shoes:'#f0c0b8', glove:'#e8b890', accent:'#cfe8ff', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,2,4] },
 ];
 // select-screen order: the husbands and Trent on the top row, each wife right under hers, Lacey last
-if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1], ...(ROSTER14 ? DOG_FIGHTERS : []), ...(ROSTER14 ? DANCE_FIGHTERS : []));
+if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1], ...(ROSTER14 ? DOG_FIGHTERS : []), ...(ROSTER14 ? LINE_FIGHTERS : []), ...(ROSTER14 ? DANCE_FIGHTERS : []));
 
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
 const GOONS = [
@@ -177,7 +188,7 @@ const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['
 // ============================================================
 // whose jump attack is whose (by id, so goons built from a friend's stats don't inherit it); the art is frames ja0..ja3
 const AIR_MOVES = { brandon:'jTornado', drew:'jSledge', brian:'jSplash', mike:'jJavelin', ish:'jStage', trent:'jFlurry', lacey:'jButterfly',
-  julio:'jButt', tiffany:'jKnee', erika:'jTwister', rachel:'jBottle', andy:'jHover', tina:'jMic', robyn:'jGuitar', juniper:'jBeast', madi:'jSwan' };
+  julio:'jButt', tiffany:'jKnee', erika:'jTwister', rachel:'jBottle', andy:'jHover', tina:'jMic', robyn:'jGuitar', juniper:'jBeast', sean:'jSpike', madi:'jSwan' };
 // su = startup frames, ac = active, rc = recovery, r0..r1 = reach in front, z0..z1 = hit height
 const MOVES = {
   p1:{su:4, ac:3, rc:9, dmg:4, r0:4, r1:20, z0:16, z1:32, kb:0.9, stun:15, poses:['jab0','jab1','jab0'], next:'p2', sfx:'hit'},
@@ -280,6 +291,13 @@ const MOVES = {
   mdLeap:{su:2, ac:9, rc:13, dmg:7, r0:-4, r1:29, z0:4, z1:36, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
   // the kick out of her cyclone: they fly right across the screen (free = no meter back)
   cyclone:{free:1, dmg:14, kb:7, launch:3.4, down:1, heavy:1, sfx:'heavy', sure:1},
+  // Sean: three huge hooks, each from the other side, the last one off his heels. Slow to start, wide, and they shove
+  sHook:{su:8, ac:5, rc:13, dmg:10, r0:0, r1:27, z0:10, z1:40, depth:12, kb:1.2, stun:28, heavy:1, poses:['hook0','hook1','hook1'], sfx:'heavy', lunge:0.7},
+  sHook2:{su:8, ac:5, rc:14, dmg:11, r0:0, r1:27, z0:10, z1:40, depth:12, kb:1.2, stun:30, heavy:1, poses:['cross0','cross1','cross1'], sfx:'heavy', lunge:0.8},
+  sHook3:{su:11, ac:6, rc:22, dmg:16, r0:0, r1:31, z0:6, z1:46, depth:13, kb:5.2, launch:3.2, down:1, heavy:1, ender:1, slam:1, poses:['upper0','upper1','upper1'], sfx:'heavy', lunge:1.1},
+  sRam:{su:2, ac:8, rc:17, dmg:9, r0:0, r1:25, z0:6, z1:38, kb:3.4, launch:2.0, down:1, heavy:1, poses:['dkick','dkick','jab0'], sfx:'heavy', keepDash:1},
+  // his special: the hit itself (pinTick in sim.js then sends the victim off the wall and the ceiling; daze = ticks he stays stunned on his feet)
+  tackle:{breaks:1, free:1, dmg:30, kb:4, launch:3, down:1, heavy:1, sfx:'tackle', sure:1, slam:1, daze:110},
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
   card:{free:1, dmg:7, kb:0.8, stun:22, sfx:'hit'},
   cardlow:{free:1, dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},
@@ -314,6 +332,7 @@ const MOVES = {
   jGuitar:{su:9, ac:22, dmg:12, r0:0, r1:27, z0:-12, z1:32, kb:2.4, launch:2.4, down:1, heavy:1, land:18, dive:[1.0, -1.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jBeast:{su:8, ac:30, dmg:9, r0:0, r1:24, z0:-8, z1:20, kb:2.2, launch:2.0, down:1, heavy:1, land:13, dive:[3.6, -2.2], poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jSwan:{su:4, ac:15, dmg:4, r0:-16, r1:26, z0:-6, z1:28, depth:13, kb:0.5, stun:20, multi:7, last:{ kb:2.8, launch:2.2, down:1, heavy:1 }, float:-0.6, land:6, poses:['ja1','ja2','ja2','ja3'], sfx:'hit'},
+  jSpike:{su:8, ac:18, dmg:11, r0:0, r1:25, z0:-14, z1:30, kb:2.0, launch:3.0, down:1, heavy:1, land:16, dive:[1.0, -1.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'}, // Sean spikes a football down on them
   // breaks:1 = stuns lumberjack Julio into dropping Erica (Brandon: a pizza, or a special that stuns)
   pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'}, // every stage's throwable hits like this (THROWABLES below)
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on
@@ -381,6 +400,8 @@ const WIVES = {
   // toward her (pull = speed at the rim, then next to her), and whoever comes within `near` is kicked across the screen, once each.
   // They keep control, so dashing away gets them out. She glides at `walk` and can't be hurt until the curtsy at the end.
   madi:   { id:'madi', name:'MADI', kind:'cyclone', self:1, call:'EN POINTE!', ready:'CYCLONE!', col:'#cfe8ff', wind:20, dur:150, radius:150, pull:[0.9, 2.6], near:26, walk:0.9, bow:26 },
+  // Sean has nobody to call either: a three-point stance (set = ticks, untouchable), he locks onto one foe, runs him down (run = px a tick) and tackles him
+  sean:   { id:'sean', name:'SEAN', kind:'tackle', self:1, ready:'TACKLE READY!', col:'#ffc62a', set:52, run:6.2 },
   // The couples' specials, as Brandon described them on 2026-12-22 (seconds are his where he gave them; 60 ticks = 1 s):
   //   kiss = spotlight, they lock hands and kiss, a big heart blasts out: she heals a little, everyone else is floored for 1.5 s.
   //   carry = lumberjack Julio picks Erica up: safe for 4 s, and whoever punches him bounces off and gets hurt.
