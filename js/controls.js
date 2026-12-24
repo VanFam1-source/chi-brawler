@@ -62,37 +62,40 @@ function goFullscreen(){
 function menuKey(code){
   if (mode === 'title'){
     // UP from the top row highlights the FULL SCREEN button (fullscreen.js takes it from there)
-    if ((code === 'ArrowUp' || code === 'KeyW') && !(titleOpen && titleSel === 4) && typeof FULL !== 'undefined') return FULL.focus();
-    // hub: LEFT/RIGHT across SOLO / GAUNTLET / COUCH / BETS, DOWN to the small "other couch way" under COUCH, UP back
+    if ((code === 'ArrowUp' || code === 'KeyW') && !(titleOpen && titleSel === titleMain()) && typeof FULL !== 'undefined') return FULL.focus();
+    // hub: LEFT/RIGHT across the buttons, DOWN to the small "other couch way" under COUCH, UP back; X folds back one step
     if (!titleOpen){ if (code === 'Enter' || code === 'Space' || code === 'KeyZ' || code === 'KeyJ'){ sfx('select'); openTitle(); } return; }
-    if (code === 'KeyX' || code === 'Escape' || code === 'Backspace'){ titleOpen = false; sfx('select'); return; }
-    if (code === 'ArrowLeft' || code === 'KeyA'){ titleSel = titleSel === 4 ? 1 : (titleSel + 3) % 4; sfx('select'); }
-    else if (code === 'ArrowRight' || code === 'KeyD'){ titleSel = titleSel === 4 ? 3 : (titleSel + 1) % 4; sfx('select'); }
-    else if (code === 'ArrowDown' || code === 'KeyS'){ titleSel = 4; sfx('select'); }
-    else if (code === 'ArrowUp' || code === 'KeyW'){ if (titleSel === 4){ titleSel = 2; sfx('select'); } }
+    if (code === 'KeyX' || code === 'Escape' || code === 'Backspace'){ if (titleSolo) closeSolo(); else titleOpen = false; sfx('select'); return; }
+    const n = titleMain(), alt = titleItems().length > n;
+    if (code === 'ArrowLeft' || code === 'KeyA'){ titleSel = titleSel === n ? COUCH_AT - 1 : (titleSel + n - 1) % n; sfx('select'); }
+    else if (code === 'ArrowRight' || code === 'KeyD'){ titleSel = titleSel === n ? COUCH_AT + 1 : (titleSel + 1) % n; sfx('select'); }
+    else if (code === 'ArrowDown' || code === 'KeyS'){ if (alt){ titleSel = n; sfx('select'); } }
+    else if (code === 'ArrowUp' || code === 'KeyW'){ if (titleSel === n){ titleSel = COUCH_AT; sfx('select'); } }
     else if (code === 'Enter' || code === 'Space' || code === 'KeyZ' || code === 'KeyJ'){ sfx('select'); titleItems()[titleSel].go(); }
     return;
   }
   if (mode === 'stage') return stageKey(code);
   if (mode === 'board' && !boardRun){ if (modeT > 10 && ['KeyZ', 'KeyJ', 'KeyX', 'KeyK', 'Enter', 'Space', 'Escape', 'Backspace'].includes(code)){ sfx('select'); closeBoard(); } return; }
+  if (mode === 'select' && calling) return shotKey(code);
   if (mode === 'select'){
-    // keyboard (PC): pick a friend, Z locks him in, then pick the mode; X steps back (Brandon's ask)
+    // keyboard (PC): pick a friend, Z locks him in, then set the level (gauntlet: START or TOP TIMES); X steps back (Brandon's ask)
     const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
     const ok = code === 'KeyZ' || code === 'Enter' || code === 'Space' || code === 'KeyJ', back = code === 'KeyX' || code === 'KeyK' || code === 'Escape' || code === 'Backspace';
     if (!selLocked){
       if (left) moveFighter(-1, 0);
       if (right) moveFighter(1, 0);
-      if (ok && modeT > 10) { selLocked = true; selMode = 0; FX.sfx('lock'); }
-      if (back) { mode = 'title'; modeT = 0; titleOpen = false; }
+      if (ok && modeT > 10 && selKind === 'shot') callFoes();
+      else if (ok && modeT > 10) { selLocked = true; selMode = 0; FX.sfx('lock'); }
+      if (back) { selectLeave(); sfx('select'); }
     } else {
-      if (left || right) { selMode = 1 - selMode; sfx('select'); }
-      if (ok) { if (selGaunt && selMode) openBoard(true); else goStage(selMode === 1, true); sfx('select'); return; }
+      if (left || right) { if (selKind === 'gauntlet') selMode = 1 - selMode; else setDiff((diff + (left ? 2 : 1)) % 3); sfx('select'); }
+      if (ok) { if (selKind === 'gauntlet' && selMode) openBoard(true); else goStage(true); sfx('select'); return; }
       if (back) { selLocked = false; sfx('select'); }
     }
     // up/down: with two rows of fighters it changes row while picking; otherwise (or once locked in) it sets the difficulty
     const up = code === 'ArrowUp' || code === 'KeyW', down = code === 'ArrowDown' || code === 'KeyS';
     if ((up || down) && !selLocked && FIGHTERS.length > 7) moveFighter(0, 1);
-    else if (selGaunt) {} // one difficulty, so times compare
+    else if (selKind === 'gauntlet') {} // one difficulty, so times compare
     else if (up) { setDiff((diff + 2) % 3); sfx('select'); }
     else if (down) { setDiff((diff + 1) % 3); sfx('select'); }
   } else if ((mode === 'board' || ((mode === 'over' || mode === 'champ') && !gaunt)) && !paused){
@@ -112,33 +115,47 @@ function menuKey(code){
 // Phone or big screen? A touch-first device with a small short side is a phone (tablets count as big screens).
 // It's a guess, so the other couch choice always sits right under the main one.
 const IS_PHONE = (() => { try { return matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 520; } catch (e) { return false; } })();
-let titleSel = 0; // keyboard: 0 SOLO, 1 GAUNTLET, 2 COUCH, 3 BETS, 4 the other couch way
+// START fans out to SOLO / COUCH / BETS; SOLO opens a second row with the solo modes (Brandon's menu, 12-24).
+let titleSel = 0; // keyboard: which button, counting from the left; one past the last = the other couch way
+let titleSolo = false; // the solo modes are showing
+const COUCH_AT = 1; // where COUCH sits on the first row
+const SOLO_KINDS = ['brawl', 'gauntlet', 'story', 'shot'];
+const titleMain = () => titleItems().filter(i => !i.small).length;
+function openSolo(at = 0){ titleSolo = true; titleOpenT = 0; titleSel = at; }
+function closeSolo(){ titleSolo = false; titleOpenT = 0; titleSel = 0; }
+// out of the fighter select: back to the solo modes, on the one he came from
+function selectLeave(){ calling = false; selLocked = false; mode = 'title'; modeT = 0; titleOpen = true; openSolo(SOLO_KINDS.indexOf(selKind)); }
 let titleOpen = false, titleOpenT = 0; // START pressed: the choices fan out
-function openTitle(){ titleOpen = true; titleOpenT = 0; titleSel = 0; }
+function openTitle(){ titleOpen = true; titleSolo = false; titleOpenT = 0; titleSel = 0; }
 function goPage(p){ try { FX.song(null); } catch (e) {}
   if (typeof FULL !== 'undefined' && !IS_PHONE && p !== 'join/' && FULL.open(p)) return; // stay in full screen
   location.href = p; }
 function titleItems(){
+  if (titleSolo) return [
+    { label:'BRAWL', sub:'3 RANDOM RIVALS', col:'#c8323a', go:() => goSelect('brawl') },
+    { label:'GAUNTLET', sub:'1 MORE EVERY 30 S', col:'#7a3ab0', go:() => goSelect('gauntlet') },
+    { label:'STORY', sub:'BEAT THE GOONS', col:'#b07a1a', go:() => goSelect('story') },
+    { label:'CALL YOUR SHOT', sub:'PICK YOUR RIVALS', col:'#2f6fd0', go:() => goSelect('shot') }];
   const host = { label:'HOST ON TV', col:'#2f6fd0', go:() => goPage('couch/') }, join = { label:'JOIN A GAME', col:'#2f6fd0', go:() => goPage('join/') };
-  const solo = { label:'SOLO', col:'#c8323a', go:() => goSelect(false) }, gauntlet = { label:'GAUNTLET', col:'#7a3ab0', go:() => goSelect(true) }, bets = { label:'BETS', col:'#3f8f45', go:() => goPage('bet/') };
-  return IS_PHONE ? [solo, gauntlet, join, bets, { label:'OR HOST HERE', go:host.go }] : [solo, gauntlet, host, bets, { label:'OR JOIN BY PHONE', go:join.go }];
+  const solo = { label:'SOLO', col:'#c8323a', go:() => openSolo() }, bets = { label:'BETS', col:'#3f8f45', go:() => goPage('bet/') };
+  return IS_PHONE ? [solo, join, bets, { small:1, label:'OR HOST HERE', go:host.go }] : [solo, host, bets, { small:1, label:'OR JOIN BY PHONE', go:join.go }];
 }
 let endSel = null; // end-of-fight keyboard choice: 0 = play again, 1 = fighters, 2 = menu, 3 = quit
-// back to the title hub with the three choices already fanned out
-function goMenu(){ endSel = null; paused = false; mode = 'title'; modeT = 0; titleOpen = true; titleOpenT = 10; titleSel = 0; FX.song(MENU_SONG); }
+// back to the title hub with SOLO / COUCH / BETS already fanned out
+function goMenu(){ endSel = null; paused = false; mode = 'title'; modeT = 0; titleOpen = true; titleSolo = false; titleOpenT = 10; titleSel = 0; FX.song(MENU_SONG); }
 // QUIT: leave full screen and rest on the START screen (a web page can't close its own tab)
 function goQuit(){ goMenu(); titleOpen = false; if (typeof FULL !== 'undefined' && FULL.on()) FULL.exit(); }
 // couch and betting send people back here with ?menu: open on the fanned-out choices
 try { if (/[?&]menu\b/.test(location.search) && mode === 'title'){ titleOpen = true; titleOpenT = 10; } } catch (e) {}
 function setDiff(d){ diff = d; try { localStorage.setItem('cb_diff', String(d)); } catch (e) {} }
 try { const sd = +localStorage.getItem('cb_diff'); if (sd >= 0 && sd <= 2 && localStorage.getItem('cb_diff') !== null) diff = sd; } catch (e) {}
-let selLocked = false, selMode = 0; // keyboard select flow: friend locked in? 0 = BRAWL, 1 = GOON RUSH
-function goSelect(g = selGaunt){ selGaunt = g; goFullscreen(); mode = 'select'; modeT = 0; selLocked = false; FX.song(MENU_SONG); }
+let selLocked = false, selMode = 0; // keyboard select flow: friend locked in? selMode, gauntlet only: 0 = START, 1 = TOP TIMES
+function goSelect(kind = selKind){ selKind = kind; calling = false; goFullscreen(); mode = 'select'; modeT = 0; selLocked = false; FX.song(MENU_SONG); }
 
 // ---------- hooks the fight logic calls ----------
 FX.buzz = buzz;
 FX.pad = f => { const k = keyAxis(); return input.stick ? { mx:input.mx, my:input.my } : { mx:k[0], my:k[1] * 0.85 }; };
 FX.fightStart = () => { hint.style.display = ''; };
-FX.champion = key => { input.stick = null; input.mx = input.my = 0; base.style.display = 'none'; localStorage.setItem(key, '1'); };
+FX.champion = key => { input.stick = null; input.mx = input.my = 0; base.style.display = 'none'; if (key) localStorage.setItem(key, '1'); };
 // on-screen buttons show only while fighting and not paused
 function syncControls(){ uiEl.classList.toggle('on', (mode === 'fight' || mode === 'intro') && !paused); }

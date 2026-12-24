@@ -9,7 +9,7 @@
 //  up: add fighters to js/data.js and the pages follow.
 //  Try a bigger roster without adding anyone: open the game with ?crowd=20
 //
-//  STAGES: BRAWL! or GOON RUSH opens the stage select. RANDOM plus every
+//  STAGES: every solo mode opens the stage select after the fighter. RANDOM plus every
 //  line in STAGES (js/data.js); it pages the same way past 16 tiles.
 // ============================================================
 
@@ -28,17 +28,20 @@ function rosterCols(){
   while (left.length) cols.push(left.splice(0, 2));
   return cols;
 }
-// { cols: every column, per: columns on a page, pages, page: the one showing the picked fighter, col, row: where he is }
+// { cols: every column, per: columns on a page, pages, page: the one showing the fighter under the cursor, col, row: where he is }
+// the fighter under the cursor: your own, or in CALL YOUR SHOT (js/shot.js) the rival you're looking at
+let calling = false, foeAt = 0;
+const cursor = () => calling ? foeAt : pick, setCursor = i => { if (calling) foeAt = i; else pick = i; };
 function roster(){
-  const cols = rosterCols(), per = cols.length > ROSTER_MAX ? ROSTER_MAX - 1 : ROSTER_MAX, col = Math.max(0, cols.findIndex(c => c.includes(pick)));
-  return { cols, per, pages:Math.ceil(cols.length / per), page:Math.floor(col / per), col, row:Math.max(0, cols[col].indexOf(pick)) };
+  const cols = rosterCols(), per = cols.length > ROSTER_MAX ? ROSTER_MAX - 1 : ROSTER_MAX, col = Math.max(0, cols.findIndex(c => c.includes(cursor())));
+  return { cols, per, pages:Math.ceil(cols.length / per), page:Math.floor(col / per), col, row:Math.max(0, cols[col].indexOf(cursor())) };
 }
 function moveFighter(dx, dy){
-  if (FIGHTERS.length <= 7){ pick = (pick + dx + FIGHTERS.length) % FIGHTERS.length; sfx('select'); return; } // one row
+  if (FIGHTERS.length <= 7){ setCursor((cursor() + dx + FIGHTERS.length) % FIGHTERS.length); sfx('select'); return; } // one row
   const r = roster(), c = r.cols[(r.col + dx + r.cols.length) % r.cols.length], row = dy ? 1 - r.row : r.row;
-  pick = c[Math.min(row, c.length - 1)]; sfx('select');
+  setCursor(c[Math.min(row, c.length - 1)]); sfx('select');
 }
-function nextFighters(){ const r = roster(); pick = r.cols[(r.page + 1) % r.pages * r.per][0]; }
+function nextFighters(){ const r = roster(); setCursor(r.cols[(r.page + 1) % r.pages * r.per][0]); }
 // the slide between pages: how far (in screens) the old page still is from being gone
 const slide = { page:0, from:0, t:0 };
 function slideOf(s, page){ if (s.page !== page){ s.from = s.page; s.page = page; s.t = 14; } if (s.t > 0) s.t--; const k = s.t / 14; return k * k; }
@@ -58,9 +61,9 @@ function moreTile(x, y, w, h, count, last, dots, page, fn, ghost){
 }
 
 // ---------- stage select ----------
-let selGaunt = false;             // picking for the GAUNTLET (js/gauntlet.js), not for a brawl
+let selKind = 'brawl';            // the solo mode being set up: 'brawl', 'gauntlet' (js/gauntlet.js), 'story' or 'shot' (js/shot.js)
 let stagePick = null;             // null = never asked (first fight at Lou's, then random), -1 = RANDOM, else the STAGES index
-let stageSel = 0, stageRush = false; // on the screen: tile 0 = RANDOM, tile n = STAGES[n - 1]
+let stageSel = 0; // on the screen: tile 0 = RANDOM, tile n = STAGES[n - 1]
 let stageBack = false;            // came here by keyboard: X goes back to the locked-in fighter
 // which stage the next fight is on; RANDOM never repeats the one just played
 function stageFor(){
@@ -68,10 +71,10 @@ function stageFor(){
   if (stagePick >= 0) return stagePick;
   let k; do k = irand(0, STAGES.length - 1); while (k === stageIdx && STAGES.length > 1); return k;
 }
-function goStage(r, byKey){ stageRush = !!r; stageBack = !!byKey; selLocked = false; stageSel = stagePick == null ? 1 : stagePick + 1; mode = 'stage'; modeT = 0; }
-function stageGo(){ stagePick = stageSel - 1; startRun(stageFor(), stageRush, selGaunt); }
-function stageLeave(){ mode = 'select'; modeT = 0; selLocked = stageBack; selMode = stageRush ? 1 : 0; }
-const playAgain = () => startRun(stageFor(), rush, !!gaunt);
+function goStage(byKey){ stageBack = !!byKey; selLocked = false; stageSel = stagePick == null ? 1 : stagePick + 1; mode = 'stage'; modeT = 0; }
+function stageGo(){ stagePick = stageSel - 1; startRun(stageFor(), selKind === 'story', selKind === 'gauntlet', selKind === 'shot' ? rivals.slice() : null); }
+function stageLeave(){ mode = 'select'; modeT = 0; selLocked = stageBack; selMode = 0; }
+const playAgain = () => startRun(stageFor(), rush, !!gaunt, called);
 const STAGE_COLS = 8;
 function stagePages(){ const n = STAGES.length + 1, cols = n > STAGE_COLS * 2 ? STAGE_COLS - 1 : STAGE_COLS, per = cols * 2; return { n, cols, per, pages:Math.ceil(n / per), page:Math.floor(stageSel / per) }; }
 function stageKey(code){
@@ -99,7 +102,7 @@ function renderStage(){
   button(4, 4, 44, 12, 'BACK', '#3a2a50', stageLeave);
   const name = rnd ? 'RANDOM STAGE' : st.name, big = textW(name, 2) < W - 110 ? 2 : 1;
   text(name, 6, big > 1 ? 98 : 101, rnd ? '#ffd447' : st.tint, big);
-  button(W - 90, 95, 84, 16, stageRush ? 'GOON RUSH!' : 'FIGHT!', stageRush ? '#7a3ab0' : '#c8323a', stageGo);
+  button(W - 90, 95, 84, 16, 'FIGHT!', '#c8323a', stageGo);
   // tiles: two rows; past 16 the last column turns into MORE
   const gap = 4, w = Math.floor((W - 12 - gap * (STAGE_COLS - 1)) / STAGE_COLS), h = 24, x0 = Math.round((W - w * STAGE_COLS - gap * (STAGE_COLS - 1)) / 2), y0 = 117;
   for (let k = 0; k < p.per; k++){
