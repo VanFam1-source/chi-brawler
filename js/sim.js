@@ -31,10 +31,12 @@ function press(f, b){ f.buf.b = b; f.buf.t = 9; }
 function take(f, b){ if (f.buf.t > 0 && f.buf.b === b){ f.buf.t = 0; return true; } return false; }
 
 let runs = 0; // the first brawl of a session is always at the pizza lot
-let rush = false, wave = 0; // GOON RUSH: the picked friend against waves of street goons
+let rush = false, wave = 0; // STORY (it was called GOON RUSH until 2026-12-24): the picked friend against waves of street goons
 // GAUNTLET (Brandon 2026-12-23): one on one, and every 30 seconds another fighter joins. Survive, or knock out all of them.
 // null outside it; during a run { t: ticks on the clock, next: the time the next one arrives, queue: who is still to come, out: knocked out, done: null|'ko'|'clear' }.
 let gaunt = null;
+// CALL YOUR SHOT (Brandon 2026-12-24): the one to three FIGHTERS indexes the player asked to fight. null = a brawl draws them.
+let called = null;
 // Brandon's rule is `every` (30 s). The rest is Claude's guess, tuned with tests/gauntlet-sim.js:
 //   foes = how many knock-outs make a full clear. Fixed, so times stay comparable when the roster grows.
 //   gap = beat everyone on the street and the next one comes after this instead (that's what makes a fast clear possible).
@@ -50,8 +52,8 @@ let seats = null;
 // the human a computer fighter goes after: the one player in the normal game, any standing human in couch mode
 function humanPrey(){ if (!seats) return player && player.hp > 0 ? player : null;
   const hs = fighters.filter(f => f.isPlayer && f.hp > 0); return hs.length ? hs[Math.floor(Math.random() * hs.length)] : null; }
-function startSim(k){ allCpu = true; rush = false; gaunt = null; stageIdx = k || 0; startFight(); }
-function startRun(k, r = false, g = false){ rush = r; gaunt = g ? {} : null; stageIdx = k != null ? k : runs++ === 0 ? 0 : irand(0, STAGES.length - 1); startFight(); }
+function startSim(k){ allCpu = true; rush = false; gaunt = null; called = null; stageIdx = k || 0; startFight(); }
+function startRun(k, r = false, g = false, foes = null){ rush = r; gaunt = g ? {} : null; called = foes; stageIdx = k != null ? k : runs++ === 0 ? 0 : irand(0, STAGES.length - 1); startFight(); }
 // Brawl mode: the picked friend plus the other three, everyone for themselves.
 function startFight(){
   fighters = []; projectiles = []; particles = []; floaters = []; items = []; assists = []; pizzaT = 240; combo = 0; endT = 0; slowmo = 0; hitStop = 0;
@@ -88,9 +90,10 @@ function startCouchFight(){
   mode = 'intro'; modeT = 0; paused = false; FX.fightStart();
   FX.song(STAGES[stageIdx].music);
 }
-// the opponents for a brawl: everyone else when they fit (the four-friend roster: no dice rolled, plays as before),
+// the opponents for a brawl: the ones called out, if any; everyone else when they fit (the four-friend roster: no dice rolled, plays as before),
 // otherwise a random FIGHT_N - 1 of them
 function brawlFoes(){
+  if (called) return called.map(i => FIGHTERS[i]);
   const others = FIGHTERS.filter((_, i) => i !== pick), n = Math.min(FIGHT_N, SPAWNS.length) - 1;
   if (others.length <= n) return others;
   for (let i = others.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
@@ -577,7 +580,7 @@ function pickAssistTarget(a, foes){ return foes.filter(hittable).sort((p, q) => 
 function assistEffect(a, foes){
   const c = a.caller, k = c.def.geo || 1;
   // too late: a knocked-out caller can't be healed or powered up (healing a KO'd fighter left him lying there
-  // with health, which locked the fight forever - a real "freeze" in Goon Rush)
+  // with health, which locked the fight forever - a real "freeze" in the story mode)
   if ((a.w.kind === 'heal' || a.w.kind === 'hulk' || a.w.kind === 'guitar') && (c.hp <= 0 || c.state === 'dead')) return;
   if (a.w.kind === 'guitar'){ c.guitar = a.w.dur; c.invuln = Math.max(c.invuln, 20); shake = 5; flashT = 5; FX.sfx('special'); FX.buzz(40);
     for (let n = 0; n < 24; n++) particles.push({ x:c.x + rand(-12, 12), y:c.y, z:rand(0, c.def.h), vx:rand(-1, 1), vy:0, vz:rand(0, 1.4), life:irand(18, 34), col: n % 2 ? '#ff7a3a' : '#ffd447', s:2, nog:1 });
@@ -1107,7 +1110,8 @@ function step(){
     if (player.hp <= 0){ if (++endT > 110){ mode = 'over'; modeT = 0; } }
     else if (!foes.length && rush && wave < WAVES.length){ if (++endT > 60){ endT = 0; spawnWave(); } }
     else if (!foes.length){ if (player.state === 'carry'){ dropHeld(player); player.state = 'idle'; } if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;
-      FX.champion((rush ? 'cb_rush_' : 'cb_champ_') + FIGHTERS[pick].id); FX.song(MENU_SONG); } }
+      FX.champion(called && called.length < 3 ? null : (rush ? 'cb_rush_' : 'cb_champ_') + FIGHTERS[pick].id); // a crown takes three, called or drawn
+      FX.song(MENU_SONG); } }
     if (rush) fighters = fighters.filter(f => f.isPlayer || f.state !== 'dead' || f.t < 110);
   }
 }

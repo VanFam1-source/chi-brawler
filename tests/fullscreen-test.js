@@ -21,7 +21,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.click('#fullBtn'); await sleep(300); ok(!await full(pg), 'second click turns it off');
   await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('Enter'); await sleep(300);
   ok(await full(pg) && !await pg.evaluate(() => titleOpen), 'Up then Enter works, and does not also press START');
-  for (const [page, sel, keys, home] of [['couch', '#lobby', ['ArrowRight', 'ArrowRight'], ['KeyX']], ['bet', '#betScr', ['ArrowRight', 'ArrowRight', 'ArrowRight'], null]]){
+  for (const [page, sel, keys, home] of [['couch', '#lobby', ['ArrowRight'], ['KeyX']], ['bet', '#betScr', ['ArrowRight', 'ArrowRight'], null]]){
     console.log('title > ' + page); if (page === 'bet'){ pg = await open('/'); await pg.click('#fullBtn'); await sleep(300); }
     await pg.keyboard.press('Enter'); await sleep(300); for (const k of keys) await pg.keyboard.press(k); await pg.keyboard.press('Enter'); await sleep(1500);
     const f = pg.frames()[1]; ok(f && f.url().includes('/' + page + '/') && await f.isVisible(sel), page + ' opened');
@@ -29,7 +29,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     if (home){ ok(await f.isVisible('#fullBtn'), 'button shows in the lobby'); await f.click('#fullBtn'); await sleep(300); ok(!await full(pg), 'its button leaves full screen'); await f.click('#fullBtn'); await sleep(300); ok(await full(pg), 'and turns it back on');
       for (const k of home) await pg.keyboard.press(k); await sleep(1500); const g = pg.frames()[1];
       ok(await g.evaluate(() => mode === 'title') && await full(pg), 'keyboard still works: X goes back to the title, still full screen');
-      await pg.keyboard.press('Enter'); await sleep(500); ok(await g.evaluate(() => mode === 'select'), 'SOLO starts from there'); }
+      await pg.keyboard.press('Enter'); await sleep(300); await pg.keyboard.press('Enter'); await sleep(500); ok(await g.evaluate(() => mode === 'select'), 'SOLO, BRAWL starts from there'); }
   }
   console.log('quit after a fight');
   for (const m of ['over', 'champ']) for (const how of ['keys', 'click']){
@@ -41,7 +41,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   console.log('opened directly');
   for (const p of ['couch', 'betnight']){ pg = await open('/' + p + '/'); ok(await pg.isVisible('#fullBtn'), p + ' lobby shows the button'); await shot(pg, p + '-direct'); await pg.click('#fullBtn'); await sleep(300); ok(await full(pg), p + ' goes full screen'); }
-  console.log('not full screen'); pg = await open('/'); await pg.keyboard.press('Enter'); await sleep(200); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await sleep(900);
+  console.log('not full screen'); pg = await open('/'); await pg.keyboard.press('Enter'); await sleep(200); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await sleep(900);
   ok(pg.url().endsWith('/couch/') && pg.frames().length === 1, 'couch opens as a normal page');
   console.log('phone'); pg = await open('/', { viewport:{ width:844, height:390 }, screen:{ width:844, height:390 }, hasTouch:true, isMobile:true }); await shot(pg, 'phone');
   await pg.tap('#fullBtn'); await sleep(400); ok(await full(pg), 'tap works');
