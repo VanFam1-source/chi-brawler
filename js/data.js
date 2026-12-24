@@ -39,7 +39,8 @@ const FIGHTERS = [
     skin:'#e0a982', hair:'#2a1c14', top:'#1e1e22', pants:'#151518', shoes:'#1e1e22', glove:'#e0a982', accent:'#c8323a', style:'beard',
     headR:5, torso:13, torsoW:11, armU:7, armL:7, armW:5, legU:7, legL:7, legW:5, stats:[5,2,4,5] },
   { id:'brian', moveset:'juno', name:'BRIAN', tag:'THE GRAPPLER', desc:'HARD TO DROP. BEAR HUG SUPLEX. DASH-GRABS. BEARS FAN.',
-    special:'CALL ANDY: HULK BRIAN', pow:1.0, spd:0.85, hp:208, hw:8, h:38, reachBonus:2, poise:1, throwPow:1.3,
+    special:'CALL ANDY: HULK BRIAN', pow:1.0, spd:0.85, hp:208, hw:8, h:38, reachBonus:2, poise:1, stunMore:60, // his weakness (Brandon): every stun lasts a second longer
+    throwPow:1.3,
     chain:['h1','h2','rHead','rHug'], dashAtk:'dGrab', grapple:1, dash:[3.8, 11, 46],
     skin:'#f0c8a8', hair:'#7a4a2a', top:'#d06a2a', pants:'#263040', shoes:'#f0f0f0', glove:'#f0c8a8', accent:'#ffd447', style:'pony',
     headR:4, torso:11, torsoW:6, armU:6, armL:6, armW:3, legU:8, legL:7, legW:3, stats:[4,1,5,3] },
@@ -95,7 +96,7 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#9a6a3a', top:'#7a1c34', pants:'#5a8ac0', shoes:'#1e1e22', glove:'#f0c4a0', accent:'#b0203a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[4,3,3,5] },
   { id:'andy', herOwn:1, moveset:'juno', name:'ANDY', tag:'THE POWER SOURCE', desc:'HARD TO DROP. GLOWING PALM BLAST SENDS THEM FLYING.',
-    special:'BRIAN: THE POWER LIFT', pow:0.98, spd:0.94, hp:162, hw:7, h:30, reachBonus:1, poise:1,
+    special:'BRIAN: THE POWER LIFT', pow:0.98, spd:0.94, hp:162, hw:7, h:30, reachBonus:1, poise:1, takes:1.04, // takes a hair more damage from every hit (Brandon asked; 4% is Claude's guess: 8% cost her 11 points of win rate)
     chain:['h1','h2','aUpper','wGlow'], dashAtk:'aPalms', dash:[4.0, 11, 44],
     skin:'#f0c4a0', hair:'#a03a1c', top:'#5f7a34', pants:'#5a8ac0', shoes:'#c89a6a', glove:'#f0c4a0', accent:'#9aff6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,2,5,3] },
