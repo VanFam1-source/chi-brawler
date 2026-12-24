@@ -46,6 +46,7 @@ function sfx(n, dmg){
     case 'wall': noise(0.2, 0.9, 600, 0.6); tone('sine', 150, 32, 0.28, 0.7); break;
     case 'whiff': noise(0.06, 0.12, 3500, 2); break;
     case 'jump': tone('square', 220, 520, 0.12, 0.07); break;
+    case 'blink': tone('sine', 700, 2100, 0.12, 0.16); setTimeout(() => tone('sine', 2100, 900, 0.14, 0.14), 110); noise(0.1, 0.14, 5200, 2); break; // Evan's vanishing dash
     case 'special': tone('sawtooth', 200, 900, 0.25, 0.12); noise(0.2, 0.2, 2500, 1); break;
     case 'ko': tone('sawtooth', 400, 60, 0.7, 0.2); noise(0.5, 0.5, 600, 0.5); break;
     case 'select': tone('square', 660, 990, 0.08, 0.08); break;

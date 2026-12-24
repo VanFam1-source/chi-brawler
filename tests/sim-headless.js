@@ -131,6 +131,26 @@ if (names.includes('bryn')){
   const fl = S(`(() => { startSim(1); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; }; fighters.length = 2; const t = fighters[1]; player.x = 200; t.x = 222; t.y = player.y = 148; t.invuln = 0; t.def = Object.assign({}, t.def, { poise:0 }); t.hp = t.maxHp = 400; let n = 0; const ah = applyHit; applyHit = (a, b, m, d) => { n++; ah(a, b, m, d); }; player.facing = 1; startMove(player, 'brFlurry'); for (let i = 0; i < 120; i++) step(); applyHit = ah; return { n, state:t.state, meter:player.meter }; })()`);
   ok(fl.n >= 6 && fl.meter < 60, `her flurry: ${JSON.stringify(fl)}`);
 }
+// Maria calls Evan: his wand blast hurts one locked foe and nobody else, even one who keeps dashing. Evan calls Maria: her daggers reach everybody, in every lane, and a
+// dash slips through them. And his own dash: gone for a moment (nothing can touch him), then back further along the way he was heading, in any direction
+if (names.includes('maria')){
+  const S = (g => n => vm.runInContext(n, g))(boot(19)); S('FX').sfx = () => {};
+  const setup = who => `pick = FIGHTERS.findIndex(f => f.id === '${who}'); W = STAGE_W; startSim(1); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; }; fighters.forEach((f, k) => { f.def = Object.assign({}, f.def, { poise:0 }); f.hp = f.maxHp = 400; f.invuln = 0; f.state = 'idle'; f.x = [200, 120, 300, 400][k]; f.y = [148, YMIN, 148, YMAX][k]; });`;
+  const special = (who, dash) => S(`(() => { ${setup(who)} const foes = fighters.slice(1); let gone = 0, t = 0, dazed = 0; player.meter = 100; press(player, 'S');
+    if (${dash}) foes.forEach(f => { f.isPlayer = true; });
+    for (; t < 900 && (t < 600 || assists.length); t++){ if (${dash} && projectiles.length) foes.forEach(f => { f.invuln = Math.max(f.invuln, 2); }); else if (${dash} && t % 5 === 0) foes.forEach(f => press(f, 'D')); step(); if (foes.some(f => f.state === 'dazed')) dazed++; }
+    return { lost:foes.map(f => 400 - f.hp), mine:400 - player.hp, dazed, left:assists.length + projectiles.length, meter:player.meter }; })()`);
+  const blast = special('maria', false), chased = special('maria', true), fan = special('evan', false), slipped = special('evan', true);
+  for (const r of [blast, chased]) ok(r.lost.filter(n => n > 0).length === 1 && Math.max(...r.lost) >= 25 && Math.max(...r.lost) <= 50 && !r.mine && r.dazed > 20 && !r.left && r.meter < 20, `Evan's wand blast: ${JSON.stringify(r)}`);
+  ok(fan.lost.every(n => n >= 9 && n <= 24) && !fan.mine && !fan.left && fan.meter < 20, `Maria's dagger fan: ${JSON.stringify(fan)}`);
+  ok(slipped.lost.every(n => n === 0) && !slipped.left, `slipping through the daggers: ${JSON.stringify(slipped)}`);
+  for (const [mx, my] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]){
+    const b = S(`(() => { ${setup('evan')} fighters.slice(1).forEach(f => { f.x = 460; }); player.x = 240; player.facing = 1; updateAI = f => { f.mx = f === player ? ${mx} : 0; f.my = f === player ? ${my} : 0; }; press(player, 'D'); let gone = 0, hit = 0, seen = []; const x0 = player.x, y0 = player.y;
+      for (let i = 0; i < 40; i++){ step(); if (player.state !== 'dash') { if (i > 3) break; continue; } const k = blinkOf(player); if (seen[seen.length - 1] !== k) seen.push(k); if (k === 1){ gone++; if (hittable(player)) hit++; } }
+      return { seen:seen.join(), gone, hit, dx:Math.round(player.x - x0), dy:Math.round(player.y - y0) }; })()`);
+    ok(b.seen === '0,1,2' && b.gone >= 4 && !b.hit && (my ? Math.sign(b.dy) === my && Math.abs(b.dy) >= 15 && !b.dx : Math.sign(b.dx) === (mx || 1) && Math.abs(b.dx) > 60 && Math.abs(b.dx) < 130), `Evan's vanishing dash toward ${mx},${my}: ${JSON.stringify(b)}`);
+  }
+}
 // Tina's and Rachel's meters fill slower than everyone else's (Brandon: a longer runway for the piano, a longer cycle for the ride)
 { const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'rachel,tina', 'only Rachel and Tina should have a slower meter'); }
 // Every stage's own throwable: it lands, can be picked up, thrown and hits like the pizza, and shows its own impact frames
