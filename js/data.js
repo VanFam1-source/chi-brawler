@@ -153,10 +153,10 @@ const DOG_FIGHTERS = [
 //   close clear across the screen (Brandon's design). The flow rule, tag, jump attack and every number are Claude's guesses.
 const DANCE_FIGHTERS = [
   { id:'madi', flow:1, moveset:'vex', name:'MADI', tag:'THE PRIMA', desc:'ALL KICKS, ONE LONG DANCE. HER COMBO FLOWS ON EVEN WHEN SHE MISSES.',
-    special:'CYCLONE: PULLS THEM IN, KICKS THEM OUT', pow:1.0, spd:1.2, hp:180, hw:7, h:32, reachBonus:1, standin:1,
+    special:'CYCLONE: PULLS THEM IN, KICKS THEM OUT', pow:1.0, spd:1.2, hp:166, hw:7, h:32, reachBonus:1, standin:1,
     chain:['mdTendu','mdSide','mdHigh','mdTurn','mdWhip'], dashAtk:'mdLeap', dash:[4.8, 13, 32],
     skin:'#e8b890', hair:'#2a1c1c', top:'#b8bcc8', pants:'#f0e4e4', shoes:'#f0c0b8', glove:'#e8b890', accent:'#cfe8ff', style:'pony',
-    headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,3,4] },
+    headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,2,4] },
 ];
 // select-screen order: the husbands and Trent on the top row, each wife right under hers, Lacey last
 if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1], ...(ROSTER14 ? DOG_FIGHTERS : []), ...(ROSTER14 ? DANCE_FIGHTERS : []));
@@ -279,7 +279,7 @@ const MOVES = {
   mdWhip:{su:5, ac:5, rc:17, dmg:9, r0:-10, r1:29, z0:6, z1:40, depth:13, kb:3.6, launch:3.0, down:1, heavy:1, ender:1, fx:'ribbon', poses:['sigw','sig','sig','curtsy'], sfx:'heavy', lunge:0.9},
   mdLeap:{su:2, ac:9, rc:13, dmg:7, r0:-4, r1:29, z0:4, z1:36, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
   // the kick out of her cyclone: they fly right across the screen (free = no meter back)
-  cyclone:{free:1, dmg:16, kb:7, launch:3.4, down:1, heavy:1, sfx:'heavy', sure:1},
+  cyclone:{free:1, dmg:14, kb:7, launch:3.4, down:1, heavy:1, sfx:'heavy', sure:1},
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
   card:{free:1, dmg:7, kb:0.8, stun:22, sfx:'hit'},
   cardlow:{free:1, dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},
