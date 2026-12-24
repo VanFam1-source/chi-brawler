@@ -4,7 +4,7 @@
 //  fighter select from the fight state. Front end only.
 // ============================================================
 function poseOf(f){
-  if (f.swept > 0 && (f.state === 'idle' || f.state === 'walk')) return ['hurt', 1]; // dragged off balance by Madi's cyclone
+  if (f.swept > 0 && (f.state === 'idle' || f.state === 'walk')) return [(ARTIMG[f.def.id] || { frames:{} }).frames.swept ? 'swept' : 'hurt', 1]; // dragged off balance by Madi's cyclone
   switch (f.state){
     case 'idle': if (f.rageT > 0 && mode !== 'champ') return ['snarl' + (Math.floor(gt / 8) % 2), 1]; if (unseen(f)) return ['sneak', 1]; return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
     case 'fetch': case 'walk': if (f.rageT > 0) return ['rwalk' + (Math.floor(f.anim / 7) % 4), 1]; return ['walk' + (Math.floor(f.anim / 7) % 4), 1];

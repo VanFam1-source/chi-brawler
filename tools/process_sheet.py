@@ -54,6 +54,7 @@ SETS['dog5'] = ['sigw', 'shake0', 'shake1', 'sig', 'hit', 'fallb', 'knock', 'ko'
 # Madi the ballerina: her kicks, and her turns with the cyclone
 SETS['mdcombo'] = ['lowkw', 'lowk', 'roundw', 'round', 'kwind2', 'kick2', 'sigw', 'sig']
 SETS['mdspin'] = ['cycw', 'cyc0', 'cyc1', 'cyc2', 'cyc3', 'cyckick', 'curtsy', 'dashatk']
+SETS['mdreact'] = ['hit2', 'dazed', 'x3', 'swept', 'x5', 'x6', 'knock', 'ko']  # her own idle3/intro/land come from mdturn
 SETS['mdturn'] = ['turn0', 'turn1', 'turn2', 'dash', 'jpunch', 'land', 'idle3', 'intro']
 for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
