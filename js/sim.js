@@ -800,7 +800,7 @@ function updateFighter(f){
       f.carryMove = !!(mx || my); break; }
     case 'toss': f.t++; if (f.t === 6) throwItem(f); if (f.t >= 18) f.state = 'idle'; break;
     case 'splat': f.vx *= 0.85; f.splatT++; if (f.splat === 'pizza' && gt % 6 === 0) particles.push({ x:f.x + rand(-4, 4), y:f.y, z:f.z + f.def.h * 0.85, vx:rand(-0.3, 0.3), vy:0, vz:rand(0, 0.6), life:24, col: Math.random() < 0.6 ? '#c8281e' : '#ffe08a', s:1 }); if (--f.t <= 0){ f.state = 'idle'; if (THROWABLES[f.splat].worn) shed(f.splat, f.x, f.y, f.def.h * 0.7, -f.facing * 1.2); } break;
-    case 'hurt': f.vx *= 0.85; if (Math.abs(f.vx) > 1.4 && gt % 3 === 0) dust(f.x - f.facing * 4, f.y, 1); if (--f.t <= 0) f.state = 'idle'; break;
+    case 'hurt': f.vx *= 0.85; if (Math.abs(f.vx) > 1.4 && gt % 3 === 0) dust(f.x - f.facing * 4, f.y, 1); if (f.stunLeft > 0) f.stunLeft--; if (--f.t <= 0){ if (f.stunLeft > 0){ f.state = 'dazed'; f.t = f.stunLeft; f.stunLeft = 0; } else f.state = 'idle'; } break;
     case 'fall':
       bowl(f);
       if (Math.abs(f.vx) > 1.4 && gt % 3 === 0 && f.z < 4) dust(f.x, f.y, 1);
@@ -923,7 +923,10 @@ function applyHit(att, t, mv, dirx){
     if (t.hp <= 0){ FX.sfx('ko'); const alive = fighters.filter(o => o.hp > 0).length; t.place = alive + 1;
       floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:t.def.name + ' IS OUT!', t:-30, col:'#ff6a6a' });
       if (rush && !t.isPlayer){ if (!fighters.some(o => !o.isPlayer && o.hp > 0)) slowmo = 40; } else if (gaunt && !t.isPlayer && (gaunt.queue.length || alive > 1)) slowmo = 16; else if (alive <= 1 || t.isPlayer){ slowmo = 70; flashT = 6; } else slowmo = 30; }
-  } else { t.state = 'hurt'; t.t = mv.stun || 14; t.vx = dirx * (mv.kb || 1); t.vy = 0; }
+  } else {
+    // Brian: a punch doesn't snap him out of a stun the way it does everyone else, so the extra second can be used on him. A knockdown still ends it
+    t.stunLeft = !t.def.stunMore ? 0 : t.state === 'dazed' || t.state === 'splat' ? t.t : t.state === 'hurt' ? t.stunLeft || 0 : 0;
+    t.state = 'hurt'; t.t = mv.stun || 14; t.vx = dirx * (mv.kb || 1); t.vy = 0; }
 }
 function spawnDisc(f){ const k = f.def.geo || 1; projectiles.push({ owner:f, x:f.x + f.facing * 14 * k, y:f.y, z:f.z + 22 * k, vx:f.facing * 3.4, t:0, team:f.team }); }
 function quake(f){ shake = 8; FX.buzz(40); for (let k = 0; k < 18; k++) particles.push({ x:f.x + rand(-40, 40), y:f.y + rand(-6, 6), z:0, vx:rand(-0.5, 0.5), vy:0, vz:rand(1, 3), life:30, col: k % 2 ? '#c8a06a' : '#ffd447', s:2 }); checkHits(f, MOVES.brick); }

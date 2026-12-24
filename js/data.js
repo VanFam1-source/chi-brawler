@@ -96,7 +96,7 @@ const WIFE_FIGHTERS = [
     skin:'#f0c4a0', hair:'#9a6a3a', top:'#7a1c34', pants:'#5a8ac0', shoes:'#1e1e22', glove:'#f0c4a0', accent:'#b0203a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[4,3,3,5] },
   { id:'andy', herOwn:1, moveset:'juno', name:'ANDY', tag:'THE POWER SOURCE', desc:'HARD TO DROP. GLOWING PALM BLAST SENDS THEM FLYING.',
-    special:'BRIAN: THE POWER LIFT', pow:0.98, spd:0.94, hp:162, hw:7, h:30, reachBonus:1, poise:1, takes:1.08, // takes a hair more damage from every hit (Brandon asked; the 8% is Claude's guess)
+    special:'BRIAN: THE POWER LIFT', pow:0.98, spd:0.94, hp:162, hw:7, h:30, reachBonus:1, poise:1, takes:1.04, // takes a hair more damage from every hit (Brandon asked; 4% is Claude's guess: 8% cost her 11 points of win rate)
     chain:['h1','h2','aUpper','wGlow'], dashAtk:'aPalms', dash:[4.0, 11, 44],
     skin:'#f0c4a0', hair:'#a03a1c', top:'#5f7a34', pants:'#5a8ac0', shoes:'#c89a6a', glove:'#f0c4a0', accent:'#9aff6a', style:'pony',
     headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:6, legL:6, legW:3, stats:[5,2,5,3] },

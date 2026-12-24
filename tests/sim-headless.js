@@ -160,6 +160,10 @@ if (names.includes('bryn')){
     let n = 0; for (let i = 0; i < 600; i++){ step(); if (t.state === 'dazed' || t.state === 'splat') n++; } return { n, end:t.state }; })()`);
   for (const what of ['pizza', 'pill', 'tackle', 'blast', 'kiss']){ const a = stunned(what, 0), b = stunned(what, 60);
     ok(b.n - a.n === 60 && b.end === 'idle', `Brian's stun from ${what}: ${JSON.stringify([a, b])}`); }
+  const woke = who => S(`(() => { pick = FIGHTERS.findIndex(f => f.id === '${who}'); startSim(0); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; };
+    const t = player, a = fighters.find(f => f !== t); fighters.forEach((f, k) => { f.invuln = 0; f.state = 'idle'; f.x = 60; f.y = YMIN + k * 14; }); t.x = 200; t.state = 'dazed'; t.t = 120; applyHit(a, t, MOVES.h1, 1);
+    let n = 0; while (t.state !== 'idle' && n < 600){ if (!hitStop) n++; step(); } return n; })()`);
+  { const b = woke('brian'), d = woke('drew'); ok(b >= 116 && b <= 122 && d < 40, `a punch mid-stun should wake Drew but not Brian, and never lengthen the stun: ${[b, d]}`); }
   const lost = S(`(() => { startSim(0); const t = fighters[1], a = fighters[0]; const go = k => { t.def = Object.assign({}, t.def, { takes:k }); t.owed = 0; t.maxHp = t.hp = 9999; for (let i = 0; i < 100; i++){ t.state = 'idle'; t.invuln = 0; applyHit(a, t, MOVES.h1, 1); } return 9999 - t.hp; }; return [go(0), go(FIGHTERS.find(f => f.id === 'andy').takes)]; })()`);
   ok(Math.abs(lost[1] / lost[0] - S(`FIGHTERS.find(f => f.id === 'andy').takes`)) < 0.01, `Andy's extra damage: ${lost}`); }
 console.log(fails ? `\n${fails} problem(s)` : '\nall headless checks passed');
