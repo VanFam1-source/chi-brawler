@@ -91,6 +91,20 @@ if (names.includes('juniper')){
   const miss = S(`Object.keys(MOVES).filter(k => MOVES[k].dmg && MOVES[k].r1 > 0 && MOVES[k].z1 > 0).filter(k => { const t = fighters.find(f => f !== player), d = player; t.hitSet = new Set(); d.hp = d.maxHp; d.state = 'idle'; d.invuln = 0; d.z = 0; t.z = 0; t.hulk = 99; d.x = t.x + t.facing * 20; d.y = t.y; checkHits(t, MOVES[k]); t.hulk = 0; return !t.hitSet.has(d); })`);
   ok(!miss.length, `these moves sail over Juniper: ${miss}`);
 }
+// Madi's cyclone: it drags everyone near in and kicks each of them once, far; she can't be hurt while it spins; a dash gets away; and her combo flows on after a miss
+if (names.includes('madi')){
+  const S = (g => n => vm.runInContext(n, g))(boot(13)); S('FX').sfx = () => {};
+  const setup = `pick = FIGHTERS.findIndex(f => f.id === 'madi'); W = STAGE_W; startSim(1); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; }; fighters.forEach((f, k) => { f.invuln = 0; f.state = 'idle'; f.x = 240 + [0, -90, 70, 200][k]; f.y = 148; });`;
+  const r = S(`(() => { ${setup} player.meter = 100; press(player, 'S'); const [a, b, far] = fighters.slice(1), hp = fighters.map(f => f.hp); let fly = 0, hurt = 0, kicked = 0, t = 0;
+    for (; t < 40 || player.state !== 'idle'; t++){ if (t > 900) break; step(); if (player.kicked) kicked = Math.max(kicked, player.kicked.size); if (player.state === 'cyclone' && player.t === 60){ applyHit(a, player, MOVES.p1, 1); } for (const o of [a, b]) fly = Math.max(fly, Math.abs(o.x - player.x)); }
+    return { t, kicked, near: [hp[1] - a.hp, hp[2] - b.hp], far: hp[3] - far.hp, fly: Math.round(fly), meter: player.meter, state: player.state }; })()`);
+  ok(r.kicked >= 2 && r.near.every(n => n >= 10 && n <= 20) && r.fly > 150 && r.meter < 20 && r.state === 'idle', `Madi's cyclone: ${JSON.stringify(r)}`);
+  const d = S(`(() => { ${setup} const a = fighters[1], h = a.hp; fighters[2].x = fighters[3].x = 460; player.meter = 100; press(player, 'S'); while (player.state !== 'cyclone' || player.t < 40) step(); const near = Math.abs(a.x - player.x); a.isPlayer = true; const pad = FX.pad; FX.pad = f => ({ mx: f === a ? -1 : 0, my: 0 });
+    for (let i = 0; i < 100; i++){ if (i % 6 === 0) press(a, 'D'); step(); } const out = { near, now: Math.abs(a.x - player.x), hurt: h - a.hp }; FX.pad = pad; return out; })()`);
+  ok(!d.hurt && d.now > d.near, `dashing away from the cyclone: ${JSON.stringify(d)}`);
+  const c = S(`(() => { ${setup} fighters.slice(1).forEach((f, k) => { f.x = 20; }); player.x = 420; const seen = []; for (let i = 0; i < 140; i++){ if (i < 100) press(player, 'P'); step(); if (player.state === 'attack' && seen[seen.length - 1] !== player.mvKey) seen.push(player.mvKey); } return seen.slice(0, 5).join(); })()`);
+  ok(c === 'mdTendu,mdSide,mdHigh,mdTurn,mdWhip', `her combo should flow on at thin air: ${c}`);
+}
 // Sean's tackle: nothing touches him from the stance to the hit, only the locked foe is hurt, he hits a side wall, then the ceiling, and lands on his feet dazed
 if (names.includes('sean')) for (const ko of [false, true]) for (const side of [1, -1]){
   const S = (g => n => vm.runInContext(n, g))(boot(13)); S('FX').sfx = () => {};

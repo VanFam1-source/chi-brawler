@@ -135,10 +135,10 @@ function togglePause(){
 const canAct = f => f.state === 'idle' || f.state === 'walk';
 // the combo ATTACK runs: Ish swings the guitar while he has it
 const chainOf = f => f.guitar > 0 && f.def.gChain ? f.def.gChain : f.def.chain;
-function callWife(f){ const w = WIVES[f.def.id]; if (w.kind === 'tackle') return startTackle(f, w); if (w.self) FX.sfx('bark'); f.state = 'call'; f.t = 36; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 40); FX.sfx('special'); flashT = 3;
+function callWife(f){ const w = WIVES[f.def.id]; if (w.kind === 'tackle') return startTackle(f, w); if (w.kind === 'fetch') FX.sfx('bark'); f.state = 'call'; f.t = 36; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 40); FX.sfx('special'); flashT = 3;
   floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 12, txt:w.call || 'CALLING ' + w.name + '!', t:-20, col:w.col }); }
 function foesOf(f){ return fighters.filter(o => o.team !== f.team && o.hp > 0); }
-function spawnAssist(f){ const w = WIVES[f.def.id]; if (w.self) return dropBall(f, w); const fromLeft = f.x - cam < W / 2;
+function spawnAssist(f){ const w = WIVES[f.def.id]; if (w.kind === 'cyclone') return startCyclone(f); if (w.self) return dropBall(f, w); const fromLeft = f.x - cam < W / 2;
   assists.push({ w, caller:f, team:f.team, x: fromLeft ? cam - 24 : cam + W + 24, y:f.y, facing: fromLeft ? 1 : -1, state:'run', t:0, anim:0, shots:0 }); FX.sfx('ready'); }
 function updateAssists(){
   for (const a of assists){
@@ -230,6 +230,35 @@ function fetchTick(a, foes){
   if (a.z <= 0){ a.z = 0; a.vz = a.vz < -1 ? -a.vz * 0.62 : 0; a.vx *= 0.94; }
   const lo = Math.max(24, cam + 16), hi = Math.min(STAGE_W - 24, cam + W - 16); // it stays where people can see it
   if (a.x < lo || a.x > hi){ a.vx = Math.abs(a.vx) * (a.x < lo ? 1 : -1); a.x = clamp(a.x, lo, hi); }
+}
+// ---------- Madi's cyclone (Brandon's design): she spins, everyone near is sucked in, and she kicks them across the screen ----------
+// Her state is 'cyclone'. Foes keep their controls while they are dragged (f.swept = ticks of the off-balance look), so a dash gets away.
+function startCyclone(f){ const w = WIVES[f.def.id]; f.state = 'cyclone'; f.t = 0; f.mv = null; f.vx = f.vy = 0; f.kicked = new Set(); f.kickT = 0; f.invuln = Math.max(f.invuln, 2);
+  flashT = Math.max(flashT, 3); slowmo = Math.max(slowmo, 20);
+  floaters.push({ x:f.x, y:f.y, z:f.def.h + 40, txt:'CYCLONE!', t:-10, col:w.col }); }
+const canSweep = t => hittable(t) && !['duo', 'call', 'cyclone', 'super', 'pin'].includes(t.state);
+function cycloneTick(f, mx, my){
+  const w = WIVES[f.def.id], T = ++f.t, foes = foesOf(f), spin = T > w.wind && T <= w.wind + w.dur; f.vx = f.vy = 0; if (f.kickT > 0) f.kickT--;
+  if (T > w.wind + w.dur){ if (T >= w.wind + w.dur + w.bow){ f.state = 'idle'; f.kicked = null; } return; } // the curtsy: she can be hit again
+  f.invuln = Math.max(f.invuln, 2);
+  if (!foes.length){ f.t = Math.max(T, w.wind + w.dur); return; }
+  if (!spin) return;
+  if (T === w.wind + 1){ FX.sfx('special'); FX.buzz(40); }
+  if (T % 14 === 0) FX.sfx('wind');
+  shake = Math.max(shake, 1);
+  if (!f.isPlayer){ const t = foes.filter(o => canSweep(o) && !f.kicked.has(o)).sort((p, q) => Math.abs(p.x - f.x) - Math.abs(q.x - f.x))[0]; mx = my = 0;
+    if (t){ if (Math.abs(t.x - f.x) > 6) mx = Math.sign(t.x - f.x); if (Math.abs(t.y - f.y) > 3) my = Math.sign(t.y - f.y); } }
+  f.vx = mx * w.walk; f.vy = my * w.walk * 0.62;
+  for (const t of foes){
+    if (f.kicked.has(t) || !canSweep(t)) continue;
+    const dx = f.x - t.x, dy = f.y - t.y, d = Math.abs(dx); if (d > w.radius) continue;
+    if (d < w.near + t.def.hw * 0.5 && Math.abs(dy) < 12){ // too close: kicked toward whichever side has more screen to cross
+      f.kicked.add(t); f.kickT = 12; f.facing = t.x - cam < W / 2 ? 1 : -1; t.swept = 0; applyHit(f, t, MOVES.cyclone, f.facing);
+      shake = Math.max(shake, 7); floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'SWEPT AWAY!', t:-10, col:w.col }); continue; }
+    const v = w.pull[1] + (w.pull[0] - w.pull[1]) * d / w.radius;
+    t.x = clamp(t.x + Math.sign(dx) * Math.min(v, d), 12, STAGE_W - 12); t.y = clamp(t.y + clamp(dy, -0.9, 0.9), YMIN, YMAX); t.swept = 4;
+    if (t.z <= 0 && T % 5 === 0) dust(t.x, t.y, 1);
+  }
 }
 // ---------- Sean's special (Brandon's design): three-point stance, lock on, sprint, tackle. The victim flies up into the wall,
 // off the ceiling, and lands back on his feet, dazed. ----------
@@ -642,7 +671,7 @@ function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlaye
 function updateFighter(f){
   if (f.buf.t > 0) f.buf.t--;
   if (f.invuln > 0) f.invuln--; if (f.dashCd > 0) f.dashCd--; if (f.shieldT > 0) f.shieldT--;
-  if (f.dashCh != null && f.dashCh < f.def.dashCharges && --f.dashRe <= 0){ f.dashCh++; if (f.dashCh < f.def.dashCharges) f.dashRe = f.def.dash[2] + f.def.dash[1]; } if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--; if (f.stealth > 0) f.stealth--; if (f.stealthCd > 0) f.stealthCd--; if (f.rageT > 0) f.rageT--;
+  if (f.dashCh != null && f.dashCh < f.def.dashCharges && --f.dashRe <= 0){ f.dashCh++; if (f.dashCh < f.def.dashCharges) f.dashRe = f.def.dash[2] + f.def.dash[1]; } if (f.dashGhost > 0) f.dashGhost--; if (f.suplex > 0) f.suplex--; if (f.flash > 0) f.flash--; if (f.poiseT > 0) f.poiseT--; if (f.stealth > 0) f.stealth--; if (f.stealthCd > 0) f.stealthCd--; if (f.rageT > 0) f.rageT--; if (f.swept > 0) f.swept--;
   if (f.lagHp > f.hp) f.lagHp -= Math.max(0.4, (f.lagHp - f.hp) * 0.05); else f.lagHp = f.hp;
   let mx = f.mx, my = f.my;
   if (f.isPlayer){ const p = FX.pad(f); mx = p.mx; my = p.my; }
@@ -675,10 +704,11 @@ function updateFighter(f){
       if (mv.recoil && ph === 2 && f.t > mv.su + mv.ac + 5) f.vx = -f.facing * mv.recoil; // and back out onto his toes
       // Lacey's backflip kick: she springs away from the victim and is gone
       if (mv.flipBack && ph === 2){ if (f.t === mv.su + mv.ac + 1 && f.hitSet.size) goStealth(f); if (f.t < mv.su + mv.ac + 13) f.vx = -f.facing * mv.flipBack; }
-      // the combo: ATTACK in the follow-through steps to the next swing, but only if the last one landed
+      if (f.def.flow && !mv.keepDash && ph < 2) f.vy = my * 0.8; // Madi drifts between lanes as she kicks
+      // the combo: ATTACK in the follow-through steps to the next swing, but only if the last one landed (Madi's dance goes on either way)
       if (ph === 2 && !mv.ender && !mv.keepDash && f.def.chain && take(f, 'P')){
         const ch = chainOf(f);
-        if (f.hitSet.size && f.chainI < ch.length - 1){ f.chainI++; } else f.chainI = 0;
+        if ((f.hitSet.size || f.def.flow) && f.chainI < ch.length - 1){ f.chainI++; } else f.chainI = 0;
         if (mx) f.facing = Math.sign(mx); startMove(f, ch[f.chainI]); break; }
       // dash out of the follow-through: stay in and finish the combo, or get out
       if (ph === 2 && f.dashCd <= 0 && take(f, 'D')){ f.mv = null; startDash(f, mx, my); break; }
@@ -699,6 +729,7 @@ function updateFighter(f){
       if (f.t <= 0){ f.state = 'idle'; f.vx *= 0.3; f.vy *= 0.3; }
       break; }
     case 'duo': duoTick(f, mx, my); break;
+    case 'cyclone': cycloneTick(f, mx, my); break;
     case 'super': superTick(f); break;
     case 'pin': pinTick(f); break;
     case 'call': f.vx *= 0.7; if (--f.t <= 0){ f.state = 'idle'; spawnAssist(f); } break;

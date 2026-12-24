@@ -41,7 +41,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   console.log('opened directly');
   for (const p of ['couch', 'betnight']){ pg = await open('/' + p + '/'); ok(await pg.isVisible('#fullBtn'), p + ' lobby shows the button'); await shot(pg, p + '-direct'); await pg.click('#fullBtn'); await sleep(300); ok(await full(pg), p + ' goes full screen'); }
-  console.log('not full screen'); pg = await open('/'); await pg.keyboard.press('Enter'); await sleep(200); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await sleep(900);
+  console.log('not full screen'); pg = await open('/'); await pg.keyboard.press('Enter'); await sleep(200); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await sleep(900);
   ok(pg.url().endsWith('/couch/') && pg.frames().length === 1, 'couch opens as a normal page');
   console.log('phone'); pg = await open('/', { viewport:{ width:844, height:390 }, screen:{ width:844, height:390 }, hasTouch:true, isMobile:true }); await shot(pg, 'phone');
   await pg.tap('#fullBtn'); await sleep(400); ok(await full(pg), 'tap works');

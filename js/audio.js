@@ -35,6 +35,7 @@ function sfx(n, dmg){
     case 'kohit': noise(0.3, 1.0, 700, 0.6); tone('sine', 140, 30, 0.45, 0.7); tone('sawtooth', 320, 50, 0.35, 0.12); break;
     case 'bark': for (const at of [0, 170]) setTimeout(() => { tone('sawtooth', 420, 170, 0.11, 0.2); noise(0.09, 0.45, 1100, 1.2); }, at); break; // Juniper: woof woof
     case 'growl': tone('sawtooth', 95, 62, 0.32, 0.22); tone('square', 71, 50, 0.32, 0.08); noise(0.3, 0.2, 420, 1.5); break; // and when she turns
+    case 'wind': noise(0.32, 0.28, 700, 1.6); tone('sine', 260, 520, 0.28, 0.05); break; // Madi's cyclone, once a turn
     case 'boing': tone('sine', 190, 620, 0.16, 0.45); noise(0.05, 0.4, 1400, 0.8); break; // a volleyball off somebody's face
     case 'clang': tone('square', 1250 * (1 + v), 900, 0.16, 0.07); tone('triangle', 1870, 1500, 0.24, 0.16); noise(0.08, 0.35, 4200, 2); break; // aluminum lawn chair
     case 'hike': noise(0.12, 0.5, 1500, 0.9); tone('sawtooth', 180, 90, 0.14, 0.2); break; // Sean comes out of his stance
