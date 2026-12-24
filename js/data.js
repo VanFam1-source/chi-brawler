@@ -186,7 +186,7 @@ const FIST_FIGHTERS = [
 // select-screen order: the husbands and Trent on the top row, each wife right under hers, Lacey last
 if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1], ...(ROSTER14 ? DOG_FIGHTERS : []), ...(ROSTER14 ? LINE_FIGHTERS : []), ...(ROSTER14 ? DANCE_FIGHTERS : []), ...(ROSTER14 ? FIST_FIGHTERS : []));
 
-// Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
+// Street goons for STORY. Art: art/goon*.png, frame set 'goon'.
 const GOONS = [
   Object.assign({}, FIGHTERS[1], { id:'goonpunk', goon:1, chain:['a1','a2','gEnd'], grapple:0, dashAtk:'dKick', dash:[4.0, 10, 90], poise:0, kbTaken:1, throwPow:1, name:'PUNK', pow:0.7, spd:1.15, hp:36, hw:7, h:36, reachBonus:0, top:'#8a2a9a', accent:'#ff5ad0' }),
   Object.assign({}, FIGHTERS[0], { id:'goonparka', goon:1, chain:['a1','a2','gEnd'], dash:[3.6, 10, 120], poise:0, kbTaken:1, throwPow:1, name:'PARKA', pow:0.9, spd:0.9, hp:54, hw:8, h:37, reachBonus:1, top:'#5a6a3a', accent:'#c8c8a0' }),

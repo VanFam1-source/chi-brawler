@@ -59,8 +59,8 @@ for (let pick = 0; pick < names.length; pick++) for (const [rush, stage] of [[fa
   const seed = 100 + pick * 10 + stage;
   let a, b;
   try { a = playFight(seed, pick, rush, stage); b = playFight(seed, pick, rush, stage); }
-  catch (e){ fails++; console.log(`  FAIL ${names[pick]} ${rush ? 'goon rush' : 'brawl'} stage ${stage} crashed: ${e.message}\n    ${String(e.stack).split('\n')[1].trim()}`); continue; }
-  console.log(`${names[pick].padEnd(8)} ${rush ? 'goon rush' : 'brawl    '} stage ${stage}: ${a.mode.padEnd(5)} after ${(a.ticks / 60).toFixed(0)}s` +
+  catch (e){ fails++; console.log(`  FAIL ${names[pick]} ${rush ? 'story' : 'brawl'} stage ${stage} crashed: ${e.message}\n    ${String(e.stack).split('\n')[1].trim()}`); continue; }
+  console.log(`${names[pick].padEnd(8)} ${rush ? 'story' : 'brawl'} stage ${stage}: ${a.mode.padEnd(5)} after ${(a.ticks / 60).toFixed(0)}s` +
     `${rush ? ', reached wave ' + a.wave : ''}, ${a.specials} special moves/calls`);
   ok(a.mode === 'over' || a.mode === 'champ', 'fight never ended');
   ok(a.hash === b.hash && a.ticks === b.ticks, 'same seed gave a different fight (not repeatable)');

@@ -26,7 +26,7 @@ function frame(now){
     if (perf.errors < 20) console.error('CHI BRAWLERS frame error (game keeps running):', e);
     try { if (mode === 'fight' || mode === 'intro') recoverFighters(); } catch (e2) {}
   }
-  if (showFps){
+  if (showFps && mode !== 'title'){ // the title has captions down there
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const col = perf.fps >= 55 ? '#7fd06a' : perf.fps >= 40 ? '#ffd447' : '#ff6a6a';
     text(perf.fps + ' FPS ' + perf.worst + 'MS' + (perf.errors ? ' ERR ' + perf.errors : ''), 2, H - 7, col, 1, 'left');

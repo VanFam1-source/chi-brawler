@@ -560,7 +560,7 @@ function renderHUD(){
     }
   });
   if (gaunt) gauntHUD();
-  if (rush){ text('GOON RUSH  WAVE ' + wave + '/' + WAVES.length, W - 4, 3, '#ff8a6a', 1, 'right');
+  if (rush){ text('STORY  WAVE ' + wave + '/' + WAVES.length, W - 4, 3, '#ff8a6a', 1, 'right');
     const boss = fighters.find(f => f.def.boss && f.hp > 0); if (boss){ text(boss.def.name, W - 4, 17, '#ffd447', 1, 'right'); bar(W - 88, 24, 84, 4, boss.hp / boss.maxHp, boss.lagHp / boss.maxHp, '#ff3b3b'); }
     fighters.filter(f => !f.isPlayer && !f.def.boss && f.hp > 0).slice(0, 5).forEach((f, k) => bar(W - 4 - (k + 1) * 30 + 2, 11, 26, 3, f.hp / f.maxHp, f.lagHp / f.maxHp, '#ff5a5a')); }
   if (player.meter >= 100) text(WIVES[player.def.id].ready || 'CALL ' + WIVES[player.def.id].name + '!', 21, 21, gt % 20 < 10 ? '#ffd447' : '#ffb000');
@@ -574,9 +574,9 @@ function renderOverlay(){
     const st = STAGES[stageIdx];
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 52, W, 52);
     if (modeT < 100){
-      text(rush ? 'GOON RUSH!' : 'BRAWL!', W / 2, 58, st.tint, 3, 'center');
+      text(rush ? 'STORY' : called ? 'CALL YOUR SHOT!' : 'BRAWL!', W / 2, 58, st.tint, 3, 'center');
       text(st.name, W / 2, 76, '#fff', 2, 'center');
-      text(rush ? 'CLEAR ' + WAVES.length + ' WAVES OF GOONS' : 'LAST ONE STANDING TAKES IT ALL', W / 2, 92, '#ffd447', 1, 'center');
+      text(rush ? 'CLEAR ' + WAVES.length + ' WAVES OF GOONS' : called ? player.def.name + ' VS ' + called.map(i => FIGHTERS[i].name).join(', ') : 'LAST ONE STANDING TAKES IT ALL', W / 2, 92, '#ffd447', 1, 'center');
     } else text('FIGHT!', W / 2, 66, gt % 6 < 3 ? '#ffd447' : '#fff', 4, 'center');
   }
   if (!gaunt && mode === 'fight' && endT > 0 && player.hp <= 0) text('K.O.', W / 2, 64, '#ff3b3b', 4, 'center');
@@ -590,7 +590,7 @@ function renderOverlay(){
   }
   if (mode === 'champ' && !gaunt){
     ctx.fillStyle = 'rgba(10,4,20,.45)'; ctx.fillRect(0, 30, W, 70);
-    text(rush ? 'STREETS CLEARED!' : 'WINNER TAKES ALL!', W / 2, 38, gt % 10 < 5 ? '#ffd447' : '#fff', 4, 'center');
+    text(rush ? 'STREETS CLEARED!' : called ? 'YOU CALLED IT!' : 'WINNER TAKES ALL!', W / 2, 38, gt % 10 < 5 ? '#ffd447' : '#fff', 4, 'center');
     text(player.def.name + ' RULES CHICAGO', W / 2, 66, '#fff', 1, 'center');
     if (modeT > 60) endButtons(80, 22, 'PLAY AGAIN', playAgain);
   }
@@ -650,7 +650,7 @@ function renderTitle(){
   text('BRAWLERS', W / 2, 46, '#7fd0ff', 5, 'center', '#0a2a3a');
   for (let k = 0; k < 4; k++){ const sx = W / 2 - 17 + k * 10; ctx.fillStyle = '#ff3b3b'; ctx.fillRect(sx, 74, 2, 2); ctx.fillRect(sx - 1, 75, 4, 1); ctx.fillRect(sx + 1, 73, 1, 4); } }
   // the hub (Brandon's picks, 12-18): one START button at the fighters' feet; tapping it fans out to
-  // SOLO / GAUNTLET / COUCH / BETS on the same strip, so nothing covers the fighters. The couch one fits the device:
+  // SOLO / COUCH / BETS on the same strip, and SOLO to the solo modes, so nothing covers the fighters. The couch one fits the device:
   // a phone gets JOIN A GAME (be a controller), a laptop or TV gets HOST ON TV; the other way sits in small text below it.
   const by = 158, bh = 13;
   if (!titleOpen){
@@ -658,39 +658,43 @@ function renderTitle(){
     button(sx, by, sw, bh, 'START', gt % 60 < 40 ? '#c8323a' : '#e0464e', openTitle);
     if (!IS_PHONE) titleFrame(sx, by, sw, bh);
   } else {
-    const items = titleItems(), bw = 72, gap = 6, at = k => W / 2 - bw / 2 + (k - 1.5) * (bw + gap), e = Math.min(1, titleOpenT / 10), ease = 1 - (1 - e) * (1 - e);
-    items.slice(0, 4).forEach((it, k) => {
+    const all = titleItems(), items = all.filter(i => !i.small), alt = all.find(i => i.small), n = items.length, bw = 72, gap = 6, at = k => W / 2 - bw / 2 + (k - (n - 1) / 2) * (bw + gap), e = Math.min(1, titleOpenT / 10), ease = 1 - (1 - e) * (1 - e);
+    items.forEach((it, k) => {
       const x = Math.round(W / 2 - bw / 2 + (at(k) - W / 2 + bw / 2) * ease); button(x, by, bw, bh, it.label, it.col, it.go);
       if (titleSel === k && !IS_PHONE && e >= 1) titleFrame(x, by, bw, bh);
     });
     if (e >= 1){
-      const alt = items[4], ax = Math.round(at(2));
-      text(alt.label, ax + bw / 2, by + bh + 4, '#bfe0ff', 1, 'center'); uiButtons.push({ x:ax, y:by + bh + 2, w:bw, h:10, fn:alt.go });
-      if (titleSel === 4 && !IS_PHONE) titleFrame(ax, by + bh + 3, bw, 7);
-      if (!IS_PHONE) text('X: BACK', W - 3, 173, '#8a7aa8', 1, 'right');
+      items.forEach((it, k) => { if (it.sub) text(it.sub, at(k) + bw / 2, by + bh + 4, titleSel === k && !IS_PHONE ? '#ffd447' : '#bfe0ff', 1, 'center'); });
+      if (alt){ const ax = Math.round(at(COUCH_AT));
+        text(alt.label, ax + bw / 2, by + bh + 4, '#bfe0ff', 1, 'center'); uiButtons.push({ x:ax, y:by + bh + 2, w:bw, h:10, fn:alt.go });
+        if (titleSel === n && !IS_PHONE) titleFrame(ax, by + bh + 3, bw, 7);
+        if (!IS_PHONE) text('X: BACK', W - 3, 173, '#8a7aa8', 1, 'right'); }
+      if (titleSolo) button(4, 4, 44, 12, IS_PHONE ? 'BACK' : 'X: BACK', '#3a2a50', closeSolo);
     }
   }
 }
 function titleFrame(x, y, w, h){ ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
   ctx.fillRect(x - 2, y - 2, w + 4, 1); ctx.fillRect(x - 2, y + h + 1, w + 4, 1); ctx.fillRect(x - 2, y - 2, 1, h + 4); ctx.fillRect(x + w + 1, y - 2, 1, h + 4); }
 const CARD_W = 66, CARD_H = 92;
-// champion crown (won a brawl / cleared Goon Rush with this fighter on this device); Brandon picked a crown over the old '*'
+// champion crown (won a brawl / cleared the story with this fighter on this device); Brandon picked a crown over the old '*'
 const CROWN = ['1.1.1', '11111', '11111', '22222'];
 function drawCrown(x, y){
   ctx.fillStyle = '#16101e'; CROWN.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') ctx.fillRect(x + i + 1, y + j + 1, 1, 1); }));
   CROWN.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.'){ ctx.fillStyle = c === '2' ? '#c88a10' : '#ffd447'; ctx.fillRect(x + i, y + j, 1, 1); } }));
   ctx.fillStyle = '#ff3b3b'; ctx.fillRect(x + 2, y + 2, 1, 1);
 }
+const levelButton = () => button(W - 84, 4, 80, 12, 'LEVEL: ' + DIFFS[diff].name, ['#3f8f45', '#b07a1a', '#c8323a'][diff], () => setDiff((diff + 1) % 3));
 function renderSelect(){
   band(ctx, 0, H, ['#120a22','#160c2a','#1a0e32','#1e1038'], W);
-  text(selGaunt ? 'GAUNTLET: CHOOSE YOUR FIGHTER' : 'CHOOSE YOUR FIGHTER', W / 2, 6, '#fff', 2, 'center');
+  const gauntlet = selKind === 'gauntlet', shot = selKind === 'shot';
+  text(calling ? shotTitle() : gauntlet ? 'GAUNTLET: PICK A FIGHTER' : 'CHOOSE YOUR FIGHTER', W / 2, 6, '#fff', 2, 'center');
   // up to seven fighters: one row of tall cards. More: two rows of head-and-shoulders cards, a couple per column,
   // and past 14 a second page (js/select.js decides who stands where).
   const n = FIGHTERS.length, grid = n > 7, r = grid ? roster() : { cols:FIGHTERS.map((_, k) => [k]), per:n, pages:1, page:0 }, cols = grid ? ROSTER_MAX : n, gap = grid ? 4 : n > 4 ? 5 : 8;
   const CW = Math.min(CARD_W, Math.floor((W - 10 - gap * (cols - 1)) / cols)), CH = grid ? Math.floor((CARD_H + 4 - gap) / 2) : CARD_H;
   const total = CW * cols + gap * (cols - 1), x0 = Math.round((W - total) / 2), y0 = grid ? 20 : 22, step_ = CW + gap;
   const card = (k, x, y) => {
-    const d = FIGHTERS[k], sel = k === pick;
+    const d = FIGHTERS[k], sel = k === cursor() && !(calling && shotBar);
     ctx.fillStyle = sel ? (grid ? '#ffd447' : d.top) : '#241838'; ctx.fillRect(x - 2, y - 2, CW + 4, CH + 4);
     ctx.fillStyle = sel ? shade(d.top, 0.35) : '#2c2040'; ctx.fillRect(x, y, CW, CH);
     for (let yy = y + 4; yy < y + CH; yy += 6){ ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(x, yy, CW, 2); }
@@ -703,7 +707,8 @@ function renderSelect(){
     ctx.restore();
     text(d.name, x + CW / 2, y + 4, sel ? '#ffd447' : '#ccc', 1, 'center');
     if (localStorage.getItem('cb_champ_' + d.id)) drawCrown(x + CW - (grid ? 6 : 10), y + (grid ? CH - 6 : 3));
-    uiButtons.push({ x, y, w:CW, h:CH, fn:() => { if (pick === k && modeT > 20) goStage(false); else { pick = k; } } });
+    if (calling) shotCard(k, x, y, CW, CH);
+    uiButtons.push({ x, y, w:CW, h:CH, fn:() => { if (calling) callOut(k); else if (pick === k && modeT > 20){ if (shot) callFoes(); else goStage(); } else { pick = k; } } });
   };
   const drawPage = (pg, off) => r.cols.slice(pg * r.per, (pg + 1) * r.per).forEach((c, q) => c.forEach((k, row) => card(k, x0 + q * step_ + off, y0 + row * (CH + gap))));
   if (r.pages === 1) drawPage(0, 0);
@@ -718,22 +723,25 @@ function renderSelect(){
       ctx.globalAlpha = 0.75; ctx.drawImage(art.img, sx, sy, fw, fh, Math.round(x0 + span + CW / 2 - ax), y0 + 25, fw, fh); ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(18,48,74,.35)'; ctx.fillRect(x0 + span, y0, CW, CH * 2 + gap); ctx.fillStyle = 'rgba(18,48,74,.9)'; ctx.fillRect(x0 + span, y0 + CH * 2 + gap - 25, CW, 25); });
   }
-  const d = FIGHTERS[pick], iy = y0 + CARD_H + 8;
+  button(4, 4, 44, 12, 'BACK', '#3a2a50', calling ? shotLeave : selectLeave);
+  const iy = y0 + CARD_H + 8;
+  if (calling) return renderShot(x0, iy, total);
+  const d = FIGHTERS[pick];
   text(d.name + ' - ' + d.tag, x0, iy, d.top === '#1c1c2a' ? '#fff' : shade(d.top, 1.5), 1);
   text(d.desc, x0, iy + 8, '#ccc', 1);
   text('SPECIAL: ' + d.special, x0, iy + 16, '#ffd447', 1);
   // difficulty (top right): tap to change, or UP/DOWN on a keyboard
   if (ROSTER6 && FIGHTERS.some(q => q.standin && !ARTDATA[q.id])) text('MIKE + ISH: STAND-IN ART', x0, iy + 44, '#ff9ad8', 1);
-  if (!selGaunt) button(W - 84, 4, 80, 12, 'LEVEL: ' + DIFFS[diff].name, ['#3f8f45', '#b07a1a', '#c8323a'][diff], () => setDiff((diff + 1) % 3));
+  if (!gauntlet) levelButton();
   if (!('ontouchstart' in window) && n <= 4) text('UP/DOWN', W - 44, 19, '#8a7aa8', 1, 'center');
   ['POW','SPD','HP','REACH'].forEach((s, k) => { const bx = x0 + (k > 1 ? 50 : 0), by = iy + 26 + (k % 2) * 8, lw = k > 1 ? 22 : 15; text(s, bx, by, '#aaa'); for (let j = 0; j < 5; j++){ ctx.fillStyle = j < (d.stats[k] || 0) ? '#ffd447' : '#3a2a50'; ctx.fillRect(bx + lw + j * 6, by, 5, 5); } });
-  button(x0 + total - 80, iy + 26, 80, 22, selGaunt ? 'START' : 'BRAWL!', '#c8323a', () => goStage(false));
-  if (selGaunt) button(x0 + total - 166, iy + 26, 80, 22, 'TOP TIMES', '#7a3ab0', () => openBoard());
-  else button(x0 + total - 166, iy + 26, 80, 22, 'GOON RUSH', '#7a3ab0', () => goStage(true));
-  if (localStorage.getItem((selGaunt ? 'cb_gaunt_' : 'cb_rush_') + d.id)) drawCrown(x0 + total - (selGaunt ? 10 : 96), iy + 27);
-  // keyboard flow (PC): after Z locks the friend in, a blinking frame marks the chosen mode
+  button(x0 + total - 80, iy + 26, 80, 22, gauntlet ? 'START' : shot ? 'NEXT' : selKind === 'story' ? 'STORY' : 'BRAWL!', '#c8323a', () => { if (shot) callFoes(); else goStage(); });
+  if (gauntlet) button(x0 + total - 166, iy + 26, 80, 22, 'TOP TIMES', '#7a3ab0', () => openBoard());
+  const won = { gauntlet:'cb_gaunt_', story:'cb_rush_' }[selKind];
+  if (won && localStorage.getItem(won + d.id)) drawCrown(x0 + total - 10, iy + 27);
+  // keyboard flow (PC): after Z locks the friend in, a blinking frame marks the button Z presses
   if (selLocked){ const bx = selMode ? x0 + total - 166 : x0 + total - 80; ctx.fillStyle = gt % 16 < 10 ? '#ffffff' : '#ffd447';
     ctx.fillRect(bx - 2, iy + 24, 84, 1); ctx.fillRect(bx - 2, iy + 48, 84, 1); ctx.fillRect(bx - 2, iy + 24, 1, 25); ctx.fillRect(bx + 81, iy + 24, 1, 25);
     text(d.name + ' LOCKED IN', x0 + total, iy, '#ffd447', 1, 'right'); }
-  if (!('ontouchstart' in window)) text(selLocked ? (n > 7 && !selGaunt ? 'L/R: MODE  U/D: LEVEL  Z: STAGES  X: BACK' : 'ARROWS: MODE  Z: STAGES  X: BACK') : 'ARROWS: PICK  Z: OK', W - 3, H - 7, '#8a7aa8', 1, 'right');
+  if (!('ontouchstart' in window)) text(selLocked ? (gauntlet ? 'ARROWS: CHOOSE  Z: OK  X: BACK' : 'ARROWS: LEVEL  Z: STAGES  X: BACK') : 'ARROWS: PICK  Z: OK  X: BACK', W - 3, H - 7, '#8a7aa8', 1, 'right');
 }

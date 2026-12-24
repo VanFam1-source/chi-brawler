@@ -34,7 +34,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(250); await key(pg, 'KeyZ'); await sleep(250); await key(pg, 'ArrowRight', 'ArrowDown'); const want = await S(pg, 'stageSel - 1'); await key(pg, 'Enter');
   ok(await S(pg, 'mode') === 'intro' && await S(pg, 'stageIdx') === want, 'the fight is on the stage picked: ' + await S(pg, 'STAGES[stageIdx].name')); await shot(pg, 'pc-fight');
   await S(pg, 'mode = "champ"; modeT = 100; 0'); await key(pg, 'KeyZ'); ok(await S(pg, 'mode') === 'intro' && await S(pg, 'stageIdx') === want, 'PLAY AGAIN stays on that stage');
-  await S(pg, 'goSelect(); modeT = 50; 0'); await key(pg, 'KeyZ', 'ArrowLeft', 'KeyZ'); await sleep(250); ok(await S(pg, 'stageRush && stageSel - 1') === want, 'GOON RUSH goes through it too and remembers the last stage');
+  await S(pg, 'goSelect("story"); modeT = 50; 0'); await key(pg, 'KeyZ', 'KeyZ'); await sleep(250); ok(await S(pg, 'selKind === "story" && stageSel - 1') === want, 'STORY goes through it too and remembers the last stage');
   await S(pg, 'stageSel = 0'); await sleep(100); await shot(pg, 'pc-random'); await key(pg, 'KeyZ'); ok(await S(pg, 'rush && mode === "intro"') && await S(pg, 'stageIdx') !== want, 'RANDOM picks a different stage: ' + await S(pg, 'STAGES[stageIdx].name'));
 
   console.log('PC, 20 fighters'); pg = await open('/?crowd=20', PC); await shot(pg, 'pc-20-page1');
@@ -48,11 +48,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await tapAt(pg, ...await mid(pg, 'uiButtons[2]')); const p2 = await S(pg, 'pick'); ok(p2 >= 12, 'tap a fighter on page 2'); await sleep(300);
   await tapAt(pg, ...await mid(pg, 'uiButtons[2]')); await sleep(400); ok(await S(pg, 'mode') === 'stage' && await S(pg, 'pick') === p2, 'tap again = stage select'); await shot(pg, 'phone-stage');
   await tapAt(pg, ...await mid(pg, 'uiButtons[6]')); const ph = await S(pg, 'stageSel - 1'); await tapAt(pg, ...await mid(pg, 'uiButtons[1]')); ok(await S(pg, 'mode') === 'intro' && await S(pg, 'stageIdx') === ph, 'tap a stage, tap FIGHT! = that stage');
-  await S(pg, 'goSelect(); goStage(false); 0'); await sleep(400); await tapAt(pg, ...await mid(pg, 'uiButtons[0]')); ok(await S(pg, 'mode === "select" && !selLocked'), 'BACK works by touch');
+  await S(pg, 'goSelect(); goStage(); 0'); await sleep(400); await tapAt(pg, ...await mid(pg, 'uiButtons[0]')); ok(await S(pg, 'mode === "select" && !selLocked'), 'BACK works by touch');
 
-  console.log('more stages than fit'); await S(pg, 'for (let k = 0; STAGES.length < 22; k++){ STAGES.push({ ...STAGES[k], name:"EXTRA " + k }); stageArt.push(stageArt[k]); } goStage(false); 0'); await sleep(300); await shot(pg, 'phone-22-stages');
+  console.log('more stages than fit'); await S(pg, 'for (let k = 0; STAGES.length < 22; k++){ STAGES.push({ ...STAGES[k], name:"EXTRA " + k }); stageArt.push(stageArt[k]); } goStage(); 0'); await sleep(300); await shot(pg, 'phone-22-stages');
   await tapAt(pg, ...await mid(pg, 'uiButtons.find(b => b.h > 40)')); await sleep(200); ok(await S(pg, 'stagePages().page') === 1, 'MORE turns the stage page'); await shot(pg, 'phone-22-stages2');
-  console.log('narrow phone'); pg = await open('/', { ...PHONE, viewport:{ width:667, height:375 } }); await shot(pg, 'narrow'); await S(pg, 'goStage(true)'); await sleep(200); await shot(pg, 'narrow-stage');
+  console.log('narrow phone'); pg = await open('/', { ...PHONE, viewport:{ width:667, height:375 } }); await shot(pg, 'narrow'); await S(pg, 'goStage()'); await sleep(200); await shot(pg, 'narrow-stage');
   ok(!errors.length, 'no page errors ' + errors.slice(0, 3).join(' | '));
   await br.close(); srv.close(); console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
