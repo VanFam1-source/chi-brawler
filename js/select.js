@@ -58,6 +58,7 @@ function moreTile(x, y, w, h, count, last, dots, page, fn, ghost){
 }
 
 // ---------- stage select ----------
+let selGaunt = false;             // picking for the GAUNTLET (js/gauntlet.js), not for a brawl
 let stagePick = null;             // null = never asked (first fight at Lou's, then random), -1 = RANDOM, else the STAGES index
 let stageSel = 0, stageRush = false; // on the screen: tile 0 = RANDOM, tile n = STAGES[n - 1]
 let stageBack = false;            // came here by keyboard: X goes back to the locked-in fighter
@@ -68,9 +69,9 @@ function stageFor(){
   let k; do k = irand(0, STAGES.length - 1); while (k === stageIdx && STAGES.length > 1); return k;
 }
 function goStage(r, byKey){ stageRush = !!r; stageBack = !!byKey; selLocked = false; stageSel = stagePick == null ? 1 : stagePick + 1; mode = 'stage'; modeT = 0; }
-function stageGo(){ stagePick = stageSel - 1; startRun(stageFor(), stageRush); }
+function stageGo(){ stagePick = stageSel - 1; startRun(stageFor(), stageRush, selGaunt); }
 function stageLeave(){ mode = 'select'; modeT = 0; selLocked = stageBack; selMode = stageRush ? 1 : 0; }
-const playAgain = () => startRun(stageFor(), rush);
+const playAgain = () => startRun(stageFor(), rush, !!gaunt);
 const STAGE_COLS = 8;
 function stagePages(){ const n = STAGES.length + 1, cols = n > STAGE_COLS * 2 ? STAGE_COLS - 1 : STAGE_COLS, per = cols * 2; return { n, cols, per, pages:Math.ceil(n / per), page:Math.floor(stageSel / per) }; }
 function stageKey(code){
