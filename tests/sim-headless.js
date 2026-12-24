@@ -91,6 +91,18 @@ if (names.includes('juniper')){
   const miss = S(`Object.keys(MOVES).filter(k => MOVES[k].dmg && MOVES[k].r1 > 0 && MOVES[k].z1 > 0).filter(k => { const t = fighters.find(f => f !== player), d = player; t.hitSet = new Set(); d.hp = d.maxHp; d.state = 'idle'; d.invuln = 0; d.z = 0; t.z = 0; t.hulk = 99; d.x = t.x + t.facing * 20; d.y = t.y; checkHits(t, MOVES[k]); t.hulk = 0; return !t.hitSet.has(d); })`);
   ok(!miss.length, `these moves sail over Juniper: ${miss}`);
 }
+// Sean's tackle: nothing touches him from the stance to the hit, only the locked foe is hurt, he hits a side wall, then the ceiling, and lands on his feet dazed
+if (names.includes('sean')) for (const ko of [false, true]) for (const side of [1, -1]){
+  const S = (g => n => vm.runInContext(n, g))(boot(13)); S('FX').sfx = () => {};
+  const r = S(`(() => { pick = FIGHTERS.findIndex(f => f.id === 'sean'); startRun(1); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; };
+    const foes = fighters.filter(f => f !== player); player.x = 240; player.y = 150; foes.forEach((f, k) => { f.x = 240 + ${side} * (90 + k * 40); f.y = 140 + k * 10; if (${ko}) f.hp = 5; });
+    const hp = player.hp, h0 = foes.map(f => f.hp), path = []; let touched = 0, highest = 0, edge = 0; player.meter = 100; press(player, 'S');
+    for (let i = 0; i < 700; i++){ step(); if (player.sup && player.sup.ph !== 'after'){ applyHit(foes[2], player, MOVES.p3, 1); if (player.hp < hp || player.state !== 'super') touched++; }
+      const v = foes.find(f => f.pin); if (v){ if (path[path.length - 1] !== v.pin.ph) path.push(v.pin.ph); highest = Math.max(highest, v.z); if (v.pin.ph === 'wall') edge = v.x; } else if (path.length){ path.push(foes.find((f, k) => f.hp < h0[k]).state); break; } }
+    const hurt = foes.filter((f, k) => f.hp < h0[k]).length; for (let i = 0; i < 500; i++) step();
+    return { path: path.join(), touched, hurt, highest: Math.round(highest), edge: Math.round(Math.abs(edge - 240)), stuck: fighters.filter(f => f.pin || f.state === 'pin' || f.state === 'super').length }; })()`);
+  ok(r.path === 'wall,ceil,drop,' + (ko ? 'dead' : 'dazed') && !r.touched && r.hurt === 1 && r.highest > 70 && r.edge > 150 && !r.stuck, `Sean's tackle${ko ? ' (knockout)' : ''}: ${JSON.stringify(r)}`);
+}
 // Tina's and Rachel's meters fill slower than everyone else's (Brandon: a longer runway for the piano, a longer cycle for the ride)
 { const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'rachel,tina', 'only Rachel and Tina should have a slower meter'); }
 // Every stage's own throwable: it lands, can be picked up, thrown and hits like the pizza, and shows its own impact frames

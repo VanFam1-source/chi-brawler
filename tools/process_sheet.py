@@ -51,10 +51,13 @@ SETS['dog2'] = ['walk1', 'walk2', 'walk3', 'walk4', 'grab', 'carry', 'dazed', 'l
 SETS['dog3'] = ['snarl', 'snarl2', 'rwalk1', 'rwalk2', 'rwalk3', 'rwalk4', 'dash', 'air']
 SETS['dog4'] = ['pwind', 'jab', 'cross', 'kwind2', 'round', 'dashatk', 'flykick', 'throw']
 SETS['dog5'] = ['sigw', 'shake0', 'shake1', 'sig', 'hit', 'fallb', 'knock', 'ko']
-for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash']:  # left-facing redraws (shirt text reads right): NAME_L frames
+# Sean the lineman: three hooks (hookw/hook, crossw/cross, upperw/upper) and the tackle
+SETS['scombo'] = ['hookw', 'hook', 'crossw', 'cross', 'upperw', 'upper', 'dash', 'dashatk']
+SETS['super'] = ['set0', 'set1', 'burst0', 'sprint0', 'sprint1', 'leap', 'tackle', 'roar']
+for _k in ['base', 'move', 'act', 'combo', 'react', 'kcombo', 'dcombo', 'bcombo', 'dash', 'scombo', 'super']:  # left-facing redraws (shirt text reads right): NAME_L frames
     SETS[_k + 'L'] = [n + '_L' for n in SETS[_k]]
 # frames whose anchor should be the bbox centre rather than head/torso centre
-CENTER_ANCHOR = {'pianofly', 'pianowreck', 'ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'balldizzy', 'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
+CENTER_ANCHOR = {'set0', 'set1', 'tackle', 'pianofly', 'pianowreck', 'ball0', 'ball1', 'ball2', 'ball3', 'ballhit', 'balldizzy', 'lie', 'fallb', 'ko', 'lie_L', 'fallb_L', 'ko_L'}
 # frames where the top of the figure is arms/pizza, so anchor on the torso band instead
 BAND_ANCHOR = {'hold1': (0.45, 0.65), 'hold2': (0.45, 0.65), 'hold3': (0.45, 0.65), 'pianowind': (0.5, 0.7), 'pianothrow': (0.5, 0.75), 'strum1': (0.3, 0.6), 'horns': (0.3, 0.6), 'cheer': (0.3, 0.6), 'act1': (0.3, 0.6), 'act2': (0.3, 0.6), 'carry': (0.45, 0.7), 'throw': (0.35, 0.65), 'victory': (0.3, 0.6), 'grab': (0.2, 0.5)}
 
