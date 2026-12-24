@@ -105,7 +105,7 @@ function spawnWave(){
   ids = ids.map(id => ARTDATA[id] ? id : 'goonpunk'); // a goon whose art is missing is swapped for a punk
   ids.forEach((id, k) => { const left = k % 2 === 1, x = clamp(left ? cam - 16 - k * 10 : cam + W + 16 + k * 10, 12, STAGE_W - 12);
     const e = makeFighter(GOONS.find(g => g.id === id), false, x, rand(YMIN + 4, YMAX - 4), 9); e.facing = left ? 1 : -1; e.ai.slot = k; e.ai.level = e.def.boss ? 2 : wave >= 4 ? 1 : 0; e.ai.target = player; e.ai.cool = irand(40, 90); fighters.push(e); });
-  if (wave > 1){ player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.2)); floaters.push({ x:player.x, y:player.y, z:player.def.h + 10, txt: ids[0] === 'goonboss' ? 'BIG TONY IS HERE!' : 'WAVE ' + wave + '!', t:-40, col:'#ffd447' }); FX.sfx('ready'); }
+  if (wave > 1){ player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.2)); floaters.push({ x:player.x, y:player.y, z:player.def.h + 10, txt: ids[0] === 'goonboss' ? 'IRON MIKE IS HERE!' : 'WAVE ' + wave + '!', t:-40, col:'#ffd447' }); FX.sfx('ready'); }
 }
 function startGauntlet(){
   const q = FIGHTERS.filter((_, i) => i !== pick);
@@ -909,7 +909,7 @@ function applyHit(att, t, mv, dirx){
   floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 4, txt:String(dmg), t:0, col: att.isPlayer ? '#ffd447' : t.isPlayer ? '#ff6a6a' : '#ffffff' });
   FX.sfx(ko ? 'kohit' : mv.sfx || 'hit', dmg); if (t.isPlayer || att.isPlayer) FX.buzz(mv.heavy ? 30 : 12);
   if (att.isPlayer){ combo = comboT > 0 ? combo + 1 : 1; comboT = 70; }
-  // Hulk Brian and Big Tony shrug off light hits and keep swinging, so only cancel their move when they actually flinch.
+  // Hulk Brian and Iron Mike shrug off light hits and keep swinging, so only cancel their move when they actually flinch.
   // (Clearing it while they stayed in 'attack' used to freeze the whole game.)
   const shrug = (t.hulk > 0 || t.def.boss) && t.hp > 0 && !mv.heavy;
   if (!shrug){ t.mv = null; t.airAtk = null; }

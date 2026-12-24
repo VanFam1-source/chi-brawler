@@ -192,7 +192,8 @@ const GOONS = [
   Object.assign({}, FIGHTERS[0], { id:'goonparka', goon:1, chain:['a1','a2','gEnd'], dash:[3.6, 10, 120], poise:0, kbTaken:1, throwPow:1, name:'PARKA', pow:0.9, spd:0.9, hp:54, hw:8, h:37, reachBonus:1, top:'#5a6a3a', accent:'#c8c8a0' }),
   Object.assign({}, FIGHTERS[0], { id:'goonbiker', goon:1, chain:['a1','a2','gEnd'], dash:[4.4, 10, 80], poise:0, kbTaken:1, throwPow:1, name:'BIKER', pow:0.8, spd:1.3, hp:44, hw:7, h:36, reachBonus:2, top:'#2a2a2a', accent:'#ff3b3b' }),
   Object.assign({}, FIGHTERS[2], { id:'goonbruiser', goon:1, chain:['h1','hEnd'], grapple:0, dashAtk:'dKick', dash:[3.4, 10, 140], poise:0, kbTaken:1, throwPow:1, name:'BRUISER', pow:1.25, spd:0.72, hp:88, hw:10, h:39, reachBonus:3, top:'#8a8a8a', accent:'#c8323a' }),
-  Object.assign({}, FIGHTERS[2], { id:'goonboss', goon:1, chain:['h1','h2','hEnd'], grapple:0, dashAtk:'dKick', dash:[3.4, 10, 120], poise:0, kbTaken:1, throwPow:1, boss:1, name:'BIG TONY', pow:1.5, spd:0.7, hp:230, hw:12, h:42, reachBonus:5, top:'#c8a06a', accent:'#ffd447' }),
+  // the last boss: Brandon named him Iron Mike on 2026-12-24 (he was Big Tony). Always in full: MIKE is also a playable fighter
+  Object.assign({}, FIGHTERS[2], { id:'goonboss', goon:1, chain:['h1','h2','hEnd'], grapple:0, dashAtk:'dKick', dash:[3.4, 10, 120], poise:0, kbTaken:1, throwPow:1, boss:1, name:'IRON MIKE', pow:1.5, spd:0.7, hp:230, hw:12, h:42, reachBonus:5, top:'#c8a06a', accent:'#ffd447' }),
 ];
 const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['goonbruiser','goonpunk','goonparka'],
   ['goonbiker','goonparka','goonbruiser','goonbiker'], ['goonbruiser','goonbruiser','goonparka','goonbiker','goonpunk']];
