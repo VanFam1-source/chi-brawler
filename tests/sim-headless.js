@@ -134,5 +134,19 @@ if (names.includes('sean')) for (const ko of [false, true]) for (const side of [
   }
   const art = boot(1), F = vm.runInContext('window.ART', art), need = ['hold', 'hurl', 'vball1', 'vball2', 'cone1', 'cone2', 'chair1', 'chair2'];
   for (const n of names) ok(need.every(k => F[n] && F[n][k]), `${n} is missing throwable frames`); }
+// Brian's weakness: every kind of stun holds him exactly a second (60 ticks) longer than it would without stunMore. Andy: every hit costs her a share more
+{ const S = c => vm.runInContext(c, boot(7));
+  const stunned = (what, more) => S(`(() => { FIGHTERS.find(f => f.id === 'brian').stunMore = ${more}; pick = FIGHTERS.findIndex(f => f.id === 'brian'); startSim(0); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; };
+    const t = player, a = fighters.find(f => f !== t); fighters.forEach((f, k) => { f.invuln = 0; f.state = 'idle'; f.y = YMIN + k * 14; f.x = 60; }); t.x = 200; a.x = 150; a.y = t.y; a.facing = 1;
+    if ('${what}' === 'pizza') pizzaHit(a, t, 1);
+    else if ('${what}' === 'pill') projectiles.push({ kind:'pill', owner:a, team:a.team, x:t.x - 14, y:t.y, z:30, vx:3, vy:0, vz:0, t:0 });
+    else if ('${what}' === 'tackle'){ t.state = 'pin'; t.pin = { ph:'drop', dir:1, t:0, v:0.6, x0:t.x, z0:20, wall:300, n:13 }; t.z = 20; }
+    else if ('${what}' === 'blast') blastTick({ w:WIVES.lacey, t:BLAST_WIND + 1, hitSet:new Set(), x:a.x, y:t.y, facing:1, caller:a }, [t]);
+    else heartBlast(a, WIVES.tiffany, [t]);
+    let n = 0; for (let i = 0; i < 600; i++){ step(); if (t.state === 'dazed' || t.state === 'splat') n++; } return { n, end:t.state }; })()`);
+  for (const what of ['pizza', 'pill', 'tackle', 'blast', 'kiss']){ const a = stunned(what, 0), b = stunned(what, 60);
+    ok(b.n - a.n === 60 && b.end === 'idle', `Brian's stun from ${what}: ${JSON.stringify([a, b])}`); }
+  const lost = S(`(() => { startSim(0); const t = fighters[1], a = fighters[0]; const go = k => { t.def = Object.assign({}, t.def, { takes:k }); t.owed = 0; t.maxHp = t.hp = 9999; for (let i = 0; i < 100; i++){ t.state = 'idle'; t.invuln = 0; applyHit(a, t, MOVES.h1, 1); } return 9999 - t.hp; }; return [go(0), go(FIGHTERS.find(f => f.id === 'andy').takes)]; })()`);
+  ok(Math.abs(lost[1] / lost[0] - S(`FIGHTERS.find(f => f.id === 'andy').takes`)) < 0.01, `Andy's extra damage: ${lost}`); }
 console.log(fails ? `\n${fails} problem(s)` : '\nall headless checks passed');
 process.exit(fails ? 1 : 0);

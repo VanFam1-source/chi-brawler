@@ -330,7 +330,7 @@ function pinTick(t){
     p.v += 0.34; t.z -= p.v; t.x += p.dir * 1.3;
     if (t.z <= 0){ t.z = 0; t.pin = null; dust(t.x, t.y, 10); shake = Math.max(shake, 5); FX.sfx('stomp');
       if (t.hp <= 0){ t.state = 'dead'; t.t = 0; return; }
-      t.state = 'dazed'; t.t = MOVES.tackle.daze; t.facing = p.dir; floaters.push({ x:t.x, y:t.y, z:t.def.h + 12, txt:'DAZED!', t:-10, col:'#ffd447' }); }
+      t.state = 'dazed'; t.t = stunFor(t, MOVES.tackle.daze); t.facing = p.dir; floaters.push({ x:t.x, y:t.y, z:t.def.h + 12, txt:'DAZED!', t:-10, col:'#ffd447' }); }
   }
 }
 function slamPin(t, ox, oz, stop){ hitStop = Math.max(hitStop, stop); shake = Math.max(shake, 10); t.flash = 5; FX.sfx('wall'); FX.buzz(40); spark(t.x + ox, t.y, t.z + oz, '#ffffff', 16);
@@ -417,8 +417,9 @@ function heartBlast(f, w, foes){
   for (let n = 0; n < 40; n++){ const an = n / 40 * Math.PI * 2; particles.push({ x:f.x, y:f.y, z:40, vx:Math.cos(an) * rand(2, 5), vy:0, vz:Math.sin(an) * rand(1, 3), life:irand(24, 44), col: n % 3 ? '#ff5a9a' : '#ffffff', s:2, nog:1, heart: n % 2 }); }
   for (const t of foes){
     if (t.state === 'call' || t.state === 'victory' || t.state === 'pin' || inSuper(t)) continue; // already waving for their own help
-    if (t.state === 'fall' || t.state === 'down'){ t.floorT = w.floor; if (t.state === 'down') t.t = Math.max(t.t, w.floor); continue; }
+    if (t.state === 'fall' || t.state === 'down'){ t.floorT = w.floor; if (t.state === 'down') t.t = Math.max(t.t, w.floor); t.dazeNext = Math.max(t.dazeNext || 0, stunFor(t, 0)); continue; }
     t.floorT = w.floor; applyHit(f, t, MOVES.kiss, Math.sign(t.x - f.x) || 1);
+    if (t.hp > 0 && t.state === 'fall') t.dazeNext = stunFor(t, 0); // Brian's extra second: he gets up seeing stars
   }
 }
 // Julio in the air: he bowls through everyone in his way, bounces once off the edge of the screen, then uncurls, dizzy
@@ -448,7 +449,7 @@ function pianoTick(a, foes){
   if (t.state === 'fall' || t.state === 'down') t.invuln = 0; // already on the floor: it lands on him anyway
   if (!hittable(t)) return;
   applyHit(a.caller, t, MOVES.piano, a.facing);
-  if (t.hp > 0 && t.state === 'fall') t.dazeNext = MOVES.piano.daze; else if (t.state === 'hurt'){ t.state = 'dazed'; t.t = MOVES.piano.daze; }
+  if (t.hp > 0 && t.state === 'fall') t.dazeNext = stunFor(t, MOVES.piano.daze); else if (t.state === 'hurt'){ t.state = 'dazed'; t.t = stunFor(t, MOVES.piano.daze); }
 }
 // STAND-IN husband assist: he charges the foe the crosshair locked onto and lands one big punch
 function tagTick(a, foes){
@@ -505,8 +506,8 @@ function blastTick(a, foes){
     for (const t of foes){
       if (a.hitSet.has(t) || !hittable(t) || (t.x - a.x) * a.facing < 0 || Math.abs(t.y - a.y) > BLAST_LANE) continue;
       a.hitSet.add(t); applyHit(a.caller, t, MOVES.blast, a.facing);
-      if (t.hp > 0 && t.state === 'fall') t.dazeNext = MOVES.blast.daze; // still seeing stars when he gets back up
-      else if (t.state === 'hurt'){ t.state = 'dazed'; t.t = MOVES.blast.daze; } // too tough to fall: stunned on his feet
+      if (t.hp > 0 && t.state === 'fall') t.dazeNext = stunFor(t, MOVES.blast.daze); // still seeing stars when he gets back up
+      else if (t.state === 'hurt'){ t.state = 'dazed'; t.t = stunFor(t, MOVES.blast.daze); } // too tough to fall: stunned on his feet
     }
   }
   if (a.t >= BLAST_WIND + a.w.dur + 10){ a.state = 'cheer'; a.t = 0; }
@@ -579,7 +580,7 @@ function pizzaHit(att, t, dirx, kind = 'pizza'){
   applyHit(att, t, MOVES.pizza, dirx);
   const stuck = t.state === 'hurt';
   if (!stuck || !T.worn) shed(kind, t.x - dirx * 8, t.y, t.z + t.def.h * 0.8, -dirx * 1.4); // the ball bounces off; a cone or chair stays on till the stun ends
-  if (stuck){ t.state = 'splat'; t.splat = kind; t.splatT = 0; t.t = Math.max(48, t.dazeNext || 0); t.dazeNext = 0; } // longer if it knocked her out of Julio's arms
+  if (stuck){ t.state = 'splat'; t.splat = kind; t.splatT = 0; t.t = stunFor(t, Math.max(48, t.dazeNext || 0)); t.dazeNext = 0; } // longer if it knocked her out of Julio's arms
 }
 // ---------- throws: Punch next to a reeling foe hurls him; he bowls over whoever he lands on ----------
 function throwable(f){
@@ -806,6 +807,8 @@ function dropCarry(f){
   const a = f.duo, n = a.w.dropped; endDuo(f, a); f.invuln = 0; f.dazeNext = n; a.state = 'leave'; a.t = 0; shake = Math.max(shake, 6);
   floaters.push({ x:f.x, y:f.y, z:f.def.h * 1.6 + 14, txt:'DROPPED!', t:-20, col:'#ffd447' });
 }
+// how long a stun (stars, or a pizza in the face) lasts on this fighter; the short flinch from a punch is not a stun
+const stunFor = (t, n) => n + (t.def.stunMore || 0);
 function applyHit(att, t, mv, dirx){
   if (gaunt && gaunt.done && t.isPlayer) return; // the gauntlet is over: nothing still in the air changes the result
   if (inSuper(t) || t.state === 'pin') return; // Sean charging, or somebody on his way to the ceiling
@@ -827,7 +830,9 @@ function applyHit(att, t, mv, dirx){
   const fooled = t.state === 'fetch' && t.ball && t.ball.caller === att; // Juniper biting someone who is busy with her ball
   const ambush = unseen(att) && att.state === 'attack'; // only her own hits, not Trent's blast
   const scale = att.isPlayer ? 1 : D().dmg + ((att.ai.level || 0) - 1) * 0.12;
-  const dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1) * (ambush ? AMBUSH : 1) * (fooled ? t.ball.w.bonus : 1)));
+  let dmg = Math.max(1, Math.round(mv.dmg * att.def.pow * scale * (att.hulk > 0 ? 1.7 : 1) * (att.guitar > 0 ? GUITAR.pow : 1) * (t.hulk > 0 ? 0.6 : 1) * (ambush ? AMBUSH : 1) * (fooled ? t.ball.w.bonus : 1)));
+  // takes = a share more damage from everything (Andy). The part lost to rounding waits for the next hit, or small punches would never feel it
+  if (t.def.takes){ const n = dmg * t.def.takes + (t.owed || 0); dmg = Math.round(n); t.owed = n - dmg; }
   if (fooled) floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'GOTCHA!', t:-10, col:'#ff7a3a' });
   if (ambush){ att.stealth = 0; floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'AMBUSH!', t:-10, col:'#c89aff' }); }
   t.stealth = 0; if (t.def.rage) t.rageT = t.def.rage;
@@ -893,7 +898,7 @@ function updateProjectiles(){
       if (t.team === p.team || !hittable(t)) continue;
       if (Math.abs(t.x - p.x) < t.def.hw + 4 && Math.abs(t.y - p.y) < 9 && p.z > t.z && p.z < t.z + tallOf(t) + 4){
         const dir = Math.sign(p.vx);
-        if (p.kind === 'pill'){ applyHit(p.owner, t, MOVES.pill, dir); if (t.state === 'hurt'){ t.state = 'dazed'; t.t = 130; t.dazeNext = 0; }
+        if (p.kind === 'pill'){ applyHit(p.owner, t, MOVES.pill, dir); if (t.state === 'hurt'){ t.state = 'dazed'; t.t = stunFor(t, 130); t.dazeNext = 0; }
           particles.push({ x:t.x, y:t.y, z:t.z + t.def.h * 0.7, vx:0, vy:0, vz:0, life:20, col:'#5fd6c8', ring:1, nog:1 }); spark(t.x, t.y, t.z + t.def.h * 0.8, '#5fd6c8', 14); flashT = Math.max(flashT, 2); floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 12, txt:'STUNNED!', t:-10, col:'#5fd6c8' }); }
         else if (p.kind === 'wine'){ shatter(p); applyHit(p.owner, t, MOVES.wine, dir); }
         else applyHit(p.owner, t, MOVES.disc, dir);
