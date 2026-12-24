@@ -146,8 +146,20 @@ const DOG_FIGHTERS = [
     skin:'#2a2a34', hair:'#16161e', top:'#b8481a', pants:'#1c1c24', shoes:'#16161e', glove:'#2a2a34', accent:'#ff6a2a', style:'short',
     headR:4, torso:5, torsoW:8, armU:4, armL:3, armW:3, legU:3, legL:3, legW:3, stats:[3,5,2,3] },
 ];
+// ---------- MADI (Brandon 2026-12-23): a ballerina. Fluid and dance-like, all kicks; nobody to call, her special is her own ----------
+//   flow:1 = the dance never stops: her combo goes on to the next kick even when the last one missed, and the stick drifts her
+//   between lanes while she kicks. Her dash is a string of travelling turns, her dash attack a split leap.
+//   Special (WIVES kind 'cyclone', cycloneTick in sim.js): she spins, drags everyone near her in, and kicks whoever gets too
+//   close clear across the screen (Brandon's design). The flow rule, tag, jump attack and every number are Claude's guesses.
+const DANCE_FIGHTERS = [
+  { id:'madi', flow:1, moveset:'vex', name:'MADI', tag:'THE PRIMA', desc:'ALL KICKS, ONE LONG DANCE. HER COMBO FLOWS ON EVEN WHEN SHE MISSES.',
+    special:'CYCLONE: PULLS THEM IN, KICKS THEM OUT', pow:1.0, spd:1.2, hp:180, hw:7, h:32, reachBonus:1, standin:1,
+    chain:['mdTendu','mdSide','mdHigh','mdTurn','mdWhip'], dashAtk:'mdLeap', dash:[4.8, 13, 32],
+    skin:'#e8b890', hair:'#2a1c1c', top:'#b8bcc8', pants:'#f0e4e4', shoes:'#f0c0b8', glove:'#e8b890', accent:'#cfe8ff', style:'pony',
+    headR:4, torso:9, torsoW:6, armU:5, armL:5, armW:3, legU:7, legL:7, legW:3, stats:[3,5,3,4] },
+];
 // select-screen order: the husbands and Trent on the top row, each wife right under hers, Lacey last
-if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1], ...(ROSTER14 ? DOG_FIGHTERS : []));
+if (ROSTER6) FIGHTERS.push(DUO_FIGHTERS[0], ...(ROSTER14 ? WIFE_FIGHTERS : []), DUO_FIGHTERS[1], ...(ROSTER14 ? DOG_FIGHTERS : []), ...(ROSTER14 ? DANCE_FIGHTERS : []));
 
 // Street goons for GOON RUSH (and story mode later). Art: art/goon*.png, frame set 'goon'.
 const GOONS = [
@@ -165,7 +177,7 @@ const WAVES = [['goonpunk','goonpunk'], ['goonpunk','goonparka','goonbiker'], ['
 // ============================================================
 // whose jump attack is whose (by id, so goons built from a friend's stats don't inherit it); the art is frames ja0..ja3
 const AIR_MOVES = { brandon:'jTornado', drew:'jSledge', brian:'jSplash', mike:'jJavelin', ish:'jStage', trent:'jFlurry', lacey:'jButterfly',
-  julio:'jButt', tiffany:'jKnee', erika:'jTwister', rachel:'jBottle', andy:'jHover', tina:'jMic', robyn:'jGuitar', juniper:'jBeast' };
+  julio:'jButt', tiffany:'jKnee', erika:'jTwister', rachel:'jBottle', andy:'jHover', tina:'jMic', robyn:'jGuitar', juniper:'jBeast', madi:'jSwan' };
 // su = startup frames, ac = active, rc = recovery, r0..r1 = reach in front, z0..z1 = hit height
 const MOVES = {
   p1:{su:4, ac:3, rc:9, dmg:4, r0:4, r1:20, z0:16, z1:32, kb:0.9, stun:15, poses:['jab0','jab1','jab0'], next:'p2', sfx:'hit'},
@@ -257,6 +269,17 @@ const MOVES = {
   dogShake:{su:4, ac:21, rc:16, dmg:3, r0:0, r1:25, z0:0, z1:28, kb:0.1, stun:16, multi:7, last:{ dmg:7, down:1, launch:2.8, kb:3.6, heavy:1 }, ender:1, sfx:'hit', lunge:0.3,
     poseFn:(f, ph) => [ph === 0 ? 'sigw' : ph === 1 ? 'shake' + Math.floor(f.t / 4) % 2 : 'sig', 1]},
   dogPounce:{su:2, ac:9, rc:13, dmg:8, r0:0, r1:25, z0:0, z1:30, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
+  // Madi: a low pointed sweep, a side extension, a high battement, a pirouette that catches both sides, then the whipping turn
+  // that sends them off. Short follow-throughs, so each kick runs into the next.
+  mdTendu:{su:3, ac:3, rc:8, dmg:4, r0:2, r1:25, z0:0, z1:16, kb:0.4, stun:20, poses:['lowkw','lowk','roundw'], sfx:'hit', lunge:0.5},
+  mdSide:{su:3, ac:3, rc:9, dmg:4, r0:4, r1:28, z0:6, z1:30, kb:0.5, stun:20, poses:['roundw','kick1','kick0'], sfx:'hit', lunge:0.7},
+  mdHigh:{su:4, ac:3, rc:9, dmg:5, r0:2, r1:25, z0:12, z1:46, kb:0.5, stun:22, poses:['kick0','kick2','turn0'], sfx:'hit', lunge:0.6},
+  mdTurn:{su:4, ac:10, rc:9, dmg:3, r0:-24, r1:27, z0:6, z1:34, depth:14, kb:0.4, stun:22, multi:5, fx:'ribbon', sfx:'hit', lunge:0.9,
+    poseFn:(f, ph) => ['turn' + (ph ? Math.floor(f.t / 3) % 3 : 0), 1]},
+  mdWhip:{su:5, ac:5, rc:17, dmg:9, r0:-10, r1:29, z0:6, z1:40, depth:13, kb:3.6, launch:3.0, down:1, heavy:1, ender:1, fx:'ribbon', poses:['sigw','sig','sig','curtsy'], sfx:'heavy', lunge:0.9},
+  mdLeap:{su:2, ac:9, rc:13, dmg:7, r0:-4, r1:29, z0:4, z1:36, kb:2.6, launch:2.4, down:1, heavy:1, poses:['dkick','dkick','land'], sfx:'heavy', keepDash:1},
+  // the kick out of her cyclone: they fly right across the screen (free = no meter back)
+  cyclone:{free:1, dmg:16, kb:7, launch:3.4, down:1, heavy:1, sfx:'heavy', sure:1},
   // Lacey's cards (five of them) and Trent's optic blast (stun = how long they stay dazed once they get back up)
   card:{free:1, dmg:7, kb:0.8, stun:22, sfx:'hit'},
   cardlow:{free:1, dmg:7, kb:0.8, launch:1.6, down:1, sfx:'hit'},
@@ -290,6 +313,7 @@ const MOVES = {
   jMic:{su:7, ac:14, dmg:9, r0:0, r1:23, z0:-14, z1:28, kb:2.2, launch:2.2, down:1, heavy:1, land:14, poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jGuitar:{su:9, ac:22, dmg:12, r0:0, r1:27, z0:-12, z1:32, kb:2.4, launch:2.4, down:1, heavy:1, land:18, dive:[1.0, -1.4], crash:1, poses:['ja1','ja2','ja3'], sfx:'heavy'},
   jBeast:{su:8, ac:30, dmg:9, r0:0, r1:24, z0:-8, z1:20, kb:2.2, launch:2.0, down:1, heavy:1, land:13, dive:[3.6, -2.2], poses:['ja1','ja2','ja3'], sfx:'heavy'},
+  jSwan:{su:4, ac:15, dmg:4, r0:-16, r1:26, z0:-6, z1:28, depth:13, kb:0.5, stun:20, multi:7, last:{ kb:2.8, launch:2.2, down:1, heavy:1 }, float:-0.6, land:6, poses:['ja1','ja2','ja2','ja3'], sfx:'hit'},
   // breaks:1 = stuns lumberjack Julio into dropping Erica (Brandon: a pizza, or a special that stuns)
   pizza:{breaks:1, dmg:12, kb:1.6, stun:48, heavy:1, sfx:'heavy'}, // every stage's throwable hits like this (THROWABLES below)
   // throw: Punch next to a foe who is reeling (hurt or dazed) picks him up and hurls him; he bowls over anyone he lands on
@@ -353,6 +377,10 @@ const WIVES = {
   // Juniper has nobody to call (self:1): she drops her ball. Every foe within `radius` of it forgets the fight and chases it for
   // up to `dur` ticks; a hit snaps him out of it, and hers lands `bonus` times as hard. (Seconds, reach and bonus: Claude's guesses.)
   juniper:{ id:'juniper', name:'JUNIPER', kind:'fetch', self:1, call:'GO FETCH!', ready:'DROP THE BALL!', col:'#ff7a3a', dur:200, radius:130, bonus:1.6 },
+  // Madi has nobody to call either. She spins for `dur` ticks after a `wind` tick wind-up: every foe within `radius` is dragged
+  // toward her (pull = speed at the rim, then next to her), and whoever comes within `near` is kicked across the screen, once each.
+  // They keep control, so dashing away gets them out. She glides at `walk` and can't be hurt until the curtsy at the end.
+  madi:   { id:'madi', name:'MADI', kind:'cyclone', self:1, call:'EN POINTE!', ready:'CYCLONE!', col:'#cfe8ff', wind:20, dur:150, radius:150, pull:[0.9, 2.6], near:26, walk:0.9, bow:26 },
   // The couples' specials, as Brandon described them on 2026-12-22 (seconds are his where he gave them; 60 ticks = 1 s):
   //   kiss = spotlight, they lock hands and kiss, a big heart blasts out: she heals a little, everyone else is floored for 1.5 s.
   //   carry = lumberjack Julio picks Erica up: safe for 4 s, and whoever punches him bounces off and gets hurt.
