@@ -32,6 +32,16 @@ function take(f, b){ if (f.buf.t > 0 && f.buf.b === b){ f.buf.t = 0; return true
 
 let runs = 0; // the first brawl of a session is always at the pizza lot
 let rush = false, wave = 0; // GOON RUSH: the picked friend against waves of street goons
+// GAUNTLET (Brandon 2026-12-23): one on one, and every 30 seconds another fighter joins. Survive, or knock out all of them.
+// null outside it; during a run { t: ticks on the clock, next: the time the next one arrives, queue: who is still to come, out: knocked out, done: null|'ko'|'clear' }.
+let gaunt = null;
+// Brandon's rule is `every` (30 s). The rest is Claude's guess, tuned with tests/gauntlet-sim.js:
+//   foes = how many knock-outs make a full clear. Fixed, so times stay comparable when the roster grows.
+//   gap = beat everyone on the street and the next one comes after this instead (that's what makes a fast clear possible).
+//   hp = their health next to a normal brawl, heal = what a knock-out gives back, level = how sharp each arrival is.
+//   rules = one difficulty for everyone (the EASY/NORMAL/HARD setting is ignored), so everyone's times count the same.
+const GAUNT = { foes:8, every:1800, gap:60, hp:1, heal:0.1, level:[0, 0, 1, 1, 1, 2, 2, 2],
+  rules:{ call:0.4, dmg:1.0, spd:1.0, focus:1, cool:[11, 28], aggro:0.1, gang:2 } };
 // Computer-only fight (the balance simulator, tests/fight-sim.js): all four friends are CPUs, nobody is singled out.
 let allCpu = false, winner = null;
 // COUCH MODE (couch/ page): seats = [{ k: fighter index, human: true|false }, ...], one per fighter in the fight.
@@ -40,8 +50,8 @@ let seats = null;
 // the human a computer fighter goes after: the one player in the normal game, any standing human in couch mode
 function humanPrey(){ if (!seats) return player && player.hp > 0 ? player : null;
   const hs = fighters.filter(f => f.isPlayer && f.hp > 0); return hs.length ? hs[Math.floor(Math.random() * hs.length)] : null; }
-function startSim(k){ allCpu = true; rush = false; stageIdx = k || 0; startFight(); }
-function startRun(k, r = false){ rush = r; stageIdx = k != null ? k : runs++ === 0 ? 0 : irand(0, STAGES.length - 1); startFight(); }
+function startSim(k){ allCpu = true; rush = false; gaunt = null; stageIdx = k || 0; startFight(); }
+function startRun(k, r = false, g = false){ rush = r; gaunt = g ? {} : null; stageIdx = k != null ? k : runs++ === 0 ? 0 : irand(0, STAGES.length - 1); startFight(); }
 // Brawl mode: the picked friend plus the other three, everyone for themselves.
 function startFight(){
   fighters = []; projectiles = []; particles = []; floaters = []; items = []; assists = []; pizzaT = 240; combo = 0; endT = 0; slowmo = 0; hitStop = 0;
@@ -50,7 +60,8 @@ function startFight(){
   player = makeFighter(FIGHTERS[pick], !allCpu, SPAWNS[0][0], SPAWNS[0][1], 0); fighters.push(player);
   if (allCpu){ player.facing = 1; player.meter = 20; }
   wave = 0;
-  if (!rush) brawlFoes().forEach((d, k) => { const e = makeFighter(d, false, SPAWNS[k + 1][0], SPAWNS[k + 1][1], k + 1); e.ai.slot = k; fighters.push(e); });
+  if (gaunt) startGauntlet();
+  else if (!rush) brawlFoes().forEach((d, k) => { const e = makeFighter(d, false, SPAWNS[k + 1][0], SPAWNS[k + 1][1], k + 1); e.ai.slot = k; fighters.push(e); });
   if (allCpu) dealCorners();
   cam = clamp(player.x - W / 2 + 40, 0, STAGE_W - W);
   if (rush) spawnWave();
@@ -67,7 +78,7 @@ function dealCorners(){
 }
 // couch: every seat gets a fighter; humans are flagged isPlayer but keep a CPU brain in case their phone drops
 function startCouchFight(){
-  rush = false; wave = 0;
+  rush = false; gaunt = null; wave = 0;
   seats.forEach((s, k) => { const sp = EVEN_SPAWNS[k % EVEN_SPAWNS.length], f = makeFighter(FIGHTERS[s.k], false, sp[0], sp[1], k);
     f.seat = k; f.isPlayer = !!s.human; f.facing = sp[0] < STAGE_W / 2 ? 1 : -1; if (f.isPlayer) f.meter = 0; f.ai.slot = k; fighters.push(f); });
   player = fighters.find(f => f.isPlayer) || fighters[0];
@@ -90,6 +101,28 @@ function spawnWave(){
   ids.forEach((id, k) => { const left = k % 2 === 1, x = clamp(left ? cam - 16 - k * 10 : cam + W + 16 + k * 10, 12, STAGE_W - 12);
     const e = makeFighter(GOONS.find(g => g.id === id), false, x, rand(YMIN + 4, YMAX - 4), 9); e.facing = left ? 1 : -1; e.ai.slot = k; e.ai.level = e.def.boss ? 2 : wave >= 4 ? 1 : 0; e.ai.target = player; e.ai.cool = irand(40, 90); fighters.push(e); });
   if (wave > 1){ player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.2)); floaters.push({ x:player.x, y:player.y, z:player.def.h + 10, txt: ids[0] === 'goonboss' ? 'BIG TONY IS HERE!' : 'WAVE ' + wave + '!', t:-40, col:'#ffd447' }); FX.sfx('ready'); }
+}
+function startGauntlet(){
+  const q = FIGHTERS.filter((_, i) => i !== pick);
+  for (let i = q.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
+  gaunt = { t:0, next:0, queue:q.slice(0, GAUNT.foes), out:0, done:null };
+  gauntJoin(SPAWNS[1][0], 150);
+}
+// the next fighter steps in; without a spot he walks on from the edge of the screen with more room behind the player
+function gauntJoin(x, y){
+  const d = gaunt.queue.shift(), n = GAUNT.foes - gaunt.queue.length - 1, left = x == null && player.x - cam > W / 2;
+  const e = makeFighter(d, false, x != null ? x : clamp(left ? cam - 16 : cam + W + 16, 12, STAGE_W - 12), y != null ? y : rand(YMIN + 4, YMAX - 4), 9, GAUNT.hp); // team 9: they all want the player
+  e.facing = left ? 1 : -1; e.meter = 0; e.ai.level = GAUNT.level[n] ?? 2; e.ai.slot = n; e.ai.target = player; fighters.push(e); gaunt.next = gaunt.t + GAUNT.every;
+  if (n){ floaters.push({ x:clamp(e.x, cam + 40, cam + W - 40), y:e.y, z:e.def.h + 12, txt:d.name + ' JOINS IN!', t:-50, col:'#ffd447' }); FX.sfx('ready'); }
+}
+function gauntTick(foes){
+  if (gaunt.done === 'ko' || player.hp <= 0){ gaunt.done = 'ko'; if (++endT > 110){ mode = 'over'; modeT = 0; } return; }
+  for (const f of fighters) if (!f.isPlayer && f.hp <= 0 && !f.counted){ f.counted = 1; gaunt.out++;
+    if (gaunt.out < GAUNT.foes) healBy(player, player.maxHp * GAUNT.heal); }
+  fighters = fighters.filter(f => f.isPlayer || f.state !== 'dead' || f.t < 110);
+  if (gaunt.queue.length){ if (!foes.length) gaunt.next = Math.min(gaunt.next, gaunt.t + GAUNT.gap); if (gaunt.t >= gaunt.next) gauntJoin(); }
+  else if (!foes.length){ gaunt.done = 'clear'; if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;
+    FX.champion('cb_gaunt_' + player.def.id); FX.song(MENU_SONG); } }
 }
 function togglePause(){
   if (mode !== 'fight' && mode !== 'intro') return;
@@ -633,7 +666,7 @@ const DIFFS = [
   { name:'HARD',   call:0.15, dmg:1.0,  spd:1.1,  focus:0.8,  cool:[6, 18],  aggro:0.25, gang:3 },
 ];
 let diff = 1;
-const D = () => allCpu ? { call:0.35, dmg:0.82, spd:1.0, focus:0.55, cool:[13, 35], aggro:0, gang:2 } : DIFFS[diff];
+const D = () => allCpu ? { call:0.35, dmg:0.82, spd:1.0, focus:0.55, cool:[13, 35], aggro:0, gang:2 } : gaunt ? GAUNT.rules : DIFFS[diff];
 function moveSpeed(f){ return f.def.spd * Math.sqrt(f.def.geo || 1) * (f.isPlayer ? 1.25 : (0.95 + (f.ai.level || 0) * 0.08) * D().spd); }
 function updateFighter(f){
   if (f.buf.t > 0) f.buf.t--;
@@ -774,6 +807,7 @@ function dropCarry(f){
   floaters.push({ x:f.x, y:f.y, z:f.def.h * 1.6 + 14, txt:'DROPPED!', t:-20, col:'#ffd447' });
 }
 function applyHit(att, t, mv, dirx){
+  if (gaunt && gaunt.done && t.isPlayer) return; // the gauntlet is over: nothing still in the air changes the result
   if (inSuper(t) || t.state === 'pin') return; // Sean charging, or somebody on his way to the ceiling
   // a couple mid-special can't be hurt; Hulk Brian holding Andy up turns the whole hit into health for her
   if (t.state === 'duo'){ if (!t.duo || t.hp <= 0) return;
@@ -831,7 +865,7 @@ function applyHit(att, t, mv, dirx){
     t.vx = dirx * (mv.kb || 1.6) * (t.hp <= 0 ? 1.4 : 1); t.vy = 0;
     if (t.hp <= 0){ FX.sfx('ko'); const alive = fighters.filter(o => o.hp > 0).length; t.place = alive + 1;
       floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 14, txt:t.def.name + ' IS OUT!', t:-30, col:'#ff6a6a' });
-      if (rush && !t.isPlayer){ if (!fighters.some(o => !o.isPlayer && o.hp > 0)) slowmo = 40; } else if (alive <= 1 || t.isPlayer){ slowmo = 70; flashT = 6; } else slowmo = 30; }
+      if (rush && !t.isPlayer){ if (!fighters.some(o => !o.isPlayer && o.hp > 0)) slowmo = 40; } else if (gaunt && !t.isPlayer && (gaunt.queue.length || alive > 1)) slowmo = 16; else if (alive <= 1 || t.isPlayer){ slowmo = 70; flashT = 6; } else slowmo = 30; }
   } else { t.state = 'hurt'; t.t = mv.stun || 14; t.vx = dirx * (mv.kb || 1); t.vy = 0; }
 }
 function spawnDisc(f){ const k = f.def.geo || 1; projectiles.push({ owner:f, x:f.x + f.facing * 14 * k, y:f.y, z:f.z + 22 * k, vx:f.facing * 3.4, t:0, team:f.team }); }
@@ -982,6 +1016,8 @@ function step(){
   if (paused) return;
   if (mode === 'intro'){ fighters.forEach(f => { f.mx = f.my = 0; }); if (modeT === 100) FX.sfx('ready'); if (modeT >= 130){ mode = 'fight'; modeT = 0; } updateParticles(); return; }
   if (mode !== 'fight' && mode !== 'over' && mode !== 'champ') { return; }
+  if (gaunt && (mode === 'over' || mode === 'champ') && modeT > 130) return FX.gauntDone();
+  if (gaunt && mode === 'fight' && !gaunt.done) gaunt.t++; // the clock is real time: impact freezes and slow motion count too
   if (hitStop > 0){ hitStop--; return; }
   if (slowmo > 0){ slowmo--; if (slowmo % 3) { updateParticles(); return; } }
   if (comboT > 0) comboT--;
@@ -1001,7 +1037,8 @@ function step(){
   if (mode === 'fight' && (allCpu || seats)){
     const alive = fighters.filter(f => f.hp > 0);
     if (alive.length <= 1 && ++endT > 70){ winner = alive[0] || null; mode = 'champ'; modeT = 0; }
-  } else if (mode === 'fight'){
+  } else if (mode === 'fight' && gaunt) gauntTick(foes);
+  else if (mode === 'fight'){
     if (player.hp <= 0){ if (++endT > 110){ mode = 'over'; modeT = 0; } }
     else if (!foes.length && rush && wave < WAVES.length){ if (++endT > 60){ endT = 0; spawnWave(); } }
     else if (!foes.length){ if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;

@@ -36,7 +36,7 @@ function frame(now){
 function recoverFighters(){ for (const f of fighters){ if (f.state === 'attack' && !f.mv){ f.state = 'idle'; f.t = 0; } if (!Number.isFinite(f.x) || !Number.isFinite(f.y) || !Number.isFinite(f.z)){ f.x = clamp(f.x || 240, 12, STAGE_W - 12); f.y = clamp(f.y || 150, YMIN, YMAX); f.z = 0; f.vx = f.vy = f.vz = 0; } } }
 // F key (or __nk.toggleFps()) hides the frame rate reading; remembered on this device
 function toggleFps(){ showFps = !showFps; localStorage.setItem('cb_fps', showFps ? '1' : '0'); }
-window.addEventListener('keydown', e => { if (e.code === 'KeyF') toggleFps(); });
+window.addEventListener('keydown', e => { if (e.code === 'KeyF' && mode !== 'name') toggleFps(); });
 
 // debug/test hook (used by automated tests; harmless for players)
 window.__nk = { get mode(){ return mode; }, get player(){ return player; }, get fighters(){ return fighters; }, get stageIdx(){ return stageIdx; },

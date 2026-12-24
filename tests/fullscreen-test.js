@@ -21,7 +21,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.click('#fullBtn'); await sleep(300); ok(!await full(pg), 'second click turns it off');
   await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('Enter'); await sleep(300);
   ok(await full(pg) && !await pg.evaluate(() => titleOpen), 'Up then Enter works, and does not also press START');
-  for (const [page, sel, keys, home] of [['couch', '#lobby', ['ArrowRight'], ['KeyX']], ['bet', '#betScr', ['ArrowRight', 'ArrowRight'], null]]){
+  for (const [page, sel, keys, home] of [['couch', '#lobby', ['ArrowRight', 'ArrowRight'], ['KeyX']], ['bet', '#betScr', ['ArrowRight', 'ArrowRight', 'ArrowRight'], null]]){
     console.log('title > ' + page); if (page === 'bet'){ pg = await open('/'); await pg.click('#fullBtn'); await sleep(300); }
     await pg.keyboard.press('Enter'); await sleep(300); for (const k of keys) await pg.keyboard.press(k); await pg.keyboard.press('Enter'); await sleep(1500);
     const f = pg.frames()[1]; ok(f && f.url().includes('/' + page + '/') && await f.isVisible(sel), page + ' opened');
@@ -41,7 +41,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   console.log('opened directly');
   for (const p of ['couch', 'betnight']){ pg = await open('/' + p + '/'); ok(await pg.isVisible('#fullBtn'), p + ' lobby shows the button'); await shot(pg, p + '-direct'); await pg.click('#fullBtn'); await sleep(300); ok(await full(pg), p + ' goes full screen'); }
-  console.log('not full screen'); pg = await open('/'); await pg.keyboard.press('Enter'); await sleep(200); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await sleep(900);
+  console.log('not full screen'); pg = await open('/'); await pg.keyboard.press('Enter'); await sleep(200); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await sleep(900);
   ok(pg.url().endsWith('/couch/') && pg.frames().length === 1, 'couch opens as a normal page');
   console.log('phone'); pg = await open('/', { viewport:{ width:844, height:390 }, screen:{ width:844, height:390 }, hasTouch:true, isMobile:true }); await shot(pg, 'phone');
   await pg.tap('#fullBtn'); await sleep(400); ok(await full(pg), 'tap works');
