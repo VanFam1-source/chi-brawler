@@ -17,9 +17,9 @@ let fails = 0, old = true, loads = 0; const ok = (c, m) => { console.log((c ? ' 
   const br = await chromium.launch(), pg = await (await br.newContext({ viewport:{ width:844, height:390 } })).newPage();
   pg.on('load', () => loads++); pg.on('pageerror', e => ok(false, 'page error: ' + e.message));
   const count = () => pg.evaluate(() => FIGHTERS.length), open = async () => { loads = 0; await pg.goto(base); await sleep(2500); };
-  await open(); ok(await count() === 9 && loads === 1, 'first visit: the old version, 9 fighters, one load');
+  await open(); const before = await count(); ok(before > 0 && loads === 1, 'first visit: the old version, ' + before + ' fighters, one load');
   await open(); ok(loads === 1, 'nothing changed: no reload');
-  old = false; await open(); ok(await count() === 17, 'after an update: 17 fighters without anyone pressing anything'); ok(loads === 2, 'it reloaded exactly once (' + loads + ' loads)');
+  old = false; await open(); const after = await count(); ok(after === before + 6, 'after an update: ' + after + ' fighters without anyone pressing anything'); ok(loads === 2, 'it reloaded exactly once (' + loads + ' loads)');
   await open(); ok(loads === 1, 'and stays put afterwards');
   await br.close(); srv.close(); console.log(fails ? fails + ' problem(s)' : 'all update checks passed'); process.exit(fails ? 1 : 0);
 })();

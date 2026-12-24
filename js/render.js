@@ -4,7 +4,7 @@
 //  fighter select from the fight state. Front end only.
 // ============================================================
 function poseOf(f){
-  if (f.swept > 0 && (f.state === 'idle' || f.state === 'walk')) return ['hurt', 1]; // dragged off balance by Madi's cyclone
+  if (f.swept > 0 && (f.state === 'idle' || f.state === 'walk')) return [(ARTIMG[f.def.id] || { frames:{} }).frames.swept ? 'swept' : 'hurt', 1]; // dragged off balance by Madi's cyclone
   switch (f.state){
     case 'idle': if (f.rageT > 0 && mode !== 'champ') return ['snarl' + (Math.floor(gt / 8) % 2), 1]; if (unseen(f)) return ['sneak', 1]; return [mode === 'intro' ? 'intro' : 'idle' + (Math.floor((gt + f.x) / 22) % 2), 1];
     case 'fetch': case 'walk': if (f.rageT > 0) return ['rwalk' + (Math.floor(f.anim / 7) % 4), 1]; return ['walk' + (Math.floor(f.anim / 7) % 4), 1];
@@ -20,6 +20,8 @@ function poseOf(f){
     case 'dead': return ['dead', 1];
     case 'getup': return ['getup', 1];
     case 'victory': return [f.def.win2 && gt % 110 > 60 ? 'win2' : 'victory', 1];
+    case 'super': { const s = f.sup, T = s.t; if (s.ph === 'set') return [T < s.w.set - 14 ? 'set0' : 'set1', 1]; if (s.ph === 'run') return [T < 5 ? 'burst0' : 'sprint' + (Math.floor(T / 5) % 2), 1]; if (s.ph === 'leap') return [T < 3 ? 'leap' : 'tackle', 1]; return [s.hit ? (T < 10 ? 'tackle' : 'roar') : 'land', 1]; }
+    case 'pin': return ['fallup', 1];
     case 'grab': return [f.held && f.held.kind !== 'pizza' ? 'scoop' : 'grab', 1];
     case 'call': return ['call', 1];
     case 'dazed': return ['dazed', 1];
@@ -62,7 +64,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   if (f.hulk > 0 && f.hulk <= 520 && f.hulk >= 20 && ARTIMG[f.def.id + 'hulk']){ art = ARTIMG[f.def.id + 'hulk']; hulkArt = true; }
   if (f.guitar > 0 && ARTIMG[f.def.id + 'guitar']){ art = ARTIMG[f.def.id + 'guitar']; hulkArt = true; } // Ish holding Robyn's guitar
   if (art){
-    if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && f.state !== 'cyclone' && f.state !== 'ricochet' && Math.floor(gt / 3) % 2) return;
+    if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && f.state !== 'super' && f.state !== 'cyclone' && f.state !== 'ricochet' && Math.floor(gt / 3) % 2) return;
     if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
     let ent = POSE_HI2[pose] && art.frames[POSE_HI2[pose]] ? [POSE_HI2[pose]] : ARTPOSE_HI[pose];
     if (!ent || !art.frames[ent[0]]) ent = ARTPOSE[pose] || ['stance'];
@@ -77,6 +79,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
     ctx.save(); ctx.translate(Math.round(sx_), Math.round(sy_) + drop + bob);
     if (f.facing * flip < 0 && !leftArt) ctx.scale(-1, 1);
     if (f.hulk > 0 && !hulkArt){ const big = f.hulk > 520 ? 1 + (HULK - 1) * (540 - f.hulk) / 20 : f.hulk < 20 ? 1 + (HULK - 1) * f.hulk / 20 : HULK; ctx.scale(big, big); }
+    if (f.pin){ ctx.translate(0, -h / 2); ctx.rotate(f.pin.spin * (f.facing < 0 && !leftArt ? -1 : 1)); ctx.translate(0, h / 2); } // tumbling off the wall and the ceiling
     if (flp && flp.turn && pose === 'tuck'){ ctx.translate(0, -h / 2); ctx.rotate(flp.turn * Math.PI * 2); ctx.translate(0, h / 2); }
     const tl = leftArt ? -tilt : tilt; // unflipped left-facing frames lean the other way
     if (Math.abs(tl) > 1.5){ ctx.translate(leftArt ? -h / 2 : h / 2, -ax); ctx.rotate(tl); } // lying flat, head behind
@@ -94,7 +97,7 @@ function drawFighter(f, sx_, sy_, opts = {}){
   const sx = sx_, sy = sy_, spr = getSprite(f.def, pose, white);
   const dirx = f.facing * flip;
   const x = Math.round(sx), y = Math.round(sy);
-  if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && f.state !== 'cyclone' && f.state !== 'ricochet' && Math.floor(gt / 3) % 2) return;
+  if (f.invuln > 0 && !unseen(f) && f.state !== 'attack' && f.state !== 'super' && f.state !== 'cyclone' && f.state !== 'ricochet' && Math.floor(gt / 3) % 2) return;
   if (f.state === 'dead' && rush && !f.isPlayer && f.t > 60 && Math.floor(gt / 4) % 2) return; // brawl: the KO'd lie there till the round ends
   // stand-ins for fighters still waiting on art (Mike, Ish) are drawn at their fight size (geo 2)
   const g = f.def.standin ? f.def.geo || 1 : 1;
@@ -517,6 +520,7 @@ function render(){
     else ctx.fillRect(x, y, p.s, p.s);
   }
   for (const a of assists) drawBlast(a, c);
+  for (const f of fighters) if (inSuper(f) && f.sup.tgt && f.sup.ph !== 'leap') drawCrosshair({ tgt:f.sup.tgt, w:f.sup.w, t: f.sup.ph === 'set' ? Math.round(f.sup.t * (AIM_T - 10) / (f.sup.w.set - 14)) : AIM_T });
   for (const a of assists) if (a.tgt && (a.state === 'aim' || (a.w.kind === 'ball' && a.hide))) (a.w.kind === 'cards' && a.marks ? a.marks : [a.tgt]).forEach(t => drawCrosshair(Object.assign({}, a, { tgt:t }))); // on top of everyone
   for (const fl of floaters) text(fl.txt, fl.x - c, fl.y - fl.z - fl.t * 0.5, fl.col, 1, 'center');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
