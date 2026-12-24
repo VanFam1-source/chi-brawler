@@ -166,7 +166,7 @@ const DANCE_FIGHTERS = [
 //   are Claude's guesses.
 const FIST_FIGHTERS = [
   { id:'bryn', moveset:'rook', name:'BRYN', tag:'THE POWER PLAY', desc:'ALL FISTS, RAPID FIRE. QUICK FEET, HARD TO BUDGE.',
-    special:'RICOCHET: BOUNCES OFF EVERYONE', pow:1.0, spd:1.12, hp:215, hw:7, h:31, reachBonus:0, kbTaken:0.75, standin:1,
+    special:'RICOCHET: BOUNCES OFF EVERYONE', pow:0.85, spd:1.12, hp:210, hw:7, h:31, reachBonus:0, kbTaken:0.75, standin:1,
     chain:['brJab','brCross','brJab','brBody','brHook','brFlurry'], dashAtk:'brRocket', dash:[4.7, 11, 34],
     skin:'#d8a078', hair:'#241816', top:'#d0202c', pants:'#e8e8ee', shoes:'#c8ccd4', glove:'#d8a078', accent:'#ff5a4a', style:'pony',
     headR:4, torso:9, torsoW:8, armU:5, armL:5, armW:4, legU:6, legL:6, legW:4, stats:[3,4,5,2] },
