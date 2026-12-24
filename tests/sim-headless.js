@@ -117,6 +117,20 @@ if (names.includes('sean')) for (const ko of [false, true]) for (const side of [
     return { path: path.join(), touched, hurt, highest: Math.round(highest), edge: Math.round(Math.abs(edge - 240)), stuck: fighters.filter(f => f.pin || f.state === 'pin' || f.state === 'super').length }; })()`);
   ok(r.path === 'wall,ceil,drop,' + (ko ? 'dead' : 'dazed') && !r.touched && r.hurt === 1 && r.highest > 70 && r.edge > 150 && !r.stuck, `Sean's tackle${ko ? ' (knockout)' : ''}: ${JSON.stringify(r)}`);
 }
+// Bryn's ricochet: one foe alone is hit three times, three foes twice each; nothing touches her on the way, she comes down on the stage, and her flurry lands a stream of punches
+if (names.includes('bryn')){
+  const S = (g => n => vm.runInContext(n, g))(boot(17)); S('FX').sfx = () => {};
+  const go = (n, extra = '') => S(`(() => { pick = FIGHTERS.findIndex(f => f.id === 'bryn'); W = STAGE_W; startSim(1); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; }; fighters.length = ${n + 1}; fighters.forEach((f, k) => { f.def = Object.assign({}, f.def, { poise:0 }); f.hp = f.maxHp = 400; f.invuln = 0; f.state = 'idle'; f.x = [240, 150, 330, 400][k]; f.y = [148, 130, 165, 150][k]; });
+    const hits = new Map(); const ah = applyHit; applyHit = (a, t, m, d) => { if (a === player && (m === MOVES.rico || m === MOVES.ricoend)) hits.set(t.team, (hits.get(t.team) || 0) + 1); ah(a, t, m, d); };
+    player.meter = 100; press(player, 'S'); let t = 0, top = 0; for (; t < 40 || player.state !== 'idle'; t++){ if (t > 900) break; step(); top = Math.max(top, player.z); if (player.state === 'ricochet' && player.rico.ph === 'fly' && hittable(player)) throw new Error('she can be hit mid-flight'); ${extra} }
+    const out = { t, hits:[...hits.values()].join(), top:Math.round(top), z:player.z, x:player.x, state:player.state, meter:player.meter }; applyHit = ah; return out; })()`);
+  const one = go(1), three = go(3), dead = go(3, 'if (t === 90) for (const o of fighters.slice(2)) { o.hp = 0; o.state = "dead"; }');
+  ok(one.hits === '3' && one.state === 'idle' && one.z === 0 && one.meter < 20, `one foe, three hits: ${JSON.stringify(one)}`);
+  ok(three.hits === '2,2,2' && three.top > 40 && three.state === 'idle' && three.z === 0, `three foes, two hits each: ${JSON.stringify(three)}`);
+  ok(dead.state === 'idle' && dead.z === 0, `foes knocked out half way: ${JSON.stringify(dead)}`);
+  const fl = S(`(() => { startSim(1); while (mode !== 'fight') step(); updateAI = f => { f.mx = f.my = 0; }; fighters.length = 2; const t = fighters[1]; player.x = 200; t.x = 222; t.y = player.y = 148; t.invuln = 0; t.def = Object.assign({}, t.def, { poise:0 }); t.hp = t.maxHp = 400; let n = 0; const ah = applyHit; applyHit = (a, b, m, d) => { n++; ah(a, b, m, d); }; player.facing = 1; startMove(player, 'brFlurry'); for (let i = 0; i < 120; i++) step(); applyHit = ah; return { n, state:t.state, meter:player.meter }; })()`);
+  ok(fl.n >= 6 && fl.meter < 60, `her flurry: ${JSON.stringify(fl)}`);
+}
 // Tina's and Rachel's meters fill slower than everyone else's (Brandon: a longer runway for the piano, a longer cycle for the ride)
 { const S = n => vm.runInContext(n, boot(3)); ok(S(`FIGHTERS.filter(f => f.charge).map(f => f.id).join()`) === 'rachel,tina', 'only Rachel and Tina should have a slower meter'); }
 // Every stage's own throwable: it lands, can be picked up, thrown and hits like the pizza, and shows its own impact frames

@@ -121,7 +121,7 @@ function gauntTick(foes){
     if (gaunt.out < GAUNT.foes) healBy(player, player.maxHp * GAUNT.heal); }
   fighters = fighters.filter(f => f.isPlayer || f.state !== 'dead' || f.t < 110);
   if (gaunt.queue.length){ if (!foes.length) gaunt.next = Math.min(gaunt.next, gaunt.t + GAUNT.gap); if (gaunt.t >= gaunt.next) gauntJoin(); }
-  else if (!foes.length){ gaunt.done = 'clear'; if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;
+  else if (!foes.length){ gaunt.done = 'clear'; if (player.state === 'carry'){ dropHeld(player); player.state = 'idle'; } if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;
     FX.champion('cb_gaunt_' + player.def.id); FX.song(MENU_SONG); } }
 }
 function togglePause(){
@@ -138,7 +138,7 @@ const chainOf = f => f.guitar > 0 && f.def.gChain ? f.def.gChain : f.def.chain;
 function callWife(f){ const w = WIVES[f.def.id]; if (w.kind === 'tackle') return startTackle(f, w); if (w.kind === 'fetch') FX.sfx('bark'); f.state = 'call'; f.t = 36; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 40); FX.sfx('special'); flashT = 3;
   floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 12, txt:w.call || 'CALLING ' + w.name + '!', t:-20, col:w.col }); }
 function foesOf(f){ return fighters.filter(o => o.team !== f.team && o.hp > 0); }
-function spawnAssist(f){ const w = WIVES[f.def.id]; if (w.kind === 'cyclone') return startCyclone(f); if (w.self) return dropBall(f, w); const fromLeft = f.x - cam < W / 2;
+function spawnAssist(f){ const w = WIVES[f.def.id]; if (w.kind === 'cyclone') return startCyclone(f); if (w.kind === 'ricochet') return startRicochet(f); if (w.self) return dropBall(f, w); const fromLeft = f.x - cam < W / 2;
   assists.push({ w, caller:f, team:f.team, x: fromLeft ? cam - 24 : cam + W + 24, y:f.y, facing: fromLeft ? 1 : -1, state:'run', t:0, anim:0, shots:0 }); FX.sfx('ready'); }
 function updateAssists(){
   for (const a of assists){
@@ -236,7 +236,7 @@ function fetchTick(a, foes){
 function startCyclone(f){ const w = WIVES[f.def.id]; f.state = 'cyclone'; f.t = 0; f.mv = null; f.vx = f.vy = 0; f.kicked = new Set(); f.kickT = 0; f.invuln = Math.max(f.invuln, 2);
   flashT = Math.max(flashT, 3); slowmo = Math.max(slowmo, 20);
   floaters.push({ x:f.x, y:f.y, z:f.def.h + 40, txt:'CYCLONE!', t:-10, col:w.col }); }
-const canSweep = t => hittable(t) && !['duo', 'call', 'cyclone', 'super', 'pin'].includes(t.state);
+const canSweep = t => hittable(t) && !['duo', 'call', 'cyclone', 'ricochet', 'super', 'pin'].includes(t.state);
 function cycloneTick(f, mx, my){
   const w = WIVES[f.def.id], T = ++f.t, foes = foesOf(f), spin = T > w.wind && T <= w.wind + w.dur; f.vx = f.vy = 0; if (f.kickT > 0) f.kickT--;
   if (T > w.wind + w.dur){ if (T >= w.wind + w.dur + w.bow){ f.state = 'idle'; f.kicked = null; } return; } // the curtsy: she can be hit again
@@ -335,6 +335,57 @@ function pinTick(t){
 }
 function slamPin(t, ox, oz, stop){ hitStop = Math.max(hitStop, stop); shake = Math.max(shake, 10); t.flash = 5; FX.sfx('wall'); FX.buzz(40); spark(t.x + ox, t.y, t.z + oz, '#ffffff', 16);
   particles.push({ x:t.x + ox, y:t.y, z:t.z + oz, vx:0, vy:0, vz:0, life:18, col:'#ffd447', ring:1, nog:1 }); }
+// ---------- Bryn's ricochet (Brandon's design): she launches herself and bounces from foe to foe; one foe alone gets hit three times ----------
+// f.rico: ph = 'coil' (crouch) -> 'fly' (fist first at tgt) -> 'off' (tumbling to a wall or the ceiling, wp) -> 'fly' ... -> 'land'
+function startRicochet(f){ const w = WIVES[f.def.id]; f.state = 'ricochet'; f.t = 0; f.mv = null; f.vx = f.vy = 0; f.invuln = Math.max(f.invuln, 2);
+  f.rico = { ph:'coil', pt:0, hits:0, total:0, quota:0, got:new Map(), last:null, tgt:null, wp:null, idle:0, up:0 }; flashT = Math.max(flashT, 3); slowmo = Math.max(slowmo, 20); FX.sfx('aim');
+  floaters.push({ x:f.x, y:f.y, z:f.def.h + 30, txt:'RICOCHET!', t:-10, col:w.col }); }
+const canRico = t => t.hp > 0 && !['down', 'dead', 'getup', 'victory', 'duo'].includes(t.state); // someone already popped up can be hit again in the air
+// the next one: whoever she's hit least, not the same one twice running if she can help it, then the nearest
+function ricoNext(f, foes){ const r = f.rico, n = t => r.got.get(t) || 0;
+  return foes.filter(t => canRico(t) && n(t) < r.quota).sort((a, b) => (n(a) - n(b)) || ((a === r.last) - (b === r.last)) || Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0] || null; }
+// move toward a point; true once there
+function ricoGo(f, x, y, z, sp){ const dx = x - f.x, dy = y - f.y, dz = z - f.z, d = Math.hypot(dx, dy, dz); if (Math.abs(dx) > 2) f.facing = Math.sign(dx);
+  if (d <= sp){ f.x = x; f.y = y; f.z = z; return true; } f.x += dx / d * sp; f.y += dy / d * sp; f.z += dz / d * sp; return false; }
+function ricoOff(f, dir, wall){ const r = f.rico; r.ph = 'off'; r.pt = 0; // off somebody: up to the ceiling on the way to a new one, or on to the wall behind him
+  const lo = Math.max(16, cam + 12), hi = Math.min(STAGE_W - 16, cam + W - 12);
+  r.wp = !wall && r.tgt ? { x:clamp((f.x + r.tgt.x) / 2, lo, hi), z:Math.max(48, f.y - f.def.h - 16), top:1 } : { x:dir > 0 ? hi : lo, z:44 }; }
+function ricochetTick(f){
+  const w = WIVES[f.def.id], r = f.rico, foes = foesOf(f), T = ++f.t; f.vx = f.vy = f.vz = 0; r.pt++;
+  if (r.ph === 'land'){ // she flips down off the last one and takes a breath: the moment to hit back
+    if (f.z > 0 || r.up > 0){ f.z = Math.max(0, f.z + r.up); r.up -= G; f.x += r.back; if (f.z > 0) return; r.up = 0; r.pt = 0; dust(f.x, f.y, 8); shake = Math.max(shake, 3); FX.sfx('hit'); f.invuln = 0; }
+    if (r.pt >= w.bow){ f.state = 'idle'; f.rico = null; } return; }
+  f.invuln = Math.max(f.invuln, 2);
+  const finish = dir => { r.ph = 'land'; r.pt = 0; r.up = 2.6; r.back = -dir * 1.6; };
+  if (!foes.length || T > 540) return finish(f.facing);
+  if (r.ph === 'coil'){
+    r.tgt = foes.slice().sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0];
+    if (r.tgt) f.facing = Math.sign(r.tgt.x - f.x) || f.facing;
+    if (T % 4 === 0) dust(f.x - f.facing * 6, f.y, 1);
+    if (T >= w.wind){ r.quota = foes.length === 1 ? w.alone : w.each; r.total = foes.length === 1 ? w.alone : Math.min(w.most, foes.length * w.each);
+      r.tgt = ricoNext(f, foes); dust(f.x, f.y, 14); shake = Math.max(shake, 5); FX.sfx('special'); FX.buzz(40);
+      if (r.tgt){ r.ph = 'fly'; r.pt = 0; } else ricoOff(f, f.facing, true); }
+    return; }
+  f.dashGhost = 5; if (gt % 2 === 0) particles.push({ x:f.x - f.facing * 8, y:f.y, z:f.z + f.def.h * 0.5 + rand(-6, 6), vx:0, vy:0, vz:0, life:12, col: gt % 4 ? w.col : '#ffffff', s:2, nog:1 });
+  if (r.ph === 'fly'){
+    if (!r.tgt || !canRico(r.tgt)) r.tgt = ricoNext(f, foes);
+    const t = r.tgt; if (!t) return ricoOff(f, f.facing, true);
+    if (Math.abs(t.x - f.x) > 14 || Math.abs(t.y - f.y) > 6 || Math.abs(t.z - f.z) > 24){ const s = Math.sign(t.x - f.x) || f.facing; ricoGo(f, t.x - s * 12, t.y, Math.max(0, t.z + tallOf(t) * 0.25), w.speed); f.facing = s; return; }
+    const dir = Math.sign(t.x - f.x) || f.facing, n = (r.got.get(t) || 0) + 1; r.got.set(t, n); r.last = t; r.hits++;
+    const end = r.hits >= r.total;
+    if (t.invuln > 0) floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 8, txt:'MISS!', t:0, col:'#7ff7ff' }); // he dashed through it
+    else { applyHit(f, t, end || n >= r.quota ? MOVES.ricoend : MOVES.rico, dir);
+      particles.push({ x:t.x - dir * 6, y:t.y, z:t.z + t.def.h * 0.55, vx:0, vy:0, vz:0, life:16, col:w.col, ring:1, nog:1 });
+      if (end) floaters.push({ x:f.x, y:f.y, z:f.z + f.def.h + 26, txt: r.quota === w.alone ? 'HAT TRICK!' : 'POWER PLAY!', t:-20, col:'#ffd447' }); }
+    if (end) return finish(dir);
+    r.tgt = ricoNext(f, foes); ricoOff(f, dir, !r.tgt || r.tgt === t);
+  } else if (ricoGo(f, r.wp.x, f.y, r.wp.z, w.speed)){ // off the wall (or the ceiling) and back in
+    FX.sfx('boing'); shake = Math.max(shake, 3); dust(f.x, f.y, 2);
+    particles.push({ x:f.x, y:f.y, z:f.z + (r.wp.top ? f.def.h : f.def.h * 0.5), vx:0, vy:0, vz:0, life:14, col:'#ffffff', ring:1, nog:1 });
+    r.tgt = ricoNext(f, foes); r.pt = 0;
+    if (r.tgt){ r.ph = 'fly'; r.idle = 0; } else if (++r.idle > 5) finish(f.facing); else ricoOff(f, r.wp.top ? f.facing : r.wp.x > cam + W / 2 ? -1 : 1, true); // nobody up to hit yet: another lap
+  }
+}
 // ---------- the couples' specials: the husband runs to his wife, then the two act as one (her state is 'duo') ----------
 const DUO = { kiss:1, ball:1, carry:1, ride:1, lift:1, encore:1 };
 const WAVE_AT = [34, 78, 122], WAVE_SPEED = 7, ENCORE_END = 176;
@@ -732,6 +783,7 @@ function updateFighter(f){
     case 'cyclone': cycloneTick(f, mx, my); break;
     case 'super': superTick(f); break;
     case 'pin': pinTick(f); break;
+    case 'ricochet': ricochetTick(f); break;
     case 'call': f.vx *= 0.7; if (--f.t <= 0){ f.state = 'idle'; spawnAssist(f); } break;
     case 'fetch': { // chasing Juniper's ball: the stick and the buttons do nothing until it is over or somebody hits him
       const b = f.ball; f.buf.t = 0; if (!b || b.dead){ f.state = 'idle'; f.ball = null; break; }
@@ -832,7 +884,7 @@ function applyHit(att, t, mv, dirx){
   if (ambush){ att.stealth = 0; floaters.push({ x:t.x, y:t.y, z:t.z + t.def.h + 16, txt:'AMBUSH!', t:-10, col:'#c89aff' }); }
   t.stealth = 0; if (t.def.rage) t.rageT = t.def.rage;
   t.hp = Math.max(0, t.hp - dmg); t.flash = 6; t.facing = -dirx; t.hurtHeavy = !!mv.heavy || dmg >= 9;
-  if (!mv.aura){ if (!mv.free) charge(att, 8); charge(t, 6); }
+  if (!mv.aura){ if (!mv.free) charge(att, mv.gain || 8); charge(t, 6); }
   // hit feel: the freeze and shake grow with the damage, and a knockout lands hardest
   const ko = t.hp <= 0;
   if (!mv.aura || ko){ hitStop = Math.max(hitStop, ko ? 16 : clamp(Math.round(3 + dmg * 0.4), 4, 11));
@@ -1041,7 +1093,7 @@ function step(){
   else if (mode === 'fight'){
     if (player.hp <= 0){ if (++endT > 110){ mode = 'over'; modeT = 0; } }
     else if (!foes.length && rush && wave < WAVES.length){ if (++endT > 60){ endT = 0; spawnWave(); } }
-    else if (!foes.length){ if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;
+    else if (!foes.length){ if (player.state === 'carry'){ dropHeld(player); player.state = 'idle'; } if (++endT > 70 && canAct(player)){ player.state = 'victory'; player.vx = player.vy = 0; mode = 'champ'; modeT = 0;
       FX.champion((rush ? 'cb_rush_' : 'cb_champ_') + FIGHTERS[pick].id); FX.song(MENU_SONG); } }
     if (rush) fighters = fighters.filter(f => f.isPlayer || f.state !== 'dead' || f.t < 110);
   }
