@@ -3,12 +3,18 @@
 Usage: python3 tools/process_story.py DARK.png LIT.png art/story_NAME.png
 Writes  art/story_NAME.png       FRAMES pictures stacked top to bottom: the dark view with its fires and water moving
         art/story_NAME_glow.png  what the lit view adds, see-through; js/story.js fades it in and out over the first one
+       python3 tools/process_story.py --still PAINTING.png art/story_NAME.png
+Writes  one picture for a `big` panel: 648 wide, drawn at twice the game's resolution so painted faces hold up.
 The fires to animate are listed in FIRES, measured on a 1568 px wide painting. Needs: pip install pillow numpy scipy
 """
 import sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import binary_dilation, gaussian_filter1d
+if sys.argv[1] == '--still':
+    im = Image.open(sys.argv[2]).convert('RGB'); im = im.crop((5, 5, im.width - 5, im.height - 5))  # the viewer's edge
+    im = im.resize((648, round(im.height * 648 / im.width)), Image.LANCZOS).quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    im.save(sys.argv[3], optimize=True); print(sys.argv[3], im.size); sys.exit()
 W, H, FRAMES, COLORS = 340, 122, 6, 40
 TOP = 15                     # rows of plain black sky dropped off the top
 WATER = 551                  # where the lake starts
