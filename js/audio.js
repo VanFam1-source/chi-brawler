@@ -38,6 +38,7 @@ function sfx(n, dmg){
     case 'wind': noise(0.32, 0.28, 700, 1.6); tone('sine', 260, 520, 0.28, 0.05); break; // Madi's cyclone, once a turn
     case 'boing': tone('sine', 190, 620, 0.16, 0.45); noise(0.05, 0.4, 1400, 0.8); break; // a volleyball off somebody's face
     case 'bonk': tone('triangle', 920 * (1 + v), 420, 0.09, 0.5); tone('square', 1500, 700, 0.03, 0.1); noise(0.04, 0.6, 2400, 1.2); break; // a baseball off somebody's head
+    case 'thud': tone('sine', 210 * (1 + v), 70, 0.14, 0.6); noise(0.06, 0.5, 700, 0.9); break; // a football off somebody's head
     case 'clang': tone('square', 1250 * (1 + v), 900, 0.16, 0.07); tone('triangle', 1870, 1500, 0.24, 0.16); noise(0.08, 0.35, 4200, 2); break; // aluminum lawn chair
     case 'hike': noise(0.12, 0.5, 1500, 0.9); tone('sawtooth', 180, 90, 0.14, 0.2); break; // Sean comes out of his stance
     case 'stomp': tone('sine', 95, 36, 0.12, 0.5); noise(0.05, 0.25, 300, 0.8); break;

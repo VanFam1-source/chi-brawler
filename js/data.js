@@ -384,19 +384,20 @@ const MOVES = {
 // What lands on a stage to be thrown (item: in STAGES). They all play like the pizza; the looks differ:
 // txt = the shout on a hit, wait = its frame on the ground, fly = frames in the air, held = over the head, off = how it
 // comes off the victim afterwards. Fighters show <kind>1 on impact and <kind>2 after (tools/add_throw.py; the
-// baseball borrows the red nose the volleyball leaves). stars = they circle the head till the stun ends. hand = held in one hand.
+// baseball and the football borrow the red nose the volleyball leaves). stars = they circle the head till the stun ends. hand = held in one hand.
 const THROWABLES = {
   pizza:{ txt:'DEEP DISH!', bits:['#c8281e', '#ffe08a', '#d89a4a'] },
   vball:{ txt:'SPIKED!',    bits:['#ffffff', '#ffd447', '#4a8aff'], wait:'vball',   held:'vball', fly:['vball', 'vballb'], spin:1, sfx:'boing', off:'vball' },
   cone: { txt:'CONED!',     bits:['#ff7a2a', '#ffffff', '#ff9a4a'], wait:'cone',    held:'cone',  fly:['conelie'], off:'conelie', worn:1 },
   chair:{ txt:'DIBS!',      bits:['#d8dce4', '#ff5a5a', '#ffffff'], wait:'chair',   held:'chairfold', fly:['chairfold', 'chairup'], sfx:'clang', off:'chairfold', worn:1 },
   bball:{ txt:'BEANED!',    bits:['#ffffff', '#d8262c', '#efe9dc'], wait:'bball',   held:'bball', fly:['bball', 'bballb'], spin:1, sfx:'bonk', off:'bball', stars:1, hand:1 },
+  fball:{ txt:'FUMBLE!',    bits:['#a85a2c', '#ffffff', '#6e3418'], wait:'fball',   held:'fball', fly:['fball', 'fballb'], spin:1, sfx:'thud', off:'fball', stars:1, hand:1 },
 };
 const STAGES = [
   { name:"LOU MALNATI'S LOT", tint:'#ff4f4f', item:'pizza', img:'art/stage_lous.png', music:{base:45, tempo:128, prog:[0,-4,-2,-5], minor:[1,0,0,1]} },
   { name:'ROOFTOP', tint:'#ff9a3c', img:'art/stage_rooftop.png', music:{base:48, tempo:136, prog:[0,-2,-4,-5], minor:[1,0,0,1]} },
   { name:'LAKEFRONT DOCKS', tint:'#4fd6ff', item:'vball', img:'art/stage_lakefront.png', snow:1, music:{base:43, tempo:122, prog:[0,3,-2,-4], minor:[1,0,0,0]} },
-  { name:'SECRET SPOT', tint:'#ff5a2a', music:{base:40, tempo:150, prog:[0,1,0,-2], minor:[1,0,1,0]} },
+  { name:'SOLDIER FIELD', tint:'#ff7a2a', item:'fball', img:'art/stage_soldier.png', music:{base:40, tempo:150, prog:[0,1,0,-2], minor:[1,0,1,0]} },
   { name:'THE L - LOOP STATION', tint:'#7fd06a', img:'art/stage_lplatform.png', music:{base:47, tempo:140, prog:[0,-5,-3,-2], minor:[1,1,0,0]} },
   { name:'LOWER WACKER', tint:'#9ae06a', item:'cone', img:'art/stage_wacker.png', music:{base:41, tempo:132, prog:[0,-1,-5,-3], minor:[1,1,0,1]} },
   { name:'RIVERWALK', tint:'#ffb04f', img:'art/stage_riverwalk.png', music:{base:46, tempo:126, prog:[0,-3,-5,-2], minor:[1,0,1,0]} },
