@@ -17,11 +17,13 @@ const room = {
   log: [],
 };
 const $ = id => document.getElementById(id);
-if (COUCH.BIG) document.body.classList.add('big');
-// how many fighters a fight has at least: computer fighters fill up to this when fewer phones are in (8-player room: C key)
-let fillTo = COUCH.BIG && [4, 6, 8].includes(+COUCH.params.get('fill')) ? +COUCH.params.get('fill') : FIGHT_N;
-function nextFill(){ if (!COUCH.BIG) return; fillTo = fillTo >= 8 ? 4 : fillTo + 2; sfx('select'); drawLobby(); }
-$('fill').addEventListener('click', nextFill);
+// how many fight: 2 to 8, picked in the lobby on the TV or on any phone, remembered on this TV. Random computer fighters
+// take the spots no phone is in; more phones than that and everyone still plays.
+let fightSize = 4;
+try { const n = +(COUCH.params.get('fill') || localStorage.getItem('cb_couch_size')); if (n >= 2 && n <= COUCH.MAX_HUMANS) fightSize = Math.round(n); } catch (e) {}
+const sizeNow = () => Math.max(fightSize, humansReady().length);
+function setSize(n){ if (!Number.isInteger(n) || n < 2 || n > COUCH.MAX_HUMANS || n < humansReady().length) return;
+  fightSize = n; try { localStorage.setItem('cb_couch_size', n); } catch (e) {} sfx('select'); lobbyChanged(); }
 function seatName(n){ return 'P' + (n + 1); }
 
 // ---------- the room ----------
@@ -62,7 +64,8 @@ function onMsg(conn, m){
     return lobbyChanged();
   }
   if (m.t === 'stage' && mode === 'lobby') return chooseStage(+m.k);
-  if (m.t === 'start' && canStart()) return startCouch();
+  if (m.t === 'size' && mode === 'lobby') return setSize(+m.n);
+  if (m.t === 'start' && (m.now ? someReady() : canStart())) return startCouch();
   if (m.t === 'again' && mode === 'champ' && modeT > 60) return startCouch(true);
   if (m.t === 'lobby' && (mode === 'champ' || mode === 'lobby')) return backToLobby();
 }
@@ -110,11 +113,14 @@ function drawStage(){
     if (st.img && !a.painted) setTimeout(() => { if (mode === 'lobby') drawStage(); }, 400); } // its picture is still loading
   else drawText(g, '?', c.width / 2 - 9, 13, '#ffd447', 6);
 }
+let startAsk = false; // Enter was pressed once while somebody is still picking
 function humansReady(){ return room.seats.filter(s => s.connected); }
 function canStart(){ const c = humansReady(); return mode === 'lobby' && c.length > 0 && c.every(s => s.locked); }
+// somebody is still picking (or put the phone down): the rest can start anyway, and he fights as whoever is on his screen
+function someReady(){ return mode === 'lobby' && humansReady().some(s => s.locked); }
 function lobbyChanged(){
   const used = room.seats.map((s, n) => s.connected && s.locked ? s.k : -1);
-  room.seats.forEach((s, n) => send(s, { t:'lobby', mode, k:s.k, locked:!!s.locked, taken:used.filter((k, i) => k >= 0 && i !== n), canStart:canStart(), stage:stagePick, players:humansReady().length }));
+  room.seats.forEach((s, n) => send(s, { t:'lobby', mode, k:s.k, locked:!!s.locked, taken:used.filter((k, i) => k >= 0 && i !== n), canStart:canStart(), someReady:someReady(), size:sizeNow(), maxSize:COUCH.MAX_HUMANS, stage:stagePick, players:humansReady().length }));
   drawLobby();
 }
 function drawLobby(){
@@ -127,27 +133,28 @@ function drawLobby(){
   $('status').textContent = st; $('status').style.display = st ? 'block' : 'none';
   if (room.code && $('qr').dataset.url !== url){ $('qr').dataset.url = url;
     const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize:6, margin:2, scalable:true }); }
-  const cards = [];
+  const cards = [], size = sizeNow(); let cpus = size - humansReady().length;
   for (let n = 0; n < COUCH.MAX_HUMANS; n++){
     const s = room.seats[n], col = COUCH.SEAT_COLORS[n];
     let body;
-    if (!s || (!s.connected && !s.token)) body = `<div class="nm dim">OPEN</div><div class="sub dim">SCAN TO JOIN${COUCH.BIG ? '' : '<br>(CPU IF EMPTY)'}</div>`;
+    if (!s || (!s.connected && !s.token)) body = cpus-- > 0 ? `<div class="nm dim">CPU</div><div class="sub dim">RANDOM FIGHTER<br>OR SCAN TO JOIN</div>` : `<div class="nm dim">OPEN</div><div class="sub dim">SCAN TO JOIN</div>`;
     else if (!s.connected) body = `<div class="nm dim">${FIGHTERS[s.k] ? FIGHTERS[s.k].name : '?'}</div><div class="sub dim">PHONE AWAY...</div>`;
     else body = `<div class="nm">${FIGHTERS[s.k].name}</div><div class="sub ${s.locked ? 'rdy' : ''}">${s.locked ? 'READY!' : 'PICKING...'}</div>`;
     cards.push(`<div class="seat" style="border-color:${col}"><div class="pn" style="background:${col}">${seatName(n)}</div>${body}</div>`);
   }
   $('seats').innerHTML = cards.join('');
   const c = humansReady();
-  $('hint').textContent = !c.length ? 'WAITING FOR PHONES' : canStart() ? 'EVERYONE\'S READY: PRESS START ON ANY PHONE (OR ENTER HERE)' : 'LOCK IN YOUR FIGHTER ON YOUR PHONE';
+  $('hint').textContent = !c.length ? 'WAITING FOR PHONES' : canStart() ? 'EVERYONE\'S READY: PRESS START ON ANY PHONE (OR ENTER HERE)' : someReady() ? 'WAITING FOR ' + room.seats.map((s, n) => s.connected && !s.locked ? seatName(n) : '').filter(Boolean).join(' ') + (startAsk ? ': ENTER AGAIN TO START ANYWAY' : '') : 'LOCK IN YOUR FIGHTER ON YOUR PHONE';
   drawStage();
-  const cpus = Math.max(0, fillTo - c.length);
-  $('fill').textContent = `NEXT FIGHT: ${Math.max(fillTo, c.length)} FIGHTERS${cpus ? ` (${cpus} CPU)` : ''}. C KEY: AT LEAST ${fillTo}`;
+  const btns = []; for (let n = 2; n <= COUCH.MAX_HUMANS; n++) btns.push(`<button data-n="${n}" class="${n === size ? 'on' : ''}"${n < c.length ? ' disabled' : ''}>${n}</button>`);
+  $('size').innerHTML = '<span class="lbl">HOW MANY FIGHT</span>' + btns.join('');
+  const cpu = size - c.length; $('sizeSub').textContent = c.length ? `${c.length} ON PHONES${cpu > 0 ? ` + ${cpu} RANDOM CPU` : ', NO CPU'}. CHANGE IT ON ANY PHONE, OR KEYS 2-8 HERE` : 'RANDOM CPU FIGHTERS FILL THE EMPTY SPOTS. KEYS 2-8';
   $('diff').textContent = 'CPU FIGHTERS: ' + ['EASY', 'NORMAL', 'HARD'][diff] + '  (UP / DOWN KEYS)';
 }
 
 // ---------- fights ----------
 function startCouch(rematch){
-  const humans = room.seats.map((s, n) => ({ s, n })).filter(o => o.s.connected && (rematch || o.s.locked));
+  const humans = room.seats.map((s, n) => ({ s, n })).filter(o => o.s.connected);
   if (!humans.length) return backToLobby();
   // somebody who joined mid-fight never locked in: if his fighter is taken, he gets one nobody has
   const used = new Set();
@@ -159,11 +166,11 @@ function startCouch(rematch){
   // with six in the roster, the computer fighters are drawn at random from the friends nobody picked
   const free = FIGHTERS.map((_, i) => i).filter(i => !used.has(i));
   for (let i = free.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
-  for (const i of free) if (seats.length < Math.min(fillTo, FIGHTERS.length)) seats.push({ k:i, human:false, owner:-1 });
+  for (const i of free) if (seats.length < Math.min(sizeNow(), FIGHTERS.length)) seats.push({ k:i, human:false, owner:-1 });
   room.probes = [];
   startRun(stageFor(), false);
   if (!stageTouched) stagePick = -1; // first fight of the night is at Lou's, then random until somebody picks a stage
-  broadcast({ t:'fight' }); drawLobby();
+  broadcast({ t:'fight' }); lobbyChanged(); // the second message tells each phone who he ended up as
 }
 function backToLobby(){ mode = 'lobby'; modeT = 0; seats = null; fighters = []; room.seats.forEach(s => { s.locked = false; }); FX.song(MENU_SONG); lobbyChanged(); }
 function fighterOf(n){ if (!seats) return null; const i = seats.findIndex(x => x.owner === n); return i >= 0 ? fighters[i] : null; }
@@ -200,6 +207,7 @@ function couchResize(){
   cv.style.left = ((vw - W * SCALE) / 2) + 'px'; cv.style.top = ((vh - H * SCALE) / 2) + 'px';
   ctx.imageSmoothingEnabled = false;
 }
+$('size').addEventListener('click', e => { const n = e.target.dataset && +e.target.dataset.n; if (n) setSize(n); });
 addEventListener('resize', couchResize); couchResize();
 syncControls = () => {}; // no on-screen buttons on the TV
 const gameRender = render;
@@ -255,9 +263,9 @@ addEventListener('keydown', e => {
   e.stopImmediatePropagation(); initAudio(); if (e.repeat) return;
   if ((e.code === 'Escape' && mode === 'lobby') || (e.code === 'KeyX' && (mode === 'lobby' || mode === 'champ'))) return toMenu();
   if (mode === 'lobby'){
-    if (e.code === 'Enter' && canStart()) startCouch();
+    if (e.code === 'Enter'){ if (canStart() || (startAsk && someReady())) startCouch(); else if (someReady()){ startAsk = true; drawLobby(); setTimeout(() => { startAsk = false; drawLobby(); }, 3000); } }
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown'){ setDiff((diff + (e.code === 'ArrowUp' ? 2 : 1)) % 3); sfx('select'); drawLobby(); }
-    if (e.code === 'KeyC') nextFill();
+    if (/^(Digit|Numpad)[2-8]$/.test(e.code)) setSize(+e.code.slice(-1));
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') chooseStage(stagePick + (e.code === 'ArrowLeft' ? -1 : 1));
   } else if (mode === 'champ'){
     if (e.code === 'Enter' && modeT > 60) startCouch(true);

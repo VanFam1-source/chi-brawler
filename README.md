@@ -92,7 +92,7 @@ No build step: GitHub Pages serves these files as they are. `index.html` loads t
 ## Couch mode (`/couch/`)
 
 The fight runs on a TV or laptop browser at `/couch/`, which shows a room code and a QR code. Each friend's phone
-opens `/join` (or scans the QR) and becomes a controller (`couch/pad.html`). Up to 4 phones; computer fighters fill
+opens `/join` (or scans the QR) and becomes a controller (`couch/pad.html`). Up to 8 phones; computer fighters fill
 the empty spots. The whole arena shows at once on the big screen.
 
 - `couch/index.html` + `couch/host.js` – the TV: loads the normal game scripts, then adds the room, lobby, per-phone sticks
@@ -100,14 +100,14 @@ the empty spots. The whole arena shows at once on the big screen.
 - `couch/pad.html` + `couch/pad.js` – the phone controller. Draws no game; sends stick and buttons, shows health and meter.
 - `couch/net.js` – connection settings. Phones find the TV through PeerJS's free public broker (`0.peerjs.com`), which only passes
   connection details; presses then go phone-to-TV over WebRTC. If that broker is down, no new room can open.
-- `/couch8/` – the 8-player trial: the same page opened as `couch/?max=8`. Up to eight phones in one fight, slim lobby rows,
-  two rows of health bars, a ring in each player's color on the floor. Computer fighters fill up to four; the C key (or
-  `&fill=8`) raises that to six or eight. Starting spots `CROWD_SPAWNS` and the slower-filling specials `CROWD_CHARGE` are in
-  `js/data.js`; both apply only with five or more in a fight. `node tests/couch-test.js 8`, `node tests/crowd-perf.js`,
-  `node tests/fight-sim.js 500 --size 8`.
+- Fight size: 2 to 8, picked in the lobby (TV: click or keys 2-8; phones: once locked in), remembered on that TV, `?fill=8` sets it.
+  Random computer fighters take the spots no phone is in. START works with any number of phones; if someone hasn't locked in,
+  a second tap starts anyway and he fights as whoever is on his screen.
+- Five or more: two rows of health bars, a ring in each player's color, starting spots `CROWD_SPAWNS` and slower-filling big
+  specials `CROWD_CHARGE` in `js/data.js`. `node tests/crowd-perf.js`, `node tests/fight-sim.js 500 --size 8`.
+  `/couch8/` (the old trial link) forwards here.
 - `couch/vendor/` – PeerJS and a QR code generator, copied in (MIT) so nothing loads from a CDN.
-- Six players later: `COUCH.MAX_HUMANS` in `couch/net.js`, plus 6 fighters and 6 `SPAWNS` in `js/data.js`.
-- Check: `npm i --no-save peer` then `node tests/couch-test.js 4` (one TV page + 4 phone pages on a local broker).
+- Check: `npm i --no-save peer` then `node tests/couch-test.js 4` or `8` (one TV page + that many phone pages on a local broker).
 
 ## Checks
 
