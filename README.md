@@ -105,7 +105,6 @@ the empty spots. The whole arena shows at once on the big screen.
   a second tap starts anyway and he fights as whoever is on his screen.
 - Five or more: two rows of health bars, a ring in each player's color, starting spots `CROWD_SPAWNS` and slower-filling big
   specials `CROWD_CHARGE` in `js/data.js`. `node tests/crowd-perf.js`, `node tests/fight-sim.js 500 --size 8`.
-  `/couch8/` (the old trial link) forwards here.
 - `couch/vendor/` – PeerJS and a QR code generator, copied in (MIT) so nothing loads from a CDN.
 - Check: `npm i --no-save peer` then `node tests/couch-test.js 4` or `8` (one TV page + that many phone pages on a local broker).
 
