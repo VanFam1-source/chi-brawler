@@ -12,7 +12,7 @@
 const $ = id => document.getElementById(id);
 const ROUNDS = 3, START_BANK = 100, MIN_BET = 5, MAX_BETS = 3, LOAN = 20;
 const BET_SECS = +(COUCH.params.get('secs') || 75), RES_SECS = 30, MORE_SECS = 30;
-const MAX_PLAYERS = 12, COLORS = [...COUCH.SEAT_COLORS, '#7ff0e0', '#ff9ad8', '#c8e04a', '#b8b8ff', '#e0b088', '#f0f0f0'];
+const MAX_PLAYERS = 12, COLORS = [...COUCH.SEAT_COLORS.slice(0, 6), '#7ff0e0', '#ff9ad8', '#c8e04a', '#b8b8ff', '#e0b088', '#f0f0f0'];
 const SAVE = 'cb_betnight', SAVE_FOR = 30 * 60e3; // a reloaded TV page picks the game back up for half an hour
 const LABEL = { ...BOOK.LABEL, tri:'1-2-3' };
 const NAME = id => FIGHTERS.find(f => f.id === id).name;

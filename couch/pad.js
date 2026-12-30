@@ -10,6 +10,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 let token = localStorage.getItem('cb_couch_token');
 if (!token){ token = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('cb_couch_token', token); }
 let code = (COUCH.params.get('room') || '').toUpperCase(), peer = null, conn = null, hostMode = null, me = null, lobby = null, pick = 0, fighters = [];
+let sure = 0; // START ANYWAY was tapped once
 let rtt = null, retry = null, joined = false;
 
 function show(id){ for (const v of ['joinv', 'waitv', 'pickv', 'endv']) $(v).classList.toggle('on', v === id); $('padv').classList.toggle('on', id === 'padv'); document.body.classList.toggle('fighting', id === 'padv'); }
@@ -76,11 +77,16 @@ function drawPick(){
   $('card').style.borderColor = me ? me.color : '#fff';
   $('taken').textContent = taken && !(lobby && lobby.locked) ? 'SOMEONE ALREADY HAS THIS FIGHTER' : '';
   const locked = lobby && lobby.locked;
+  $('pickv').classList.toggle('locked', !!locked);
   drawNames(locked); drawStage(locked); $('pickTop').textContent = locked ? '\u00a0' : 'PICK YOUR FIGHTER'; // the P1 tag sits up there
   $('lockBtn').textContent = locked ? 'CHANGE' : 'LOCK IN'; $('lockBtn').disabled = !locked && taken;
   $('prev').disabled = $('next').disabled = !!locked;
-  $('startBtn').disabled = !(lobby && lobby.canStart);
-  $('pickMsg').textContent = lobby ? (lobby.canStart ? 'EVERYONE\'S READY. ANYONE CAN START. CPUS FILL EMPTY SPOTS.' : locked ? 'WAITING FOR THE OTHERS TO LOCK IN (' + lobby.players + ' HERE)' : '') : '';
+  $('size').style.display = locked && lobby.size ? 'flex' : 'none';
+  if (lobby && lobby.size){ const cpu = lobby.size - lobby.players; $('szN').textContent = lobby.size + ' FIGHT'; $('szSub').textContent = cpu > 0 ? `(${cpu} RANDOM CPU)` : '(NO CPU)';
+    $('szDown').disabled = lobby.size <= Math.max(2, lobby.players); $('szUp').disabled = lobby.size >= lobby.maxSize; }
+  const early = lobby && !lobby.canStart && lobby.someReady && locked; if (!early) sure = 0; // someone is still picking: START needs two taps
+  $('startBtn').disabled = !(lobby && (lobby.canStart || early)); $('startBtn').textContent = !early ? 'START' : sure ? 'SURE?' : 'START ANYWAY';
+  $('pickMsg').textContent = lobby ? (lobby.canStart ? 'EVERYONE\'S READY. ANYONE CAN START.' : locked ? 'WAITING FOR THE OTHERS TO LOCK IN (' + lobby.players + ' HERE)' : '') : '';
 }
 // a big roster gets a tap-to-pick name grid under the card, so nobody has to arrow through a dozen fighters.
 // Same places as on the TV's fighter select: a couple per column (me.cols), and past 7 columns a tall MORE button
@@ -105,11 +111,15 @@ function drawStage(locked){
 function stageStep(d){ if (!lobby || !lobby.locked) return; const n = me.stages.length + 1; lobby.stage = (lobby.stage + 1 + d + n) % n - 1; drawStage(true); send({ t:'stage', k:lobby.stage }); buzz(8); }
 $('stPrev').addEventListener('click', () => stageStep(-1));
 $('stNext').addEventListener('click', () => stageStep(1));
+const sizeStep = d => { if (lobby && lobby.locked) send({ t:'size', n:lobby.size + d }); buzz(8); };
+$('szDown').addEventListener('click', () => sizeStep(-1));
+$('szUp').addEventListener('click', () => sizeStep(1));
 function step(d){ if (lobby && lobby.locked) return; pick = (pick + d + fighters.length) % fighters.length; send({ t:'pick', k:pick }); drawPick(); buzz(8); }
 $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));
 $('lockBtn').addEventListener('click', () => { send({ t:'lock', on:!(lobby && lobby.locked) }); buzz(15); fullscreen(); });
-$('startBtn').addEventListener('click', () => { send({ t:'start' }); buzz(15); fullscreen(); });
+$('startBtn').addEventListener('click', () => { if (lobby && !lobby.canStart && !sure){ sure = setTimeout(() => { sure = 0; drawPick(); }, 3000); drawPick(); buzz(8); return; }
+  clearTimeout(sure); send({ t:'start', now:!!sure }); sure = 0; buzz(15); fullscreen(); });
 $('againBtn').addEventListener('click', () => send({ t:'again' }));
 $('lobbyBtn').addEventListener('click', () => send({ t:'lobby' }));
 

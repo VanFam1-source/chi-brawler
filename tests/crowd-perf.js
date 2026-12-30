@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..'), types = { '.html':'text/html', '.js':'t
   const b = await chromium.launch();
   for (const n of [4, 6, 8]) for (const slow of [1, 6]){
     const p = await (await b.newContext({ viewport:{ width:1280, height:720 } })).newPage(); let errs = 0; p.on('pageerror', () => errs++);
-    await p.goto(`http://127.0.0.1:${srv.address().port}/couch/?max=8&broker=127.0.0.1:1`); await p.waitForTimeout(1500);
+    await p.goto(`http://127.0.0.1:${srv.address().port}/couch/?broker=127.0.0.1:1`); await p.waitForTimeout(1500);
     if (slow > 1) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate:slow });
     const r = await p.evaluate(async n => {
       const ids = FIGHTERS.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, n); window.requestAnimationFrame = () => 0; // the loop is driven from here
